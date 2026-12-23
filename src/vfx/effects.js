@@ -1,0 +1,76 @@
+import { r, V } from '../core/math.js'
+import { B, lit, orange, gold } from '../core/geometry.js'
+import { blade } from './blade.js'
+export function effects(scene, hero, compact) {
+  const slash = blade(hero.root, compact)
+  const pool = Array.from({ length: compact ? 76 : 158 }, () => {
+    const o = B(scene, gold, 0, 0, 0, 0.025, 0.025, 0.025)
+    o.visible = false
+    o.vel = new V()
+    o.life = 0
+    return o
+  })
+  const ash = lit(0x443d3c)
+  let index = 0,
+    dust = 0
+  function burst(pos, kind) {
+    const smoke = kind === 'ash',
+      dash = kind === 'dash'
+    const count = dash ? 3 : smoke ? (compact ? 22 : 44) : compact ? 9 : 16
+    for (let i = 0; i < count; i++) {
+      const o = pool[index++ % pool.length]
+      o.visible = true
+      o.position.copy(pos)
+      o.position.y = dash ? 0.09 : smoke ? 0.12 + r() * 1.44 : 1 + r() * 0.35
+      o.material = smoke && i % 3 ? ash : dash || i % 2 ? orange : gold
+      o.vel
+        .set(r() - 0.5, r(), r() - 0.5)
+        .multiplyScalar(smoke ? 2.4 : dash ? 1.3 : 6)
+      o.scale.set(0.025, smoke ? 0.065 : dash ? 0.04 : 0.115, 0.023)
+      o.life = o.total = smoke ? 0.55 + r() * 0.64 : 0.18 + r() * 0.18
+      o.gravity = smoke ? -0.26 : 8
+    }
+  }
+  const motes = Array.from({ length: compact ? 35 : 85 }, () => {
+    let o = B(
+      scene,
+      r() > 0.5 ? orange : gold,
+      r() * 30 - 15,
+      r() * 10,
+      r() * 32 - 19,
+      0.017,
+      0.055,
+      0.015,
+    )
+    o.rotation.z = -0.6
+    return o
+  })
+
+  function update(d, attack, heavy, combo, dodge) {
+    slash(attack, heavy, combo)
+    dust -= d
+    if (dodge > 0 && dust <= 0) {
+      burst(hero.p, 'dash')
+      dust = 0.032
+    }
+    for (const o of pool) {
+      if (!o.visible) continue
+      o.life -= d
+      if (o.life <= 0) {
+        o.visible = false
+        continue
+      }
+      o.vel.y -= o.gravity * d
+      o.position.addScaledVector(o.vel, d)
+      o.rotation.z += d * 7
+      o.scale.y *= Math.max(0, 1 - d / (o.life + d))
+    }
+    for (let o of motes) {
+      o.position.x += d * 0.66
+      o.position.y += d * 0.32
+      if (o.position.x > 15) o.position.x = -15
+      if (o.position.y > 10) o.position.y = 0
+    }
+  }
+  return { burst, update }
+}

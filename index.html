@@ -1,15 +1,58 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>ASH TOWER • Sài Gòn</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#101b20;color:#fff;font:14px Arial;overflow:hidden}canvas,main,#hurt,section{position:fixed;inset:0}main{pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,#00101855 100%),linear-gradient(#05131877,transparent 20%,transparent 77%,#031014b0);text-shadow:0 2px 4px #0009}header,footer,aside,nav{position:absolute;display:flex;align-items:center;gap:12px}header{top:5%;left:4%}strong{font:900 italic 23px Arial;letter-spacing:1px}em{color:#ffac62}small{display:block;font: bold 11px Arial;letter-spacing:2px;color:#ffce91;margin-bottom:4px}aside{right:4%;top:5%}button{background:#0f1a22aa;color:white;border:1px solid #ffffff66;cursor:pointer;pointer-events:auto;display:grid;place-items:center;height:39px;min-width:39px;border-radius:50%;font-weight:bold}button:hover{background:#b95725}footer{left:4%;bottom:6%;align-items:end}#life{margin-top:8px;background:#172324;width:min(225px,34vw);transform:skew(-17deg);height:8px}#hp{background:linear-gradient(90deg,#f57137,#ffca80);height:100%}nav{right:4%;bottom:6%;font-size:13px;gap:18px}kbd{border:1px solid #ffffff77;border-radius:4px;padding:4px 6px;background:#12212f99;font:bold 12px Arial;margin-right:5px}section{background:#07171de0;display:grid;place-content:center;text-align:center;gap:14px}section button{border-radius:5px;background:#e68946;color:#161718;font-size:15px}h1{margin:0;font-size:34px}p{line-height:2}#hurt{box-shadow:inset 0 0 90px #fa3111;opacity:0}#pad,#touch{display:none}#note{position:absolute;left:50%;transform:translateX(-50%);bottom:15%;font-weight:bold;white-space:nowrap} [hidden]{display:none!important}
-@media(pointer:coarse),(max-width:760px){nav{display:none}#touch{position:absolute;display:flex;bottom:6%;right:4%;align-items:end;gap:8px}#touch button{height:55px;width:55px}#touch button:first-child{height:72px;width:72px;background:#a65523cc}#pad{display:grid;place-items:center;position:absolute;bottom:9%;left:6%;width:96px;height:96px;border:1px solid #ffffff77;background:#12202b55;border-radius:50%;pointer-events:auto}#stick{background:#ffffff77;width:40px;height:40px;border-radius:50%}footer{bottom:2%}#life{height:5px;margin-top:3px}header{transform:scale(.8);transform-origin:left top}#note{bottom:34%;font-size:12px}p{font-size:12px}section{gap:6px}}
-</style>
-<canvas></canvas><main>
-<div id=hurt></div>
-<header><svg width="39" height="53" viewBox="0 0 40 54" fill="#ffab60"><path d="M20 0L25 13 20 11 15 13ZM20 13L37 22 24 21 24 25 40 34 25 32 25 45 20 54 15 45 15 32 0 34 16 25 16 21 3 22ZM19 28V45H21V28Z" fill-rule="evenodd"/></svg><div><small>SÀI GÒN　/　TẦNG 00</small><strong>ASH <em>TOWER</em></strong></div></header>
-<aside><button id=sound title="Âm thanh" aria-label="Âm thanh"></button><button id=pause title="Tạm dừng" aria-label="Tạm dừng">❚❚</button></aside>
-<footer><div><b id=score></b><div id=life><div id=hp></div></div></div><b id=num>100</b></footer>
-<nav><span><kbd>WASD</kbd>Di chuyển</span><span><kbd>Rê chuột</kbd>Xoay</span><span><kbd>J</kbd>Chém</span><span><kbd>K</kbd>Chém xoáy</span><span><kbd>Space</kbd>Né</span></nav>
-<div id=note></div><div id=pad><div id=stick></div></div><div id=touch><button id=hit>Chém</button><button id=spin>Xoáy</button><button id=dash>Né</button></div>
-</main>
-<section hidden><small>ASH TOWER　/　SÀI GÒN</small><h1></h1><p>WASD di chuyển · Shift chạy · Bấm vào sân rồi rê chuột để xoay · Esc thả chuột<br>J hoặc nhấp chuột để chém · K chém xoáy · Space né<br>Điện thoại dùng cần trái và vuốt bên phải để xoay.</p><button id=go>Tiếp tục</button><button id=reset>Chơi lại</button></section>
-<script type=module src="game.js"></script></html>
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no"
+  /><title>ASH TOWER • Sài Gòn</title>
+  <link rel="stylesheet" href="styles/game.css" />
+  <body>
+    <canvas></canvas>
+    <main>
+      <div id="hurt"></div>
+      <header>
+        <svg width="39" height="53" viewBox="0 0 40 54" fill="#ffab60">
+          <path
+            d="M20 0L25 13 20 11 15 13ZM20 13L37 22 24 21 24 25 40 34 25 32 25 45 20 54 15 45 15 32 0 34 16 25 16 21 3 22ZM19 28V45H21V28Z"
+            fill-rule="evenodd"
+          />
+        </svg>
+        <div>
+          <small>SÀI GÒN　/　TẦNG 00</small><strong>ASH <em>TOWER</em></strong>
+        </div>
+      </header>
+      <aside>
+        <button id="sound" title="Âm thanh" aria-label="Âm thanh"></button
+        ><button id="pause" title="Tạm dừng" aria-label="Tạm dừng">❚❚</button>
+      </aside>
+      <footer>
+        <div>
+          <b id="score"></b>
+          <div id="life"><div id="hp"></div></div>
+        </div>
+        <b id="num">100</b>
+      </footer>
+      <nav>
+        <span><kbd>WASD</kbd>Di chuyển</span><span><kbd>Rê chuột</kbd>Xoay</span
+        ><span><kbd>J</kbd>Chém</span><span><kbd>K</kbd>Chém xoáy</span
+        ><span><kbd>Space</kbd>Né</span>
+      </nav>
+      <div id="note"></div>
+      <div id="pad"><div id="stick"></div></div>
+      <div id="touch">
+        <button id="hit">Chém</button><button id="spin">Xoáy</button
+        ><button id="dash">Né</button>
+      </div>
+    </main>
+    <section hidden>
+      <small>ASH TOWER　/　SÀI GÒN</small>
+      <h1></h1>
+      <p>
+        WASD di chuyển · Shift chạy · Bấm vào sân rồi rê chuột để xoay · Esc thả
+        chuột<br />J hoặc nhấp chuột để chém · K chém xoáy · Space né<br />Điện
+        thoại dùng cần trái và vuốt bên phải để xoay.
+      </p>
+      <button id="go">Tiếp tục</button><button id="reset">Chơi lại</button>
+    </section>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
