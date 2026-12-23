@@ -1,3 +1,5 @@
+import { reach } from './reach.js'
+import { supportPoint } from './gear.js'
 import * as T from '../../vendor/three/three.js'
 import { swing } from '../combat/rules.js'
 
@@ -32,6 +34,23 @@ export function survivor(gltf) {
   const left = bone('UpperArmL'),
     freeElbow = bone('ForearmL'),
     wrist = bone('HandR')
+  const off = bone('HandL'),
+    aimLeft = reach(left, freeElbow, off)
+  const point = new T.Vector3(),
+    tip = new T.Vector3(),
+    axis = new T.Vector3(0, 0, -1)
+  const neutral = { draw: 0, chant: 0, tilt: 0, release: 0, drop: 0, reach: 0 }
+  // Allow forearm pronation around its actual bind axis. Reserve only
+  // the last 34 degrees of blade elevation for wrist flexion.
+  const shaft = wrist.position.clone().normalize()
+  const projected = new T.Vector3(),
+    perp = new T.Vector3()
+  const reference = axis
+    .clone()
+    .addScaledVector(shaft, -axis.dot(shaft))
+    .normalize()
+  const twist = new T.Quaternion(),
+    bend = new T.Quaternion()
   function pose(joint, x, y, z, weight) {
     joint.quaternion.slerp(target.setFromEuler(angles.set(x, y, z)), weight)
   }
@@ -304,26 +323,76 @@ export function survivor(gltf) {
       const book = a.weapon === 'book',
         bow = a.weapon === 'bow'
       const kick = a.kick || 0
-      pose(arm, (bow ? 1.32 : book ? 0.68 : 0.45) - kick * 0.12, 0.32, 0.07, 1)
-      pose(elbow, bow ? 0.24 : 1.32, 0.1, -0.25, 1)
-      pose(left, book ? 0.55 : bow ? 0.52 : 1.22, -0.4, -0.04, 1)
-      pose(freeElbow, book ? 1.36 : bow ? 1.58 : 0.45, -0.16, 0.31, 1)
-      wrist.quaternion.identity()
-      frame
-        .copy(hips.quaternion)
-        .multiply(ch.quaternion)
-        .multiply(arm.quaternion)
-        .multiply(elbow.quaternion)
-      target.setFromEuler(
-        angles.set((a.pitch || 0) + kick * 0.08, 0, bow ? -0.2 : 0),
+      const motion = a.motion || neutral
+      const { draw, tilt, chant, release } = motion
+      pose(
+        arm,
+        (bow
+          ? 1.08 + 0.39 * draw
+          : book
+            ? 0.61 + 0.3 * chant + 0.25 * release
+            : 0.43 + 0.15 * tilt) -
+          kick * 0.12,
+        0.36,
+        0.02,
+        1,
       )
-      sword.quaternion.copy(frame.invert()).multiply(target)
+      pose(
+        elbow,
+        bow ? 0.58 - 0.47 * draw : 1.32 - 0.32 * release,
+        0.1,
+        -0.25,
+        1,
+      )
+      wrist.quaternion.identity()
+      frame.copy(hips.quaternion).multiply(ch.quaternion)
+      target.setFromEuler(
+        angles.set(
+          (a.pitch || 0) + kick * 0.08 + 0.24 * tilt,
+          bow ? -0.31 : 0.32 * tilt,
+          bow ? -0.2 + 0.14 * draw : -0.67 * tilt,
+        ),
+      )
+      const local = frame.invert().multiply(target)
+      sword.quaternion
+        .copy(elbow.quaternion)
+        .invert()
+        .multiply(target.copy(arm.quaternion).invert())
+        .multiply(local)
+      point
+        .copy(sword.position)
+        .add(wrist.position)
+        .applyQuaternion(elbow.quaternion)
+        .add(elbow.position)
+        .applyQuaternion(arm.quaternion)
+        .add(arm.position)
+      supportPoint(tip, a.weapon, motion).applyQuaternion(local)
+      point.add(tip)
+      // Aim the open hand at the string, spell or magazine, not its wrist.
+      point.z += 0.08
+      aimLeft(point)
+      off.quaternion.identity()
     } else {
-      // Transfer the blade rotation to the wrist. Preserve blade world
-      // orientation while locking the grip along the row of knuckles.
+      tip
+        .set(0, 1, 0)
+        .applyQuaternion(sword.quaternion)
+        .applyQuaternion(wrist.quaternion)
+      projected.copy(tip).addScaledVector(shaft, -tip.dot(shaft)).normalize()
+      const angle = Math.atan2(
+        perp.crossVectors(reference, projected).dot(shaft),
+        reference.dot(projected),
+      )
+      twist.setFromAxisAngle(shaft, angle)
+      elbow.quaternion.multiply(twist)
+      tip.applyQuaternion(twist.invert())
+      bend.setFromUnitVectors(axis, tip)
+      const flex = 2 * Math.acos(Math.min(1, bend.w))
       wrist.quaternion
-        .multiply(sword.quaternion)
-        .multiply(target.copy(grip).invert())
+        .identity()
+        .slerp(bend, Math.min(1, 0.59 / Math.max(0.001, flex)))
+      elbow.quaternion.multiply(
+        bend.multiply(target.copy(wrist.quaternion).invert()),
+      )
       sword.quaternion.copy(grip)
     }
   }

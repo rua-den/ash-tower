@@ -1,4 +1,4 @@
-import { rack } from '../actors/gear.js'
+import { rack, articulate, supportPoint } from '../actors/gear.js'
 import * as T from '../../vendor/three/three.js'
 import { swing } from '../combat/rules.js'
 
@@ -68,12 +68,12 @@ export function hands(hero) {
   const sword = new T.Group()
   for (const part of hero.sword.children) sword.add(part.clone())
   const select = rack(sword)
-  const handBind = new T.Quaternion()
-    .setFromEuler(new T.Euler(-0.84, -0.026, -0.12, 'YXZ'))
-    .invert()
-  handBind.multiply(
-    new T.Quaternion().setFromEuler(new T.Euler(1.96, 0.32, -0.39, 'YXZ')),
+  // The curled fingers run along bind -Z. Rotate that axis onto the
+  // handle (+Y), then roll about the shaft to point the elbow outwards.
+  const handBind = new T.Quaternion().setFromEuler(
+    new T.Euler(Math.PI / 2, 1.19, 0, 'YXZ'),
   )
+  const neutral = { draw: 0, tilt: 0, chant: 0, drop: 0, reach: 0, release: 0 }
   const support = new T.Vector3()
   sword.scale.setScalar(0.72)
   scene.add(sword, new T.HemisphereLight(0xffefdf, 0x8ba3ae, 2.2))
@@ -124,7 +124,7 @@ export function hands(hero) {
     )
     left.rotation.set(1.92 + 0.16 * swingArm + 0.18 * cast, -0.22, 0.3, 'YXZ')
     right.position.set(
-      (0.203 * (1 - cut) + 0.136 * across + 0.022 * cut - 0.011 * swingArm) *
+      (0.161 * (1 - cut) + 0.136 * across + 0.022 * cut - 0.011 * swingArm) *
         width,
       -0.185 +
         breath +
@@ -134,7 +134,7 @@ export function hands(hero) {
         0.062 * across -
         0.029 * cast -
         0.019 * swingArm,
-      -0.486 + sway - 0.14 * cut,
+      -0.535 + sway - 0.14 * cut,
     )
     right.rotation.set(
       1.96 - 0.09 * swingArm + 0.28 * cut,
@@ -144,9 +144,9 @@ export function hands(hero) {
     )
     sword.position.copy(right.position)
     sword.rotation.set(
-      -0.84 - 0.45 * cut + 0.19 * across - 0.084 * swingArm,
+      -0.57 - 0.45 * cut + 0.19 * across - 0.084 * swingArm,
       -0.026 - 0.68 * across + 0.055 * swingArm,
-      -0.12 - 0.26 * across,
+      0.16 - 0.26 * across,
       'YXZ',
     )
     const id = hero.weapon || 'sword'
@@ -156,27 +156,38 @@ export function hands(hero) {
       // Keep the guard and glove at the same model scale.
       sword.scale.setScalar(size)
     } else {
+      const pose = hero.motion || neutral
+      const { draw, tilt, chant, release } = pose
+      articulate(sword, id, pose, hero.stock || { arrows: 1 })
       const kick = hero.kick || 0
       const bow = id === 'bow',
         book = id === 'book'
       right.position.set(
-        (book ? 0.075 : bow ? 0.102 : 0.135) * width,
-        -0.173 + air + breath + kick * 0.014,
-        (book ? -0.48 : bow ? -0.63 : -0.395) + kick * 0.04,
+        (book ? 0.075 : bow ? 0.102 : 0.135) * width -
+          0.045 * tilt -
+          0.025 * draw,
+        -0.173 +
+          air +
+          breath +
+          kick * 0.014 +
+          0.07 * draw +
+          0.04 * chant +
+          0.04 * tilt,
+        (book ? -0.48 : bow ? -0.63 : -0.395) +
+          kick * 0.04 -
+          0.115 * draw -
+          0.068 * release -
+          0.095 * tilt,
       )
       sword.position.copy(right.position)
       sword.scale.setScalar(size * (book ? 0.93 : bow ? 0.82 : 0.77))
       sword.rotation.set(
-        (book ? 0.47 : 0.02) + kick * 0.08,
-        (book ? 0 : 0.115) * width,
-        bow ? -0.21 : 0,
+        (book ? 0.47 : 0.02) + kick * 0.08 + 0.24 * tilt - 0.18 * chant,
+        (book ? 0 : bow ? -0.26 : 0.115) * width + 0.43 * tilt,
+        bow ? -0.21 + 0.15 * draw : -0.67 * tilt,
         'YXZ',
       )
-      support.set(
-        book ? -0.19 : bow ? 0.024 : 0,
-        book ? 0 : bow ? 0 : 0.078,
-        book ? 0 : bow ? 0.35 - 0.14 * kick : -0.36,
-      )
+      supportPoint(support, id, pose)
       left.position
         .copy(
           support
@@ -185,7 +196,8 @@ export function hands(hero) {
         )
         .add(sword.position)
       left.rotation.set(1.93, -0.58, 0.38, 'YXZ')
-      right.rotation.set(1.89, 0.26, -0.44, 'YXZ')
+      if (book) right.rotation.set(1.89, 0.26, -0.44, 'YXZ')
+      else right.quaternion.copy(sword.quaternion).multiply(handBind)
     }
   }
   return { scene, camera, update }

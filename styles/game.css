@@ -1033,3 +1033,60 @@ h2 {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 164px);
   }
 }
+#warden {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 14%;
+  background: #101921ed;
+  color: #ffdab5;
+  width: min(290px, 55vw);
+  text-align: center;
+  letter-spacing: 2px;
+  font: bold 11px/24px Arial;
+  pointer-events: none;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#warden div {
+  height: 4px;
+  background: linear-gradient(90deg, #c93f32, #ffb04d);
+  transition: width 0.12s;
+}
+#load {
+  position: absolute;
+  right: 3%;
+  bottom: max(120px, calc(6% + 78px));
+  width: 74px;
+  font: bold 12px Arial;
+  background: #14262aea;
+  color: #bdf8e8;
+  border: 1px solid #478580;
+  border-radius: 6px;
+}
+.first #load {
+  bottom: calc(4% + 86px);
+}
+#equip:has(+ #load:not([hidden])) {
+  right: calc(3% + 80px);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #load,
+  .first #load {
+    right: 12px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 110px);
+    height: 36px;
+  }
+  #equip:has(+ #load:not([hidden])) {
+    right: 92px;
+  }
+  #warden {
+    top: 23%;
+  }
+}
+@media (max-width: 560px) {
+  #load,
+  .first #load {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 164px);
+  }
+}

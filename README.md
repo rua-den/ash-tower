@@ -11,7 +11,11 @@ Nhấn **E** hoặc chạm **Nhặt** để cầm ngay món mới. Đổi bằng
 | 3 | Cung | Một phát gây 3 sát thương, tầm 32 m |
 | 4 | AK047 | Giữ để bắn liên tục, tầm 24 m |
 
-Bản thử tính trúng đích ngay theo tâm ngắm. Tên và đạn chưa giới hạn số lượng.
+[Thử riêng Giám kho với đủ vũ khí](https://ash-tower.kans-3029.chatgpt.site/?map=boss-47). Đợt đầu gồm năm zombie. Sau khi dọn xong, Giám kho xuất hiện với 48 máu và vào trạng thái cuồng nộ khi còn 24 máu. Né hoặc nhảy lúc đòn đập đất chạm sàn. Lượt chính có mốc lưu giữa hai đợt.
+
+- AK047 chứa 30 viên và mang theo 90 viên dự trữ. Bấm **T** hoặc chạm **Nạp** để thay băng, súng tự nạp khi cạn. **R** vẫn là Kiếm khí.
+- Cung có 18 tên. Nhấn đánh một lần để kéo và tự thả. Phép cần 25 MP, hồi 9 MP mỗi giây ngoài lúc niệm. Né trước khi ra đòn sẽ hủy động tác.
+- Đến thùng **Tiếp đạn** ở bên trái khi bước vào kho và nhấn **E** để bổ sung tên và đạn dự trữ. Đòn tầm xa xét trúng theo tâm ngắm lúc phóng.
 
 [Chơi bản web](https://ash-tower.kans-3029.chatgpt.site) · [Kế hoạch phát triển](PLAN.md)
 

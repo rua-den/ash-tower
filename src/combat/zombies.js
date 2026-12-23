@@ -1,3 +1,4 @@
+import { slam } from './warden.js'
 import { min, max, atan2 } from '../core/math.js'
 import { V } from '../core/math.js'
 const direction = new V(),
@@ -17,6 +18,7 @@ export function advanceZombies({
 }) {
   for (let a of zombies) {
     if (!a.hp) {
+      if (a.boss) a.warning.visible = false
       a.death += d
       a.body.rotation.x = -min(1.5, a.death * 4)
       a.body.position.y = max(0.17, 0.93 - a.death * 2)
@@ -40,7 +42,10 @@ export function advanceZombies({
     a.cd -= d
     if (awake && !a.stun) {
       turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
-      if (a.wind > 0) {
+      if (a.boss) {
+        s = slam(a, l, d, hero, dodge, damage, perfect)
+        a.p.addScaledVector(u, s * d)
+      } else if (a.wind > 0) {
         a.wind -= d
         if (a.wind <= 0) {
           if (l < 1.67 && dodge > 0.12) perfect?.()
@@ -62,6 +67,7 @@ export function advanceZombies({
       }
     bounds(a)
     pose(a, d, s)
-    fx.warn?.(a)
+    if (a.boss) a.warning.visible = a.wind > 0
+    else fx.warn?.(a)
   }
 }

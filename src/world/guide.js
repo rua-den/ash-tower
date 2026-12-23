@@ -57,11 +57,13 @@ export function guide($, route, hero, play, surround = false) {
       inside(p)
         ? s.depotClear
           ? 'Kho an toàn · Về bến'
-          : !awake && p.z < 251
-            ? s.gear.length === 4
-              ? 'Vượt vạch xanh hoặc khai hỏa'
-              : 'Lấy vũ khí · Vượt vạch xanh'
-            : 'Dọn kho · ' + (5 - left) + '/5'
+          : s.guardsClear
+            ? 'Hạ Giám kho · Né vòng đỏ'
+            : !awake && p.z < 251
+              ? s.gear.length === 4
+                ? 'Vượt vạch xanh hoặc khai hỏa'
+                : 'Lấy vũ khí · Vượt vạch xanh'
+              : 'Dọn kho · ' + (5 - left) + '/5'
         : target === gate
           ? 'Đến cửa Kho 47'
           : p.z > 43

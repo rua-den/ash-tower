@@ -486,13 +486,13 @@ export function equipment(a) {
   }
   // Grip centre sits inside the curled fingers. The guard clears the
   // index knuckle by a finger width, leaving a longer tail below the fist.
-  Y(sword, black, 0, -0.052, 0, 0.038, 0.264, 0.038)
-  Y(sword, brass, 0, -0.185, 0, 0.057, 0.024, 0.057)
-  Y(sword, black, 0, -0.206, 0, 0.043, 0.018, 0.043)
-  Y(sword, brass, 0, 0.119, 0, 0.041, 0.085, 0.041)
-  for (let j = 0; j < 9; j++)
-    Y(sword, brass, 0, -0.162 + j * 0.027, 0, 0.04, 0.004, 0.04)
-  B(sword, brass, 0, 0.084, 0, 0.229, 0.025, 0.063)
+  Y(sword, black, 0, -0.036, 0, 0.031, 0.21, 0.031)
+  Y(sword, brass, 0, -0.147, 0, 0.049, 0.024, 0.057)
+  Y(sword, black, 0, -0.165, 0, 0.038, 0.018, 0.043)
+  Y(sword, brass, 0, 0.117, 0, 0.041, 0.106, 0.041)
+  for (let j = 0; j < 8; j++)
+    Y(sword, brass, 0, -0.13 + j * 0.026, 0, 0.033, 0.004, 0.033)
+  B(sword, brass, 0, 0.07, 0, 0.193, 0.025, 0.063)
   for (const s of [-1, 1])
     spike(sword, trim, [s * 0.066, 0.085, 0], [s * 0.14, 0.158, 0], 0.026)
   form(

@@ -1,5 +1,11 @@
 import { clamp } from '../core/math.js'
 
+export const crate = {
+  x: 5.8,
+  z: 248,
+  name: 'Thùng đạn',
+  action: 'Tiếp đạn và tên',
+}
 export const gate = { name: 'Kho 47', action: 'Vào Kho 47', x: 4, z: 75 }
 export const exit = { name: 'Bến Đèn', action: 'Về Bến Đèn', x: 0, z: 240 }
 export const arsenal = [

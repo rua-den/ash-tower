@@ -248,7 +248,24 @@ test('sword stays aligned to knuckles in idle, sprint and alternating slashes', 
       combo: i % 52 < 26 ? 1 : -1,
       dodge: 0,
     })
+    const wrist = a.rig.getBoneByName('HandR')
+    assert.ok(2 * Math.acos(Math.min(1, Math.abs(wrist.quaternion.w))) <= 0.591)
     const axis = new Vector3(0, 1, 0).applyQuaternion(a.sword.quaternion)
     assert.ok(axis.distanceTo(new Vector3(0, 0, -1)) < 1e-5)
   }
+})
+test('FPS glove axis tracks hilt during sword cuts in portrait and landscape', async () => {
+  const { hands } = await import('../src/render/hands.js')
+  const a = { ...survivor(model), weapon: 'sword', phase: 0, gait: 4 }
+  const view = hands(a)
+  const [, right, socket] = view.scene.children
+  for (const aspect of [0.48, 1.78])
+    for (const combo of [-1, 1])
+      for (let i = 0; i < 26; i++) {
+        view.update(aspect, i / 60, 0.43 - i / 60, combo, false, 0, 0)
+        const blade = new Vector3(0, 1, 0).applyQuaternion(socket.quaternion)
+        const grip = new Vector3(0, 0, -1).applyQuaternion(right.quaternion)
+        assert.ok(blade.distanceTo(grip) < 1e-6)
+        assert.ok(right.position.distanceTo(socket.position) < 1e-6)
+      }
 })

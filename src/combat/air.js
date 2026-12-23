@@ -63,9 +63,10 @@ export function aimShot(cam, hero, mobs, walls, range = 16) {
     if (mob.hp <= 0 || mob.p.distanceTo(hero.p) > range) continue
     const delta = mob.p.clone().sub(hero.p)
     if (delta.x * direction.x + delta.z * direction.z <= 0) continue
-    sphere.radius = 0.48 + Math.min(0.26, delta.length() * 0.018)
+    sphere.radius =
+      (mob.boss ? 0.76 : 0.48) + Math.min(0.26, delta.length() * 0.018)
     for (const h of [0.52, 1.05, 1.47]) {
-      sphere.center.copy(mob.p).y += h
+      sphere.center.copy(mob.p).y += h * (mob.boss ? 1.55 : 1)
       if (!ray.intersectSphere(sphere, point)) continue
       const d = point.distanceTo(ray.origin)
       if (d < distance) {

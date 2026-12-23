@@ -4,7 +4,9 @@
 
 - Đã thêm kho tiếp tế, đường về bến, năm zombie và ba món nhặt được. Lượt chính lưu trang bị và trạng thái dọn kho. [Lượt thử riêng](https://ash-tower.kans-3029.chatgpt.site/?map=kho-47) không ghi đè tiến độ.
 - Đã chỉnh cán, chắn tay và điểm xoay kiếm theo tay phải ở cả hai camera. Các mẫu vũ khí được dựng trong Three.js.
-- Tiếp theo, thử động tác kéo dây cung, thay băng AK047 và cân bằng vật tư trên tuyến cũ. Kiểm tra ngón tay, ngắm bắn và độ ổn định khung hình trên điện thoại thật trước khi chốt.
+- Đã đồng bộ hai góc nhìn cho thao tác kéo dây, niệm phép và thay băng. Cổ tay cầm kiếm gập tối đa 34 độ, cẳng tay xoay theo hướng lưỡi.
+- Thêm đạn, tên, mana, thùng tiếp tế và [Giám kho](https://ash-tower.kans-3029.chatgpt.site/?map=boss-47). Lượt cũ đã dọn kho có thể gặp boss mà không cần đánh lại năm zombie.
+- Tiếp theo, kiểm tra tầm với tay trái, thao tác ngắm và tốc độ khung hình trên điện thoại thật. Cân bằng đạn và thời gian hồi mana theo lượt chơi.
 
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 

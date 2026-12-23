@@ -1,5 +1,7 @@
+import { supplies } from '../combat/loadout.js'
 import {
   gate,
+  crate,
   exit,
   arsenal,
   inside,
@@ -50,6 +52,12 @@ export function route(storage) {
     saved: true,
   }
   inventory(state, data)
+  state.stock = supplies(data.stock)
+  state.guardsClear =
+    state.signal && (state.depotClear || data.guardsClear === true)
+  // Saves before the boss update marked the depot clear after wave one.
+  if (data.guardsClear === undefined && state.depotClear)
+    state.depotClear = false
   const available = () =>
     items.filter((i) => !bag.includes(i.id) && !stash.includes(i.id))
   function save(p) {
@@ -85,6 +93,7 @@ export function route(storage) {
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
     if (inside(p)) {
+      if (distance(p, crate) < 1.75) return crate
       if (distance(p, exit) < 1.85) return exit
       return (
         arsenal
@@ -102,7 +111,11 @@ export function route(storage) {
     const o = nearby(p)
     if (!o) return ''
     let msg
-    if (o === gate || o === exit) {
+    if (o === crate) {
+      state.stock.reserve = 90
+      state.stock.arrows = 18
+      msg = 'Đã tiếp tế • 90 viên dự trữ · 18 tên'
+    } else if (o === gate || o === exit) {
       p.x = o === gate ? 0 : 4
       p.z = o === gate ? 243 : 72.7
       p.y = ground(p.z)

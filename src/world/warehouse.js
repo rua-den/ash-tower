@@ -1,3 +1,4 @@
+import { crate } from './depot.js'
 import * as T from '../../vendor/three/three.js'
 import { B, E, Y, g, lit, iron, brass, black } from '../core/geometry.js'
 import { gearModel } from '../actors/gear.js'
@@ -80,12 +81,18 @@ export function warehouse(scene, gpu, state) {
     sign(stand, w.name.toUpperCase(), 0, 2.12, 0, 1.83, 0.48, '#11282c')
     return { item, stand, w }
   })
+  const box = g(scene, crate.x, -4.8, crate.z)
+  B(box, iron, 0, 0.37, 0, 1.42, 0.74, 0.88)
+  for (const x of [-0.47, 0.47]) B(box, brass, x, 0.39, 0, 0.084, 0.81, 0.91)
+  B(box, lime, 0, 0.43, -0.45, 0.52, 0.083, 0.03)
+  sign(box, 'TIẾP ĐẠN', 0, 1.19, 0, 1.74, 0.45, '#16473f')
   if (gpu) batchStatic(hall)
   return {
     walls,
     update(t, active) {
       entry.visible = state.signal && !active
       hall.visible = active
+      box.visible = active
       for (const { item, stand, w } of drops) {
         stand.visible = active && !state.gear.includes(w.id)
         if (!stand.visible) continue
