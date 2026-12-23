@@ -1,3 +1,4 @@
+import { atGate, inTower } from './threshold.js'
 import { aboard, underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
@@ -39,7 +40,11 @@ export function guide($, route, hero, play, surround = false) {
       onRail(p)
         ? underground(p)
           ? aboard(p)
-            ? 'TUYẾN 07　/　TÀU ĐÊM'
+            ? inTower(p)
+              ? 'TẦNG 01　/　ĐIỆN CHUÔNG'
+              : atGate(p)
+                ? 'TUYẾN 08　/　GA CHÂN THÁP'
+                : 'TUYẾN 07　/　TÀU ĐÊM'
             : 'TUYẾN 06　/　HẦM TÀU ĐIỆN'
           : 'TUYẾN 05　/　GA MƯA'
         : inside(p)
@@ -64,17 +69,39 @@ export function guide($, route, hero, play, surround = false) {
       onRail(p)
         ? underground(p)
           ? aboard(p)
-            ? s.departed
-              ? 'Tàu đang chạy · Đã hoàn thành'
-              : s.trainClear
-                ? 'Khởi hành ở buồng lái'
-                : awake
-                  ? 'Dọn toa · ' + (6 - left) + '/6'
-                  : 'Tiến vào toa hoặc khai hỏa'
+            ? inTower(p)
+              ? s.lit
+                ? 'Ấn đã sáng · Hoàn thành tầng 1'
+                : s.floorClear
+                  ? 'Thắp ấn ở chuông lớn'
+                  : awake
+                    ? 'Hạ hộ vệ · ' + (4 - left) + '/4'
+                    : 'Tiến vào Điện Chuông'
+              : atGate(p)
+                ? s.lit
+                  ? 'Về toa 07'
+                  : s.gateClear
+                    ? 'Vào cổng tháp'
+                    : awake
+                      ? 'Dọn sân ga · ' + (6 - left) + '/6'
+                      : 'Tiến tới chân tháp'
+                : s.flareDrop
+                  ? 'Nhặt Hỏa Liên'
+                  : s.departed
+                    ? s.lit
+                      ? 'Tầng 1 đã sáng'
+                      : 'Xuống Ga Chân Tháp'
+                    : s.trainClear
+                      ? 'Khởi hành ở buồng lái'
+                      : s.trainWave
+                        ? 'Hạ Soát Vé · Nhảy qua sóng'
+                        : awake
+                          ? 'Dọn toa · ' + (6 - left) + '/6'
+                          : 'Tiến vào toa hoặc khai hỏa'
             : s.lanceDrop
               ? 'Nhặt Xuyên Tâm'
               : s.power
-                ? s.departed
+                ? s.lit
                   ? 'Đã cấp điện · Về ga'
                   : 'Lên tàu qua cửa 07'
                 : s.tunnelClear
@@ -87,7 +114,7 @@ export function guide($, route, hero, play, surround = false) {
           : s.arcDrop
             ? 'Nhặt Lôi Tuyến'
             : s.pumped
-              ? s.departed
+              ? s.lit
                 ? 'Ga an toàn · Về kho'
                 : 'Xuống hầm bên cạnh máy bơm'
               : s.railClear
@@ -100,7 +127,7 @@ export function guide($, route, hero, play, surround = false) {
         : inside(p)
           ? s.drop
             ? 'Nhặt Lõi Giám kho'
-            : s.core && !s.departed
+            : s.core && !s.lit
               ? 'Qua cửa cuối kho tới Ga Mưa'
               : s.depotClear
                 ? 'Kho an toàn · Về bến'
@@ -147,7 +174,7 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#score'),
       inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 6'
+        ? 'Vũ khí  ' + s.gear.length + ' / 7'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'
           : 'Sinh lực',

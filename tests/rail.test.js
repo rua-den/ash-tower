@@ -349,10 +349,12 @@ test('bull guards breaker, persistent loot, powered boarding, cab and return', (
   r.use(p)
   assert.ok(aboard(reload().state.spawn))
   assert.equal(r.nearby(cab), null)
-  r.state.trainClear = true
+  r.state.trainWave = true
+  r.defeatInspector(p, p)
+  r.use(p)
   p.z = 992
   r.use(p)
-  assert.equal(reload().target(p), returnDoor)
+  assert.equal(reload().target(p).name, 'Ga Chân Tháp')
   assert.ok(reload().state.departed)
   p.z = 960
   r.use(p)
@@ -478,4 +480,200 @@ test('Xuyen Tam hits aligned targets, stops at walls, debits 18 mana once', () =
   const walls = [new T.Box3(new T.Vector3(-2, 0, 12), new T.Vector3(2, 3, 13))]
   assert.deepEqual(pierce(shot, mobs, walls), [mobs[1], mobs[3]])
   assert.equal(shot.end.z, 12)
+})
+import {
+  platformExit,
+  arrive,
+  portal,
+  seal,
+  lobbyExit,
+  atGate,
+  inTower,
+} from '../src/world/threshold.js'
+import { bellKeeper, toll, spread, flare } from '../src/combat/bell.js'
+const trainSave = {
+  ...atTunnel,
+  tunnelClear: true,
+  power: true,
+  gear: ['lance', 'arc'],
+  trainWave: true,
+}
+test('inspector gates travel, single drop, two-way tower and floor save', () => {
+  const load = campaign(trainSave)
+  const r = load(),
+    p = new T.Vector3(0, -4.8, 982)
+  assert.equal(r.nearby(cab), null)
+  r.defeatInspector(p, p)
+  r.defeatInspector(p, cab)
+  const g = load()
+  assert.equal(g.target(p).z, 982)
+  g.use(p)
+  assert.equal(g.nearby(p), null)
+  assert.equal(load().state.weapon, 'flare')
+  p.z = 992
+  g.use(p)
+  assert.equal(load().nearby(p), arrive)
+  g.use(p)
+  assert.ok(atGate(load().state.spawn))
+  assert.equal(g.nearby(portal), null)
+  p.z = 1200
+  g.use(p)
+  assert.equal(p.z, 989)
+  p.z = 992
+  g.use(p)
+  g.state.gateClear = true
+  p.z = 1235
+  g.use(p)
+  assert.ok(inTower(load().state.spawn))
+  assert.equal(g.nearby(seal), null)
+  g.state.floorClear = true
+  p.z = 1463
+  g.use(p)
+  assert.equal(load().target(p), lobbyExit)
+  p.z = 1440
+  g.use(p)
+  assert.equal(g.target(p), platformExit)
+  p.z = 1200
+  g.use(p)
+  assert.equal(g.target(p), returnDoor)
+  assert.equal(load().state.gear.filter((id) => id === 'flare').length, 1)
+})
+test('legacy departure recovers gun, unfinished train wave and invalid floors stay gated', () => {
+  const old = {
+    ...trainSave,
+    trainWave: undefined,
+    trainClear: true,
+    spawn: { x: 0, z: 1443 },
+  }
+  const done = campaign({ ...old, departed: true })().state
+  assert.equal(done.flareDrop.z, 988)
+  assert.equal(done.spawn.z, 1203)
+  const blocked = campaign({
+    ...old,
+    gear: ['flare'],
+    weapon: 'flare',
+    lit: true,
+  })().state
+  assert.ok(blocked.trainWave && !blocked.trainClear && !blocked.lit)
+  assert.equal(blocked.spawn.z, 963)
+  assert.equal(blocked.weapon, 'sword')
+})
+for (const hz of [30, 60, 120])
+  test(
+    'bell ring crosses once with jump and dodge windows at ' + hz + ' Hz',
+    () => {
+      for (const hp of [88, 44, 9])
+        for (const mode of ['hit', 'jump', 'dodge']) {
+          const a = {
+            p: new T.Vector3(),
+            boss: hp !== 9,
+            hp,
+            wind: 0,
+            cd: 0,
+            warning: new T.Group(),
+            wave: { radius: 0 },
+          }
+          const hero = { p: new T.Vector3(0, 0, 8) }
+          let loss = 0,
+            cues = 0,
+            avoid = 0
+          for (let i = 0; i < 2.6 * hz; i++) {
+            hero.lift = mode === 'jump' && avoid > 0 ? 0.84 : 0
+            toll(
+              a,
+              8,
+              1 / hz,
+              hero,
+              mode === 'dodge' && avoid > 0 ? 0.2 : 0,
+              (_, n) => (loss += n),
+              (near) => {
+                if (near) {
+                  cues++
+                  avoid = 0.42
+                }
+              },
+            )
+            avoid -= 1 / hz
+          }
+          assert.equal(cues, 1)
+          assert.equal(
+            loss,
+            mode === 'hit' ? (hp === 88 ? 23 : hp === 44 ? 30 : 14) : 0,
+          )
+        }
+    },
+  )
+test('flare cone excludes center hit, distant, dead and occluded mobs', () => {
+  const s = supplies({ mana: 16 }),
+    seq = sequence(s)
+  assert.ok(seq.start('flare'))
+  assert.equal(s.mana, 0)
+  assert.equal(seq.start('flare'), false)
+  const group = new T.Group()
+  rack(group, true)('flare')
+  assert.equal(group.children[0].name, 'flare')
+  assert.ok(activePose({ weapon: 'flare' }))
+  const mobs = [
+    [0, 5],
+    [1, 7],
+    [0, 19],
+    [5, 6],
+    [0, 13],
+    [-1, 6],
+  ].map(([x, z]) => ({ p: new T.Vector3(x, 0, z), hp: 10 }))
+  mobs[5].hp = 0
+  const wall = new T.Box3(new T.Vector3(-4, 0, 10), new T.Vector3(4, 4, 11))
+  assert.deepEqual(
+    spread(
+      {
+        origin: new T.Vector3(0, 1, 0),
+        end: new T.Vector3(0, 1, 5),
+        target: mobs[0],
+      },
+      mobs,
+      [wall],
+    ),
+    [mobs[1]],
+  )
+  assert.ok(flare.splash < flare.damage)
+})
+test('gate and lobby batch correctly; compact skins reduce triangle count with same joints', async () => {
+  mockCanvas()
+  const { tower, plaza } = await import('../src/world/tower.js')
+  const { actor } = await import('../src/actors/rig.js')
+  const { skinMob } = await import('../src/render/batch.js')
+  const { rammer } = await import('../src/combat/ram.js')
+  for (const inner of [false, true]) {
+    const counts = [false, true].map((gpu) => {
+      const s = tower(new T.Scene(), gpu, { gateClear: true, lit: true }, inner)
+      s.update(1)
+      assert.equal(s.walls.length, 4)
+      return count(s.hall)
+    })
+    console.log('tower static', inner, counts)
+    assert.ok(counts[1] < 14)
+  }
+  const values = [false, true].map((compact) => {
+    const root = new T.Group()
+    let triangles = 0
+    plaza.forEach(([kind, x, z], i) => {
+      const m = actor(root, (i % 4) + 1, x, z)
+      if (kind === 'bell') bellKeeper(m, root)
+      else if (kind === 'charger') rammer(m, root)
+      else mutant(m, kind, root)
+      skinMob(m, compact)
+      m.root.traverse((o) => {
+        if (o.isMesh)
+          triangles +=
+            (o.geometry.index?.count ?? o.geometry.attributes.position.count) /
+            3
+      })
+    })
+    const boss = bellKeeper(actor(root, 4, 0, 988), root, true)
+    skinMob(boss, compact)
+    assert.equal(boss.hp, 88)
+    return triangles
+  })
+  console.log('plaza triangles', values)
+  assert.ok(values[1] < values[0])
 })

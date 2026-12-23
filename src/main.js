@@ -1,3 +1,6 @@
+import { tower, plaza, keepers } from './world/tower.js'
+import { atGate, inTower } from './world/threshold.js'
+import { inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
 import { train, passengers } from './world/train.js'
 import { aboard } from './world/transit.js'
 import { lance, rammer, ramHP, pierce } from './combat/ram.js'
@@ -84,7 +87,7 @@ const hero = actor(scene, 0, 0, -9, gltf),
   ],
   keys = {},
   menu = $('section')
-if (gpu) for (const actor of zombies) skinMob(actor)
+if (gpu) for (const actor of zombies) skinMob(actor, touch)
 let aim = 0,
   yaw = 0,
   pitch = 0.069,
@@ -133,10 +136,15 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const metro = ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
+const high = ['ga-thap', 'tang-1'].includes(map),
+  coach = high || map === 'boss-toa' || map === 'toa-07'
+const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
 const late = metro || ['ga-mua', 'boss-ga', 'ham-tau'].includes(map)
-const weapons = [...arsenal, arc, lance]
+const weapons = [...arsenal, arc, lance, flare]
 const preview = [
+  'boss-toa',
+  'ga-thap',
+  'tang-1',
   'boss-ham',
   'toa-07',
   'boss-ga',
@@ -185,20 +193,51 @@ if (preview)
                     gear: ['book', 'bow', 'ak', 'arc'],
                     weapon: 'arc',
                     ...(preview === 'boss-ham' ? { tunnelWave: true } : {}),
-                    ...(preview === 'toa-07'
+                    ...(coach
                       ? {
                           tunnelWave: true,
                           tunnelClear: true,
                           power: true,
                           gear: ['book', 'bow', 'ak', 'arc', 'lance'],
                           weapon: 'lance',
+                          ...(preview === 'boss-toa'
+                            ? { trainWave: true }
+                            : {}),
+                          ...(high
+                            ? {
+                                trainWave: true,
+                                trainClear: true,
+                                departed: true,
+                                gateClear: preview === 'tang-1',
+                                weapon: 'flare',
+                                gear: [
+                                  'bow',
+                                  'ak',
+                                  'book',
+                                  'arc',
+                                  'lance',
+                                  'flare',
+                                ],
+                              }
+                            : {}),
                         }
                       : {}),
                   }
                 : {}),
               spawn: {
                 x: 0,
-                z: preview === 'toa-07' ? 963 : metro ? 723 : late ? 483 : 243,
+                z:
+                  preview === 'tang-1'
+                    ? 1443
+                    : high
+                      ? 1203
+                      : coach
+                        ? 963
+                        : metro
+                          ? 723
+                          : late
+                            ? 483
+                            : 243,
               },
             })
           : JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
@@ -233,7 +272,7 @@ const dockEnemies = run.state.pierClear
       const mob = actor(scene, i + 1, x, z)
       mob.p.y = ground(z)
       mob.root.rotation.y = 0
-      if (gpu) skinMob(mob)
+      if (gpu) skinMob(mob, touch)
       return mob
     })
 city.push(...dockEnemies.map((a) => a.root))
@@ -242,23 +281,45 @@ scene.add(depotRoot)
 const depot = warehouse(depotRoot, gpu, run.state)
 const rail = () => onRail(hero.p)
 const below = () => underground(hero.p)
-const riding = () => aboard(hero.p)
+const outside = () => atGate(hero.p),
+  inner = () => inTower(hero.p)
+const riding = () => aboard(hero.p) && !outside()
 const zone = () =>
-  riding() ? 4 : below() ? 3 : rail() ? 2 : inside(hero.p) ? 1 : 0
+  inner()
+    ? 6
+    : outside()
+      ? 5
+      : riding()
+        ? 4
+        : below()
+          ? 3
+          : rail()
+            ? 2
+            : inside(hero.p)
+              ? 1
+              : 0
 const levels = new Map()
+let inspector
+function summonInspector() {
+  const z = hero.p.z > 979 ? 965 : 988
+  inspector = bellKeeper(actor(terminal.root, 4, 0, z), terminal.root, true)
+  inspector.p.y = inspector.home.y = -4.8
+  if (gpu) skinMob(inspector, touch)
+  pack.push(inspector)
+}
 let bull
 function summonBull() {
   const z = hero.p.z > 740 ? 727 : 749
   bull = rammer(actor(terminal.root, 4, 0, z), terminal.root, true)
   bull.p.y = bull.home.y = -4.8
-  if (gpu) skinMob(bull)
+  if (gpu) skinMob(bull, touch)
   pack.push(bull)
 }
 let chief
 function summonChief() {
   chief = conductor(actor(terminal.root, 4, 0, 509), terminal.root)
   chief.p.y = chief.home.y = -4.8
-  if (gpu) skinMob(chief)
+  if (gpu) skinMob(chief, touch)
   pack.push(chief)
 }
 let terminal,
@@ -267,6 +328,7 @@ function resetPack() {
   for (const mob of pack) {
     if (mob.hp) mob.p.copy(mob.home)
     if (mob.warning) mob.warning.visible = false
+    if (mob.wave) mob.wave.radius = 0
     if (mob.rush) mob.rush.left = 0
     mob.wind = 0
     mob.push = null
@@ -285,32 +347,41 @@ function enterZone() {
     ;({ terminal, pack } = levels.get(id))
     scene.add(terminal.root, terminal.hall)
   } else {
-    terminal = (riding() ? train : below() ? tunnel : station)(
-      scene,
-      gpu,
-      run.state,
-    )
-    const list = riding()
-      ? run.state.trainClear
+    terminal = outside()
+      ? tower(scene, gpu, run.state, inner())
+      : (riding() ? train : below() ? tunnel : station)(scene, gpu, run.state)
+    const list = inner()
+      ? run.state.floorClear
         ? []
-        : passengers
-      : below()
-        ? run.state.tunnelWave
+        : keepers
+      : outside()
+        ? run.state.gateClear
           ? []
-          : swarm
-        : run.state.waveClear
-          ? []
-          : squad
+          : plaza
+        : riding()
+          ? run.state.trainWave
+            ? []
+            : passengers
+          : below()
+            ? run.state.tunnelWave
+              ? []
+              : swarm
+            : run.state.waveClear
+              ? []
+              : squad
     pack = list.map(([kind, x, z], i) => {
       const mob = actor(terminal.root, (i % 4) + 1, x, z)
       mob.p.y = ground(z)
-      if (kind === 'charger') rammer(mob, terminal.root)
+      if (kind === 'bell') bellKeeper(mob, terminal.root)
+      else if (kind === 'charger') rammer(mob, terminal.root)
       else mutant(mob, kind, terminal.root)
-      if (gpu) skinMob(mob)
+      if (gpu) skinMob(mob, touch)
       return mob
     })
     if (!below() && run.state.waveClear && !run.state.railClear) summonChief()
     if (id === 3 && run.state.tunnelWave && !run.state.tunnelClear) summonBull()
+    if (id === 4 && run.state.trainWave && !run.state.trainClear)
+      summonInspector()
     levels.set(id, { terminal, pack })
   }
   resetPack()
@@ -334,7 +405,7 @@ let guards = null,
 function summon() {
   boss = warden(actor(scene, 4, 0, 266))
   boss.p.y = ground(266)
-  if (gpu) skinMob(boss)
+  if (gpu) skinMob(boss, touch)
   guards.push(boss)
 }
 
@@ -364,7 +435,7 @@ function spawnGuards() {
       ].map(([x, z], i) => {
         const mob = actor(scene, 1 + (i % 4), x, z)
         mob.p.y = ground(z)
-        if (gpu) skinMob(mob)
+        if (gpu) skinMob(mob, touch)
         return mob
       })
   if (run.state.guardsClear && !run.state.depotClear) summon()
@@ -449,7 +520,7 @@ let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
   if (paused) return
-  if (!e.repeat && /^Digit[1-6]$/.test(e.code))
+  if (!e.repeat && /^Digit[1-7]$/.test(e.code))
     equip(weapons[Number(e.code[5]) - 1].id)
   if (e.code === 'KeyT' && !e.repeat) reload()
   if (e.code === 'KeyV' && !e.repeat) {
@@ -589,7 +660,8 @@ function action(k) {
   }
   if (
     k === 1 &&
-    (hero.weapon === 'lance' ||
+    (hero.weapon === 'flare' ||
+      hero.weapon === 'lance' ||
       hero.weapon === 'arc' ||
       hero.weapon === 'ak') &&
     fireCD > 0
@@ -610,13 +682,15 @@ function action(k) {
     if (w) {
       if (!seq.start(w.id)) {
         hud.notify(
-          w.id === 'lance'
-            ? 'Cần 18 mana'
-            : w.id === 'arc'
-              ? 'Cần 12 mana'
-              : w.id === 'book'
-                ? 'Cần 25 mana'
-                : 'Hết đạn hoặc tên · Tiếp tế bên trái cửa kho',
+          w.id === 'flare'
+            ? 'Cần 16 mana'
+            : w.id === 'lance'
+              ? 'Cần 18 mana'
+              : w.id === 'arc'
+                ? 'Cần 12 mana'
+                : w.id === 'book'
+                  ? 'Cần 25 mana'
+                  : 'Hết đạn hoặc tên · Tiếp tế bên trái cửa kho',
         )
         return
       }
@@ -663,11 +737,26 @@ function action(k) {
 function shoot(w) {
   const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
   if (w) {
-    fireCD = w.id === 'lance' || w.id === 'arc' || w.id === 'ak' ? w.delay : 0
+    fireCD =
+      w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
+        ? w.delay
+        : 0
     trigger = 0.14
   } else boltCD = boltRecharge
   recoil = w?.id === 'ak' ? 0.14 : 0.31
   if (zone()) engaged = true
+  if (w?.id === 'flare') {
+    const v = shot.end.clone().sub(shot.origin)
+    for (let i = 0; i < 2; i++) {
+      const end = v
+        .clone()
+        .applyAxisAngle(new T.Vector3(0, 1, 0), i ? 0.31 : -0.31)
+        .add(shot.origin)
+      forks[i].fire({ origin: shot.origin, end }, flare.color)
+    }
+    for (const mob of spread(shot, enemies(), walls()))
+      damage(mob, w.splash, hero, true)
+  }
   if (w?.id === 'lance') {
     for (const mob of pierce(shot, enemies(), walls()))
       damage(mob, w.damage, hero, true)
@@ -730,13 +819,24 @@ function tick(d) {
   hero.pitch = pitch
   if (
     (inDepot() && hero.p.z >= 251) ||
-    (rail() && hero.p.z >= (riding() ? 967 : below() ? 727 : 487))
+    (rail() &&
+      hero.p.z >=
+        (inner()
+          ? 1447
+          : outside()
+            ? 1207
+            : riding()
+              ? 967
+              : below()
+                ? 727
+                : 487))
   )
     engaged = true
   if (
     controls.firing &&
     !seq.kind &&
-    ((hero.weapon === 'lance' && stock.mana >= 18) ||
+    ((hero.weapon === 'flare' && stock.mana >= 16) ||
+      (hero.weapon === 'lance' && stock.mana >= 18) ||
       (hero.weapon === 'arc' && stock.mana >= 12) ||
       ((stock.mag || stock.reserve) && hero.weapon === 'ak')) &&
     !fireCD &&
@@ -811,6 +911,13 @@ function tick(d) {
     dodge,
     damage,
     turn,
+    bell(near) {
+      play(near ? 960 : 390, near ? 0.18 : 0.42, 0.15)
+      hud.notify(
+        near ? 'Nhảy ngay!' : 'Sóng chuông · Canh nhảy',
+        near ? 0.52 : 1.25,
+      )
+    },
     rush() {
       hud.notify('Sắp bị húc · Né ngang!', 0.75)
     },
@@ -836,7 +943,19 @@ function tick(d) {
     seq.cancel()
     hero.hp = 100
     if (rail()) {
-      hero.p.set(0, -4.8, riding() ? 963 : below() ? 723 : 483)
+      hero.p.set(
+        0,
+        -4.8,
+        inner()
+          ? 1443
+          : outside()
+            ? 1203
+            : riding()
+              ? 963
+              : below()
+                ? 723
+                : 483,
+      )
       resetPack()
       engaged = false
     } else if (inDepot()) {
@@ -847,15 +966,19 @@ function tick(d) {
     velocity.set(0, 0, 0)
     run.save(hero.p)
     hud.notify(
-      rail()
-        ? below()
-          ? riding()
-            ? 'Hồi sức tại toa 07'
-            : 'Hồi sức tại hầm tàu'
-          : 'Hồi sức tại Ga Mưa'
-        : inDepot()
-          ? 'Hồi sức tại Kho 47'
-          : 'Đã hồi sức ở Tạp hóa Cô Ba',
+      inner()
+        ? 'Hồi sức tại Điện Chuông'
+        : outside()
+          ? 'Hồi sức tại Ga Chân Tháp'
+          : rail()
+            ? below()
+              ? riding()
+                ? 'Hồi sức tại toa 07'
+                : 'Hồi sức tại hầm tàu'
+              : 'Hồi sức tại Ga Mưa'
+            : inDepot()
+              ? 'Hồi sức tại Kho 47'
+              : 'Đã hồi sức ở Tạp hóa Cô Ba',
       2,
     )
   }
@@ -875,11 +998,24 @@ function refreshHud(d) {
   if (rail()) {
     terminal.update(time)
     if (!remaining) {
-      if (riding()) {
-        if (!run.state.trainClear) {
-          run.state.trainClear = true
+      if (outside()) {
+        const flag = inner() ? 'floorClear' : 'gateClear'
+        if (!run.state[flag]) {
+          run.state[flag] = true
           run.save(hero.p)
-          hud.notify('Toa đã sạch · Tới buồng lái', 2)
+          hud.notify(inner() ? 'Đến chuông thắp ấn' : 'Cổng tháp đã mở', 2)
+        }
+      } else if (riding()) {
+        if (!run.state.trainWave) {
+          run.state.trainWave = true
+          run.save(hero.p)
+          summonInspector()
+          engaged = true
+          remaining = 1
+          hud.notify('Soát Vé · Nhảy qua vòng đỏ', 2)
+        } else if (!run.state.trainClear && inspector) {
+          run.defeatInspector(hero.p, inspector.p)
+          hud.notify('Soát Vé rơi Hỏa Liên', 2)
         }
       } else if (below()) {
         if (!run.state.tunnelWave) {
@@ -911,7 +1047,10 @@ function refreshHud(d) {
   const supply =
     w.id === 'ak'
       ? stock.mag + ' / ' + stock.reserve
-      : w.id === 'lance' || w.id === 'arc' || w.id === 'book'
+      : w.id === 'flare' ||
+          w.id === 'lance' ||
+          w.id === 'arc' ||
+          w.id === 'book'
         ? Math.floor(stock.mana) + ' MP'
         : w.id === 'bow'
           ? stock.arrows + ' tên'
@@ -932,19 +1071,34 @@ function refreshHud(d) {
     remaining = 1
     hud.notify('Giám kho đã thức tỉnh • Né vòng đỏ', 2)
   }
-  const foe = inDepot()
-    ? boss
-    : zone() === 2
-      ? chief
-      : zone() === 3
-        ? bull
-        : null
-  const cap = foe === bull ? ramHP : foe === chief ? voltage : maxHealth
+  const foe = riding()
+    ? inspector
+    : inDepot()
+      ? boss
+      : zone() === 2
+        ? chief
+        : zone() === 3
+          ? bull
+          : null
+  const cap =
+    foe === inspector
+      ? inspectorHP
+      : foe === bull
+        ? ramHP
+        : foe === chief
+          ? voltage
+          : maxHealth
   $('#warden').hidden = !foe?.hp
   if (foe?.hp) {
     showText(
       '#warden span',
-      (foe === bull ? 'THIẾT NGƯU' : foe === chief ? 'TRƯỞNG GA' : 'GIÁM KHO') +
+      (foe === inspector
+        ? 'SOÁT VÉ'
+        : foe === bull
+          ? 'THIẾT NGƯU'
+          : foe === chief
+            ? 'TRƯỞNG GA'
+            : 'GIÁM KHO') +
         (foe.hp <= cap / 2 ? ' · CUỒNG NỘ' : '') +
         ' · ' +
         foe.hp +

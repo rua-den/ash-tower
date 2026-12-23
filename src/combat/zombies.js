@@ -1,3 +1,4 @@
+import { toll } from './bell.js'
 import { charge } from './ram.js'
 import { strike } from './conductor.js'
 import { spit } from './rail.js'
@@ -17,6 +18,7 @@ export function advanceZombies({
   pose,
   bounds,
   fx,
+  bell,
   rush,
   shock,
   poison,
@@ -56,7 +58,11 @@ export function advanceZombies({
     if (awake && !a.stun) {
       if (!a.rush || (!a.wind && !a.rush.left))
         turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
-      if (a.rush) s = charge(a, u, l, d, hero, dodge, damage, perfect, rush)
+      if (a.wave) {
+        s = toll(a, l, d, hero, dodge, damage, bell)
+        a.p.addScaledVector(u, s * d)
+      } else if (a.rush)
+        s = charge(a, u, l, d, hero, dodge, damage, perfect, rush)
       else if (a.mark) {
         const winding = a.wind > 0
         s = spit(a, l, d, hero, dodge, damage)
@@ -99,7 +105,7 @@ export function advanceZombies({
       }
     bounds(a)
     pose(a, d, s)
-    if (a.warning) a.warning.visible = a.wind > 0
+    if (a.warning) a.warning.visible = a.wind > 0 || !!a.wave?.radius
     else if (!a.mark) fx.warn?.(a)
   }
 }

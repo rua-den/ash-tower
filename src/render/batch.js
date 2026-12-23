@@ -101,7 +101,31 @@ export function batchRig(bones, exclude) {
 
 // Rigid parts become a single-weight skin per compatible material. Keep
 // emissive details, atlas panels and animated accessories independent.
-export function skinMob(a) {
+// Reduce tessellation only on untextured round accessories on touch devices.
+// The source geometry is shared by other actors and must remain unchanged.
+let smallRound, smallTube
+function skinSource(o, compact) {
+  const geo = o.geometry
+  if (!compact || o.material.map) return geo
+  const p = geo.parameters
+  if (
+    geo.type === 'IcosahedronGeometry' &&
+    p.radius === 1 &&
+    p.detail === 1 &&
+    Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.18
+  )
+    return (smallRound ??= new T.IcosahedronGeometry(1, 0))
+  if (
+    geo.type === 'CylinderGeometry' &&
+    p.radiusTop === 0.5 &&
+    p.radiusBottom === 0.5 &&
+    p.height === 1 &&
+    p.radialSegments === 14
+  )
+    return (smallTube ??= new T.CylinderGeometry(0.5, 0.5, 1, 8))
+  return geo
+}
+export function skinMob(a, compact = false) {
   const groups = new Map()
   a.root.updateMatrixWorld(true)
   a.rig.calculateInverses()
@@ -136,7 +160,7 @@ export function skinMob(a) {
       },
       indices = []
     for (const { o, index } of parts) {
-      const g = o.geometry
+      const g = skinSource(o, compact)
         .clone()
         .applyMatrix4(new T.Matrix4().multiplyMatrices(toRoot, o.matrixWorld))
       const start = data.position.length / 3

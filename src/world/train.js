@@ -1,3 +1,5 @@
+import { gearModel } from '../actors/gear.js'
+import { compactGear } from '../render/mobile.js'
 import * as T from '../../vendor/three/three.js'
 import { g, B, Y, lit, black, iron, brass } from '../core/geometry.js'
 import { sign } from './alley.js'
@@ -65,6 +67,12 @@ export function train(scene, gpu, state) {
   B(hall, iron, 0, 0.62, 33.74, 3.35, 1.24, 0.84)
   for (let i = -3; i <= 3; i++)
     B(hall, i % 2 ? ice : amber, i * 0.36, 1.28, 33.54, 0.23, 0.063, 0.17)
+  const drop = g(root),
+    gun = gearModel('flare')
+  if (gpu) compactGear(gun)
+  drop.add(gun)
+  Y(drop, amber, 0, 0.06, 0, 1.25, 0.044, 1.25)
+  sign(drop, 'HỎA LIÊN', 0, 1.58, 0, 1.98, 0.52, '#912d25')
   if (gpu) {
     batchStatic(hall, [], true)
     batchStatic(streaks, [], true)
@@ -74,6 +82,12 @@ export function train(scene, gpu, state) {
     hall,
     walls,
     update(t) {
+      drop.visible = !!state.flareDrop
+      if (drop.visible) {
+        drop.position.set(state.flareDrop.x, -4.8, state.flareDrop.z)
+        gun.position.y = 0.94 + 0.066 * Math.sin(t * 3)
+        gun.rotation.y = 1.57 + 0.43 * Math.sin(t)
+      }
       streaks.visible = !!state.departed
       streaks.position.z = 960 - ((t * 14) % 3.52)
     },

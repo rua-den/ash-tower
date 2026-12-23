@@ -1,3 +1,13 @@
+import {
+  atGate,
+  inTower,
+  platformExit,
+  portal,
+  lobbyExit,
+  seal,
+  arrive,
+  flareDrop,
+} from './threshold.js'
 import { aboard, trainDoor, returnDoor, cab, lanceDrop } from './transit.js'
 import { underground, hatch, surface, breaker, arcDrop } from './transit.js'
 import {
@@ -85,13 +95,26 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
+    if (inTower(p))
+      return state.lit ? lobbyExit : state.floorClear ? seal : null
+    if (atGate(p))
+      return state.lit ? platformExit : state.gateClear ? portal : null
     if (aboard(p))
-      return state.departed ? returnDoor : state.trainClear ? cab : null
+      return (
+        state.flareDrop ??
+        (state.lit
+          ? returnDoor
+          : state.departed
+            ? arrive
+            : state.trainClear
+              ? cab
+              : null)
+      )
     if (underground(p))
       return (
         state.lanceDrop ??
         (state.power
-          ? state.departed
+          ? state.lit
             ? surface
             : trainDoor
           : state.tunnelClear
@@ -102,7 +125,7 @@ export function route(storage) {
       return (
         state.arcDrop ??
         (state.pumped
-          ? state.departed
+          ? state.lit
             ? back
             : hatch
           : state.railClear
@@ -112,10 +135,10 @@ export function route(storage) {
     if (inside(p))
       return (
         state.drop ??
-        (state.core && !state.departed ? platform : depotTarget(p, state))
+        (state.core && !state.lit ? platform : depotTarget(p, state))
       )
     if (p.z > 43) {
-      if (state.signal && !state.departed) return gate
+      if (state.signal && !state.lit) return gate
       if (!state.pierClear) return p.z > 59 ? pier : null
       return state.signal ? base : beacon
     }
@@ -133,6 +156,21 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (inTower(p))
+      return distance(p, lobbyExit) < 2
+        ? lobbyExit
+        : state.floorClear && !state.lit && distance(p, seal) < 2
+          ? seal
+          : null
+    if (atGate(p))
+      return distance(p, platformExit) < 2
+        ? platformExit
+        : state.gateClear && distance(p, portal) < 2
+          ? portal
+          : null
+    if (aboard(p) && state.flareDrop && distance(p, state.flareDrop) < 1.85)
+      return state.flareDrop
+    if (aboard(p) && state.departed && distance(p, arrive) < 1.9) return arrive
     if (aboard(p))
       return distance(p, returnDoor) < 1.8
         ? returnDoor
@@ -184,7 +222,38 @@ export function route(storage) {
     if (!o) return ''
     let msg
     if (o === state.drop) msg = takeCore(state)
-    else if (o === state.lanceDrop) {
+    else if (o === state.flareDrop) {
+      state.flareDrop = null
+      state.gear.push('flare')
+      state.weapon = 'flare'
+      state.stock.mana = 100
+      msg = 'Hỏa Liên · 16 mana · Bắn tỏa'
+    } else if (
+      o === arrive ||
+      o === platformExit ||
+      o === portal ||
+      o === lobbyExit
+    ) {
+      p.x = 0
+      p.y = -4.8
+      p.z =
+        o === arrive
+          ? 1203
+          : o === platformExit
+            ? 989
+            : o === portal
+              ? 1443
+              : 1232
+      msg =
+        o === portal
+          ? 'Tầng 1 · Điện Chuông'
+          : o === platformExit
+            ? 'Đã về toa 07'
+            : 'Ga Chân Tháp'
+    } else if (o === seal) {
+      state.lit = true
+      msg = 'Ấn đã sáng · Hoàn thành tầng 1'
+    } else if (o === state.lanceDrop) {
       state.lanceDrop = null
       state.gear.push('lance')
       state.weapon = 'lance'
@@ -197,7 +266,7 @@ export function route(storage) {
       msg = o === trainDoor ? 'Toa 07 · Né vạch tím' : 'Đã xuống hầm'
     } else if (o === cab) {
       state.departed = true
-      msg = 'Tàu lăn bánh · Hoàn thành tuyến 07'
+      msg = 'Tàu đã khởi hành · Chạm lần nữa để xuống ga'
     } else if (o === state.arcDrop) {
       state.arcDrop = null
       state.gear.push('arc')
@@ -257,15 +326,19 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      aboard(data.spawn) && state.pumped && !state.power
-        ? { x: 0, z: 723 }
-        : underground(data.spawn) && state.core && !state.pumped
-          ? { x: 0, z: 483 }
-          : onRail(data.spawn) && !state.core
-            ? { x: 0, z: state.signal ? 243 : 7 }
-            : !state.signal && inside(data.spawn)
-              ? { x: 0, z: 45 }
-              : data.spawn
+      inTower(data.spawn) && state.departed && !state.gateClear
+        ? { x: 0, z: 1203 }
+        : atGate(data.spawn) && state.power && !state.departed
+          ? { x: 0, z: 963 }
+          : aboard(data.spawn) && state.pumped && !state.power
+            ? { x: 0, z: 723 }
+            : underground(data.spawn) && state.core && !state.pumped
+              ? { x: 0, z: 483 }
+              : onRail(data.spawn) && !state.core
+                ? { x: 0, z: state.signal ? 243 : 7 }
+                : !state.signal && inside(data.spawn)
+                  ? { x: 0, z: 45 }
+                  : data.spawn
   function equip(id, p) {
     if (!state.gear.includes(id)) return false
     state.weapon = id
@@ -290,7 +363,14 @@ export function route(storage) {
     state.lanceDrop = lanceDrop(where)
     save(p)
   }
+  function defeatInspector(p, where) {
+    if (!state.trainWave || state.trainClear) return
+    state.trainClear = true
+    state.flareDrop = flareDrop(where)
+    save(p)
+  }
   return {
+    defeatInspector,
     defeatBull,
     defeatConductor,
     state,

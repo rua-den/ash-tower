@@ -134,26 +134,36 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         s.tunnelWave,
         s.tunnelClear,
         s.power,
+        s.trainWave,
         s.trainClear,
         s.departed,
+        s.gateClear,
+        s.floorClear,
+        s.lit,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),
       ].entries()) {
         el.hidden =
-          preview === 'toa-07'
-            ? i < 13
-            : preview === 'boss-ham'
-              ? i < 11
-              : preview === 'ham-tau'
-                ? i < 10
-                : preview === 'boss-ga'
-                  ? i < 8
-                  : preview === 'ga-mua'
-                    ? i < 7
-                    : preview === 'kho-47' || preview === 'boss-47'
-                      ? i < 5
-                      : preview === 'ben-den' && i < 3
+          preview === 'tang-1'
+            ? i < 17
+            : preview === 'ga-thap'
+              ? i < 16
+              : preview === 'boss-toa'
+                ? i < 14
+                : preview === 'toa-07'
+                  ? i < 13
+                  : preview === 'boss-ham'
+                    ? i < 11
+                    : preview === 'ham-tau'
+                      ? i < 10
+                      : preview === 'boss-ga'
+                        ? i < 8
+                        : preview === 'ga-mua'
+                          ? i < 7
+                          : preview === 'kho-47' || preview === 'boss-47'
+                            ? i < 5
+                            : preview === 'ben-den' && i < 3
         el.classList.toggle('done', stages[i])
         el.classList.toggle('current', i === stages.indexOf(false))
       }
@@ -161,17 +171,19 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         ? 'Chưa lưu được tiến độ'
         : preview
           ? 'Lượt thử riêng · Tải lại để chơi lại'
-          : s.departed
-            ? 'Đã khởi hành · Tàu đêm'
-            : s.power
-              ? 'Đường ray đã có điện'
-              : s.pumped
-                ? 'Máy bơm Ga Mưa đang chạy'
-                : s.core
-                  ? 'Đã có Lõi Giám kho'
-                  : s.signal
-                    ? 'Đèn tín hiệu đang sáng'
-                    : 'Tiến độ lưu trên thiết bị này'
+          : s.lit
+            ? 'Đã thắp ấn tầng 1'
+            : s.departed
+              ? 'Đã khởi hành · Tàu đêm'
+              : s.power
+                ? 'Đường ray đã có điện'
+                : s.pumped
+                  ? 'Máy bơm Ga Mưa đang chạy'
+                  : s.core
+                    ? 'Đã có Lõi Giám kho'
+                    : s.signal
+                      ? 'Đèn tín hiệu đang sáng'
+                      : 'Tiến độ lưu trên thiết bị này'
       $('#trip').href = preview ? './' : '?map=ben-den'
       $('#trip').textContent = preview
         ? 'Về chiến dịch  ↗'

@@ -1,12 +1,22 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Tuyến 08 · Ga Chân Tháp và tầng 1
+
+[Soát Vé](https://ash-tower.kans-3029.chatgpt.site/?map=boss-toa) · [Ga Chân Tháp](https://ash-tower.kans-3029.chatgpt.site/?map=ga-thap) · [Điện Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=tang-1). Các lượt thử không ghi đè chiến dịch.
+
+- Dọn toa 07 rồi hạ Soát Vé. Boss có 88 HP và đánh nhanh hơn khi còn 44 HP. Nhảy hoặc lướt qua vòng đỏ khi nghe tiếng chuông cao. Kẻ Giữ Chuông ở ga và trong tháp phát vòng xanh.
+- Nhặt Hỏa Liên bằng E hoặc nút tương tác. Chọn lại bằng phím 7. Súng bắn tỏa trong 17 m, mỗi phát tốn 16 mana. Mục tiêu chính nhận 7 sát thương, các mục tiêu khác trong vùng bắn nhận 3.
+- Dùng buồng lái để khởi hành rồi tương tác lần nữa để xuống ga. Save cũ đã khởi hành có súng chờ nhặt gần buồng lái. Nếu chỉ mới dọn toa, người chơi gặp boss mà không cần đánh lại đợt quái.
+- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Tầng 1 là điểm kết thúc hiện tại.
+- Trên thiết bị cảm ứng dùng WebGL, giảm số mặt ở các chi tiết tròn nhỏ của quái. Bật Hiện FPS trong HUB để đo tốc độ trên từng thiết bị.
+
 ## Tuyến 07 · Tàu đêm
 
 [Thử Thiết Ngưu](https://ash-tower.kans-3029.chatgpt.site/?map=boss-ham) · [Lên thẳng toa 07](https://ash-tower.kans-3029.chatgpt.site/?map=toa-07). Hai lượt thử tách khỏi save chiến dịch.
 
 - Thiết Ngưu có 80 HP. Khi vạch cam xuất hiện, né sang bên. Từ 40 HP, thời gian báo trước giảm từ 1,05 xuống 0,72 giây.
 - Nhặt Xuyên Tâm bằng E hoặc chạm nút tương tác. Phím 6 chọn lại súng. Mỗi phát tốn 18 mana, gây 6 sát thương lên từng mục tiêu trên đường bắn trong 36 m và dừng ở tường.
-- Bật cầu dao, vào cửa 07 cạnh tủ điện. Dọn sáu quái gồm ba Kẻ Lao báo đòn bằng vạch tím. Vào buồng lái để khởi hành. Save cũ đã có điện giữ quyền lên tàu và có súng ở cuối hầm.
+- Bật cầu dao, vào cửa 07 cạnh tủ điện. Dọn sáu quái gồm ba Kẻ Lao báo đòn bằng vạch tím. Hạ Soát Vé rồi vào buồng lái để khởi hành. Save cũ đã có điện giữ quyền lên tàu và có súng ở cuối hầm.
 - Game chỉ gắn vũ khí đang cầm vào từng rig và tách quái đã tan biến khỏi cảnh. WebGL gộp các chi tiết tĩnh trong toa. Đo FPS trên thiết bị thật bằng tùy chọn Hiện FPS trong HUB.
 
 ## Tuyến 06 · Hầm tàu điện

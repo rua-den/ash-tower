@@ -74,6 +74,12 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
       arm.rotation.z = side * 0.35
       el.rotation.x = a.wind ? 1.13 : 0.47
     }
+    if (a.wave) {
+      const raise = Math.min(1, a.wind * 2.6)
+      arm.rotation.x = 0.44 + raise * 1.51 + (a.wave.radius ? 0.32 : 0)
+      arm.rotation.z = side * (0.21 + 0.41 * raise)
+      el.rotation.x = 0.51 + 0.35 * raise
+    }
     hand.rotation.x = z ? -0.38 : 0.04 * t
   }
   if (!z) {

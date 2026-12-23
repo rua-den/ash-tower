@@ -20,7 +20,30 @@ function rod(parent, color, a, b, r) {
 export function gearModel(id) {
   const m = new T.Group()
   m.name = id
-  if (id === 'lance') {
+  if (id === 'flare') {
+    const coal = lit(0xff4d29)
+    B(m, black, 0, 0, 0, 0.067, 0.2, 0.075).rotation.x = 0.19
+    B(m, 0x772826, 0, 0.11, 0.18, 0.097, 0.123, 0.42)
+    B(m, iron, 0, 0.121, -0.15, 0.148, 0.131, 0.32)
+    B(m, brass, 0, 0.2, -0.09, 0.095, 0.041, 0.13)
+    B(m, coal, 0, 0.224, -0.09, 0.054, 0.012, 0.062)
+    for (const s of [-1, 1]) {
+      Y(m, black, s * 0.051, 0.126, -0.46, 0.091, 0.48, 0.091).rotation.x =
+        Math.PI / 2
+      for (let j = 0; j < 4; j++)
+        Y(
+          m,
+          j % 2 ? coal : brass,
+          s * 0.051,
+          0.126,
+          -0.45 - 0.067 * j,
+          0.106,
+          0.035,
+          0.106,
+        ).rotation.x = Math.PI / 2
+      B(m, coal, s * 0.078, 0.115, -0.09, 0.014, 0.042, 0.12)
+    }
+  } else if (id === 'lance') {
     const heat = lit(0xff932e)
     B(m, black, 0, 0, 0, 0.061, 0.19, 0.08).rotation.x = 0.22
     B(m, steel, 0, 0.112, -0.12, 0.12, 0.135, 0.56)
@@ -172,7 +195,14 @@ export function rack(socket, gpu = false) {
 const up = new T.Vector3(0, 1, 0),
   cord = new T.Vector3()
 export function articulate(socket, id, pose, stock) {
-  if (!pose || id === 'lance' || id === 'sword' || id === 'arc') return
+  if (
+    !pose ||
+    id === 'flare' ||
+    id === 'lance' ||
+    id === 'sword' ||
+    id === 'arc'
+  )
+    return
   const model = socket.children.find((o) => o.name === id)
   if (!model) return
   const { draw, drop, chant, release } = pose

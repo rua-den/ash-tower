@@ -1,3 +1,4 @@
+import { restoreTower, atGate, towerBounds } from './threshold.js'
 import { clamp } from '../core/math.js'
 export const onRail = (p) => p.z >= 400
 export const platform = {
@@ -14,6 +15,7 @@ export const relay = {
   action: 'Khởi động máy bơm',
 }
 export function stationBounds(p) {
+  if (atGate(p)) return towerBounds(p)
   if (aboard(p)) {
     p.x = clamp(p.x, -1.85, 1.85)
     p.z = clamp(p.z, 959.6, 993)
@@ -72,8 +74,7 @@ export function restoreTransit(s, data) {
       ? lanceDrop(data.lanceDrop)
       : null
   s.power = s.tunnelClear && data.power === true
-  s.trainClear = s.power && data.trainClear === true
-  s.departed = s.trainClear && data.departed === true
+  restoreTower(s, data)
 }
 export function takeCore(s) {
   if (!s.drop || s.core) return
