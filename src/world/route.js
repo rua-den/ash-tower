@@ -1,3 +1,4 @@
+import { underground, hatch, surface, breaker, arcDrop } from './transit.js'
 import {
   onRail,
   stationBounds,
@@ -83,14 +84,26 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
-    if (onRail(p)) return state.pumped ? back : state.railClear ? relay : null
+    if (underground(p))
+      return state.power ? surface : state.tunnelClear ? breaker : null
+    if (onRail(p))
+      return (
+        state.arcDrop ??
+        (state.pumped
+          ? state.power
+            ? back
+            : hatch
+          : state.railClear
+            ? relay
+            : null)
+      )
     if (inside(p))
       return (
         state.drop ??
-        (state.core && !state.pumped ? platform : depotTarget(p, state))
+        (state.core && !state.power ? platform : depotTarget(p, state))
       )
     if (p.z > 43) {
-      if (state.signal && !state.pumped) return gate
+      if (state.signal && !state.power) return gate
       if (!state.pierClear) return p.z > 59 ? pier : null
       return state.signal ? base : beacon
     }
@@ -108,6 +121,15 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (underground(p))
+      return distance(p, surface) < 1.9
+        ? surface
+        : state.tunnelClear && !state.power && distance(p, breaker) < 2
+          ? breaker
+          : null
+    if (onRail(p) && state.arcDrop && distance(p, state.arcDrop) < 2)
+      return state.arcDrop
+    if (onRail(p) && state.pumped && distance(p, hatch) < 1.95) return hatch
     if (onRail(p))
       return distance(p, back) < 1.7
         ? back
@@ -136,14 +158,28 @@ export function route(storage) {
     if (!o) return ''
     let msg
     if (o === state.drop) msg = takeCore(state)
-    else if (o === platform || o === back) {
+    else if (o === state.arcDrop) {
+      state.arcDrop = null
+      state.gear.push('arc')
+      state.weapon = 'arc'
+      state.stock.mana = 100
+      msg = 'Lôi Tuyến · 12 mana mỗi phát · Điện lan'
+    } else if (o === hatch || o === surface) {
+      p.x = o === hatch ? 0 : -4
+      p.z = o === hatch ? 723 : 511
+      p.y = -4.8
+      msg = o === hatch ? 'Hầm tàu điện · Dọn đường ray' : 'Đã lên Ga Mưa'
+    } else if (o === breaker) {
+      state.power = true
+      msg = 'Đường ray có điện · Hoàn thành tuyến 06'
+    } else if (o === platform || o === back) {
       p.x = 0
       p.z = o === platform ? 483 : 268
       p.y = ground(p.z)
       msg = o === platform ? 'Ga Mưa · Tránh vòng độc màu xanh' : 'Đã về Kho 47'
     } else if (o === relay) {
       state.pumped = true
-      msg = 'Máy bơm hoạt động · Ga Mưa an toàn'
+      msg = 'Đã rút nước · Cửa hầm đã mở'
     } else if (o === crate) {
       state.stock.reserve = 90
       state.stock.arrows = 18
@@ -181,11 +217,13 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      onRail(data.spawn) && !state.core
-        ? { x: 0, z: state.signal ? 243 : 7 }
-        : !state.signal && inside(data.spawn)
-          ? { x: 0, z: 45 }
-          : data.spawn
+      underground(data.spawn) && state.core && !state.pumped
+        ? { x: 0, z: 483 }
+        : onRail(data.spawn) && !state.core
+          ? { x: 0, z: state.signal ? 243 : 7 }
+          : !state.signal && inside(data.spawn)
+            ? { x: 0, z: 45 }
+            : data.spawn
   function equip(id, p) {
     if (!state.gear.includes(id)) return false
     state.weapon = id
@@ -198,7 +236,23 @@ export function route(storage) {
     state.drop = coreDrop(where)
     save(p)
   }
-  return { state, save, nearby, target, use, available, equip, defeatWarden }
+  function defeatConductor(p, where) {
+    if (!state.waveClear || state.railClear) return
+    state.railClear = true
+    state.arcDrop = arcDrop(where)
+    save(p)
+  }
+  return {
+    defeatConductor,
+    state,
+    save,
+    nearby,
+    target,
+    use,
+    available,
+    equip,
+    defeatWarden,
+  }
 }
 // Walkable floor, landing and shop walls. Hero positions stay in one continuous space.
 export function constrain(p, prev, open) {

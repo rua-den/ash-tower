@@ -95,7 +95,7 @@ export function warehouse(scene, gpu, state) {
   const door = g(scene, 0, -4.8, 272.4)
   sign(door, 'GA MƯA  →', 0, 2.1, 0, 3.64, 0.78)
   for (const x of [-2, 2]) B(door, lime, x, 1.41, 0, 0.1, 2.82, 0.12)
-  if (gpu) batchStatic(hall)
+  if (gpu) batchStatic(hall, [], true)
   return {
     walls,
     update(t, active, rail = false) {

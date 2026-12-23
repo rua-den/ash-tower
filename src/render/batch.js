@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three/three.js'
 // Preserve moving subtrees. Static repeated details use one draw per geometry and material.
-export function batchStatic(parent, excluded = []) {
+export function batchStatic(parent, excluded = [], palette = false) {
   const skip = new Set(excluded),
     groups = new Map()
   function visit(node) {
@@ -11,7 +11,17 @@ export function batchStatic(parent, excluded = []) {
       !node.material.isShaderMaterial &&
       !node.children.length
     ) {
-      const key = node.material.uuid + node.geometry.uuid
+      const m = node.material
+      const tint =
+        palette &&
+        !m.map &&
+        !m.vertexColors &&
+        (m.isMeshBasicMaterial ||
+          (m.isMeshStandardMaterial && m.flatShading && !m.emissive.getHex()))
+      const key =
+        (tint
+          ? m.type + ':' + m.side + ':' + m.roughness + ':' + m.metalness
+          : m.uuid) + node.geometry.uuid
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push(node)
     }
@@ -27,7 +37,13 @@ export function batchStatic(parent, excluded = []) {
       list[0].material,
       list.length,
     )
+    const colored = palette && list.some((n) => n.material !== batch.material)
+    if (colored) {
+      batch.material = batch.material.clone()
+      batch.material.color.setHex(0xffffff)
+    }
     list.forEach((node, i) => {
+      if (colored) batch.setColorAt(i, node.material.color)
       batch.setMatrixAt(
         i,
         new T.Matrix4().multiplyMatrices(inverse, node.matrixWorld),

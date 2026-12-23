@@ -1,3 +1,5 @@
+import { gearModel } from '../actors/gear.js'
+import { compactGear } from '../render/mobile.js'
 import * as T from '../../vendor/three/three.js'
 import { B, Y, g, lit, black, iron, brass, orange } from '../core/geometry.js'
 import { batchStatic } from '../render/batch.js'
@@ -81,6 +83,16 @@ export function station(scene, gpu, state) {
     )
     for (const s of [-1, 1]) Y(hall, black, s * 2, 4.94, z, 0.046, 0.56, 0.046)
   }
+  const door = g(root, -4, -4.8, 515.43)
+  sign(door, '06   HẦM   ↓', 0, 2.72, 0, 2.7, 0.67, '#165460')
+  for (const x of [-1.25, 1.25]) B(door, cyan, x, 1.18, 0, 0.09, 2.35, 0.09)
+  const shutter = B(door, iron, 0, 1.18, 0.05, 2.4, 2.36, 0.14)
+  const reward = g(root),
+    gun = gearModel('arc')
+  reward.add(gun)
+  if (gpu) compactGear(gun)
+  Y(reward, cyan, 0, 0.05, 0, 1.13, 0.035, 1.13)
+  sign(reward, 'LÔI TUYẾN', 0, 1.63, 0, 2.26, 0.51, '#166472')
   // One line batch for rain under the open skylight.
   let rain
   if (gpu) {
@@ -102,13 +114,20 @@ export function station(scene, gpu, state) {
       }),
     )
     root.add(rain)
-    batchStatic(hall)
+    batchStatic(hall, [], true)
   }
   return {
     root,
     hall,
     walls,
     update(t) {
+      shutter.visible = !state.pumped
+      reward.visible = !!state.arcDrop
+      if (reward.visible) {
+        reward.position.set(state.arcDrop.x, -4.8, state.arcDrop.z)
+        gun.position.y = 0.96 + 0.07 * Math.sin(3 * t)
+        gun.rotation.y = Math.PI / 2 + 0.47 * Math.sin(t)
+      }
       lamp.material = state.pumped ? cyan : orange
       if (rain) rain.position.set(0, -4.8 - ((t * 6) % 1), 480)
     },

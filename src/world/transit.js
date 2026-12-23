@@ -14,6 +14,12 @@ export const relay = {
   action: 'Khởi động máy bơm',
 }
 export function stationBounds(p) {
+  if (underground(p)) {
+    p.x = clamp(p.x, -3.8, 3.8)
+    p.z = clamp(p.z, 719.6, 756)
+    p.y = -4.8
+    return
+  }
   p.x = clamp(p.x, -6.3, 6.3)
   p.z = clamp(p.z, 479.6, 515)
   p.y = -4.8
@@ -29,8 +35,20 @@ export function coreDrop(p) {
 export function restoreTransit(s, data) {
   s.core = s.depotClear && data.core === true
   s.drop = s.depotClear && !s.core ? coreDrop(data.drop) : null
-  s.railClear = s.core && data.railClear === true
+  s.waveClear = s.core && (data.waveClear === true || data.railClear === true)
+  s.railClear =
+    s.waveClear &&
+    data.railClear === true &&
+    (data.waveClear === true || data.pumped === true)
   s.pumped = s.railClear && data.pumped === true
+  if (s.railClear && Array.isArray(data.gear) && data.gear.includes('arc')) {
+    s.gear.push('arc')
+    if (data.weapon === 'arc') s.weapon = 'arc'
+  }
+  s.arcDrop =
+    s.railClear && !s.gear.includes('arc') ? arcDrop(data.arcDrop) : null
+  s.tunnelClear = s.pumped && data.tunnelClear === true
+  s.power = s.tunnelClear && data.power === true
 }
 export function takeCore(s) {
   if (!s.drop || s.core) return
@@ -41,4 +59,26 @@ export function takeCore(s) {
   a.arrows = Math.min(18, a.arrows + 6)
   a.mana = 100
   return 'Lõi Giám kho · Hồi đầy mana và bổ sung đạn, tên'
+}
+export const underground = (p) => p.z >= 600
+export const hatch = {
+  x: -4,
+  z: 514,
+  name: 'Hầm tàu điện',
+  action: 'Xuống hầm tàu điện',
+}
+export const surface = { x: 0, z: 720, name: 'Ga Mưa', action: 'Lên Ga Mưa' }
+export const breaker = {
+  x: 0,
+  z: 755,
+  name: 'Cầu dao',
+  action: 'Cấp điện đường ray',
+}
+export function arcDrop(p) {
+  return {
+    x: Number.isFinite(p?.x) ? clamp(p.x, -5.8, 5.8) : 0,
+    z: Number.isFinite(p?.z) ? clamp(p.z, 483, 511) : 510,
+    name: 'Lôi Tuyến',
+    action: 'Nhặt Lôi Tuyến',
+  }
 }

@@ -1,3 +1,4 @@
+import { strike } from './conductor.js'
 import { spit } from './rail.js'
 import { slam } from './warden.js'
 import { min, max, atan2 } from '../core/math.js'
@@ -15,6 +16,7 @@ export function advanceZombies({
   pose,
   bounds,
   fx,
+  shock,
   poison,
   perfect,
 }) {
@@ -52,7 +54,10 @@ export function advanceZombies({
         a.p.addScaledVector(u, s * d)
         a.mark.visible = a.wind > 0
       } else if (a.boss) {
-        s = slam(a, l, d, hero, dodge, damage, perfect)
+        s =
+          a.kind === 'conductor'
+            ? strike(a, l, d, hero, dodge, damage, perfect, fx, shock)
+            : slam(a, l, d, hero, dodge, damage, perfect)
         a.p.addScaledVector(u, s * d)
       } else if (a.wind > 0) {
         a.wind -= d

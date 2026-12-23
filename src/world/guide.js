@@ -1,4 +1,4 @@
-import { onRail } from './transit.js'
+import { underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
 export function guide($, route, hero, play, surround = false) {
@@ -37,7 +37,9 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#zone'),
       onRail(p)
-        ? 'TUYẾN 05　/　GA MƯA'
+        ? underground(p)
+          ? 'TUYẾN 06　/　HẦM TÀU ĐIỆN'
+          : 'TUYẾN 05　/　GA MƯA'
         : inside(p)
           ? 'BẾN ĐÈN　/　KHO 47'
           : p.z > 68
@@ -58,17 +60,31 @@ export function guide($, route, hero, play, surround = false) {
     write(
       label,
       onRail(p)
-        ? s.pumped
-          ? 'Ga an toàn · Về kho'
-          : s.railClear
-            ? 'Bật máy bơm cuối ga'
-            : !awake
-              ? 'Vượt vạch vàng hoặc khai hỏa'
-              : 'Dọn sân ga · ' + (5 - left) + '/5'
+        ? underground(p)
+          ? s.power
+            ? 'Đã cấp điện · Về ga'
+            : s.tunnelClear
+              ? 'Bật cầu dao cuối hầm'
+              : awake
+                ? 'Dọn đường ray · ' + (6 - left) + '/6'
+                : 'Tiến vào hầm hoặc khai hỏa'
+          : s.arcDrop
+            ? 'Nhặt Lôi Tuyến'
+            : s.pumped
+              ? s.power
+                ? 'Ga an toàn · Về kho'
+                : 'Xuống hầm bên cạnh máy bơm'
+              : s.railClear
+                ? 'Bật máy bơm cuối ga'
+                : s.waveClear
+                  ? 'Hạ Trưởng Ga · Né sét'
+                  : !awake
+                    ? 'Vượt vạch vàng hoặc khai hỏa'
+                    : 'Dọn sân ga · ' + (5 - left) + '/5'
         : inside(p)
           ? s.drop
             ? 'Nhặt Lõi Giám kho'
-            : s.core && !s.pumped
+            : s.core && !s.power
               ? 'Qua cửa cuối kho tới Ga Mưa'
               : s.depotClear
                 ? 'Kho an toàn · Về bến'
@@ -115,7 +131,7 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#score'),
       inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 4'
+        ? 'Vũ khí  ' + s.gear.length + ' / 5'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'
           : 'Sinh lực',
@@ -145,7 +161,9 @@ export function guide($, route, hero, play, surround = false) {
             : '',
     )
     marker.hidden =
-      !target || (!!o && (inside(p) || s.bag.length < 3)) || o === base
+      !target ||
+      (!!o && (onRail(p) ? o === target : inside(p) || s.bag.length < 3)) ||
+      o === base
     if (!marker.hidden) {
       let dest = target
       if (target === base && p.z > 20.5) dest = { x: 0, z: 19 }

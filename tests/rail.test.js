@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../vendor/three/three.js'
 import { route, constrain } from '../src/world/route.js'
-import { back, platform, relay, onRail } from '../src/world/transit.js'
+import { platform, relay, onRail } from '../src/world/transit.js'
 import { advanceZombies } from '../src/combat/zombies.js'
 import { mutant, squad } from '../src/combat/rail.js'
 import { gearModel, articulate, rack } from '../src/actors/gear.js'
@@ -48,10 +48,15 @@ test('boss drops a single persistent key and supplies, transit and pump survive 
   assert.ok(onRail(reload().state.spawn))
   p.z = 514
   assert.equal(again.nearby(p), null)
-  again.state.railClear = true
+  again.state.waveClear = true
+  assert.equal(again.nearby(p), null)
+  again.defeatConductor(p, { x: 0, z: 506 })
+  p.z = 506
+  again.use(p)
+  p.z = 514
   assert.equal(again.target(p), relay)
   again.use(p)
-  assert.equal(reload().target(p), back)
+  assert.equal(reload().target(p).name, 'Hầm tàu điện')
   p.z = 480
   again.use(p)
   assert.equal(p.z, 268)
@@ -143,7 +148,7 @@ test('mobile batching retains animated weapon parts and reduces visible meshes',
   assert.ok(pixelRatio(390, 844, 3, true) < pixelRatio(390, 844, 3, false))
   assert.ok(pixelRatio(900, 1600, 3, true) ** 2 * 900 * 1600 <= 980001)
 })
-test('platform geometry and mutant skins build in both renderer paths', async () => {
+function mockCanvas() {
   globalThis.document = {
     createElementNS: () => ({ addEventListener() {} }),
     createElement: () => ({
@@ -151,6 +156,9 @@ test('platform geometry and mutant skins build in both renderer paths', async ()
         new Proxy({}, { get: () => () => ({ addColorStop() {} }) }),
     }),
   }
+}
+test('platform geometry and mutant skins build in both renderer paths', async () => {
+  mockCanvas()
   const { station } = await import('../src/world/station.js')
   const { actor } = await import('../src/actors/rig.js')
   const { skinMob } = await import('../src/render/batch.js')
@@ -173,7 +181,7 @@ test('platform geometry and mutant skins build in both renderer paths', async ()
       )
       assert.ok(limit > 0.2 && limit < 1.3)
     }
-    assert.ok(count(map.hall) < (gpu ? 65 : 600))
+    assert.ok(count(map.hall) < (gpu ? 10 : 600))
     for (const [kind, x, z] of squad) {
       const a = mutant(actor(map.root, 1, x, z), kind, map.root)
       if (gpu) skinMob(a)
@@ -181,4 +189,129 @@ test('platform geometry and mutant skins build in both renderer paths', async ()
     }
     map.update(1)
   }
+})
+import { chain, conductor, strike } from '../src/combat/conductor.js'
+import { hatch, breaker, surface, underground } from '../src/world/transit.js'
+import { sequence, supplies } from '../src/combat/loadout.js'
+import { activePose } from '../src/actors/weapon-motion.js'
+const atStation = { ...data, depotClear: true, core: true, waveClear: true }
+test('station boss loot persists once, pump gates descent, electricity gates completion', () => {
+  const reload = campaign(atStation)
+  const r = reload(),
+    p = new T.Vector3(0, -4.8, 498)
+  assert.equal(r.nearby(relay), null)
+  assert.equal(r.nearby(hatch), null)
+  r.defeatConductor(p, p)
+  r.defeatConductor(p, hatch)
+  const s = reload()
+  assert.equal(s.state.arcDrop.z, 498)
+  assert.equal(s.nearby(hatch), null)
+  s.use(p)
+  assert.equal(reload().state.weapon, 'arc')
+  assert.equal(reload().nearby(p), null)
+  assert.equal(reload().state.gear.filter((x) => x === 'arc').length, 1)
+  p.z = 514
+  s.use(p)
+  assert.equal(s.target(p), hatch)
+  p.x = -4
+  s.use(p)
+  assert.equal(p.z, 723)
+  const t = reload()
+  assert.ok(underground(t.state.spawn))
+  assert.equal(t.nearby(breaker), null)
+  t.state.tunnelClear = true
+  p.z = 755
+  t.use(p)
+  assert.equal(reload().target(p), surface)
+  p.z = 720
+  t.use(p)
+  assert.equal(p.z, 511)
+  assert.ok(reload().state.power)
+})
+test('legacy pump unlocks weapon, unfinished older wave starts boss and blocks tunnel', () => {
+  const old = {
+    ...atStation,
+    waveClear: undefined,
+    railClear: true,
+    spawn: { x: 0, z: 723 },
+  }
+  const s = campaign({ ...old, pumped: true })().state
+  assert.equal(s.arcDrop.z, 510)
+  assert.ok(s.pumped)
+  const u = campaign({ ...old, gear: ['arc'], weapon: 'arc', power: true })()
+    .state
+  assert.ok(u.waveClear && !u.railClear && !u.power && !underground(u.spawn))
+  assert.equal(u.weapon, 'sword')
+})
+for (const hz of [30, 60, 120])
+  test(
+    'boss telegraph, dodging, jumping and rage damage at ' + hz + ' Hz',
+    () => {
+      for (const hp of [64, 32])
+        for (const mode of ['hit', 'jump', 'dodge', 'move']) {
+          const a = { wind: 0, cd: 0, hp, warning: new T.Group() },
+            hero = { p: new T.Vector3(0, -4.8, 490) }
+          let loss = 0,
+            warns = 0
+          const tick = () =>
+            strike(
+              a,
+              7,
+              1 / hz,
+              hero,
+              mode === 'dodge' ? 0.2 : 0,
+              (_, n) => (loss += n),
+              null,
+              { burst() {} },
+              () => warns++,
+            )
+          tick()
+          if (mode === 'move') hero.p.x = 3
+          if (mode === 'jump') hero.lift = 1
+          for (let i = 0; i < hz * 1.2; i++) tick()
+          assert.equal(warns, 1)
+          assert.equal(loss, mode === 'hit' ? (hp === 64 ? 22 : 28) : 0)
+        }
+    },
+  )
+test('arc ammo, pose and chain bounds', () => {
+  const pool = supplies({ mana: 12 }),
+    seq = sequence(pool)
+  assert.ok(seq.start('arc'))
+  assert.equal(pool.mana, 0)
+  assert.equal(seq.start('arc'), false)
+  assert.ok(activePose({ weapon: 'arc' }))
+  const mobs = [0, 10, 3, 4, 5, 6].map((x) => ({
+    p: new T.Vector3(x, 0, 0),
+    hp: 4,
+  }))
+  mobs[2].hp = 0
+  chain(mobs[0], mobs, (m, n) => (m.hp -= n), null, { burst() {} })
+  assert.deepEqual(
+    mobs.map((m) => m.hp),
+    [4, 4, 0, 2, 2, 4],
+  )
+})
+test('tunnel instances, boundaries, breaker lights and boss skin', async () => {
+  mockCanvas()
+  const { tunnel } = await import('../src/world/tunnel.js')
+  const { actor } = await import('../src/actors/rig.js')
+  const { skinMob } = await import('../src/render/batch.js')
+  const state = {},
+    scene = new T.Scene(),
+    t = tunnel(scene, true, state)
+  t.update()
+  assert.equal(count(t.root), 0)
+  state.power = true
+  t.update()
+  assert.ok(count(t.root) > 0)
+  console.log('tunnel', count(tunnel(scene, false, state).hall), count(t.hall))
+  assert.ok(count(t.hall) <= 10)
+  assert.ok(t.walls.some((b) => b.containsPoint(new T.Vector3(0, -3, 718.5))))
+  const boss = conductor(actor(t.root, 4, 0, 509), t.root)
+  skinMob(boss)
+  assert.equal(boss.hp, 64)
+  const p = new T.Vector3(9, 0, 780)
+  constrain(p, p, true)
+  assert.deepEqual(p.toArray(), [3.8, -4.8, 756])
 })
