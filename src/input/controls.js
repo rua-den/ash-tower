@@ -1,5 +1,15 @@
 import { lookDelta } from '../ui/hub.js'
 import { sin, cos, hypot, max } from '../core/math.js'
+// Never bind Ctrl: with W held it closes the tab, and a page cannot block that.
+export const actionKeys = {
+  KeyJ: 1,
+  KeyK: 2,
+  KeyQ: 3,
+  KeyL: 0,
+  KeyX: 0,
+  KeyR: 4,
+  Space: 5,
+}
 export function bindControls({
   canvas,
   $,
@@ -48,16 +58,7 @@ export function bindControls({
     if (e.repeat) return
     audio()
     if (e.code === 'KeyC') toggleView()
-    const id = {
-      KeyJ: 1,
-      KeyK: 2,
-      KeyQ: 3,
-      KeyL: 0,
-      ControlLeft: 0,
-      ControlRight: 0,
-      KeyR: 4,
-      Space: 5,
-    }[e.code]
+    const id = actionKeys[e.code]
     if (id != null) action(id)
   }
   window.onkeyup = (e) => (keys[e.code] = false)

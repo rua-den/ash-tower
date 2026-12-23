@@ -84,13 +84,13 @@ Dùng Shift + W rồi nhả phím để thử phanh, chuyển hướng bằng A/
 Bấm Esc hoặc chạm HUB để tạm dừng, xem mục tiêu, ba lô, kho và kỹ năng. Trong Cài đặt, chỉnh riêng tốc độ chuột ngang và dọc, cảm ứng, đảo trục Y, góc nhìn và độ rung. Trình duyệt lưu tùy chọn riêng với tiến độ.
 
 - **C** hoặc nút **1P/3P** đổi giữa sau vai và góc thứ nhất. Hai cẳng tay và kiếm được tách từ model Survivor, diễn hoạt trong lớp riêng để camera không xoay theo đòn đánh.
-- **Q** hoặc **Sóng lực** ngắt đòn, đẩy lùi và làm choáng quái trong 4 m gần một giây. Hồi sau 6 giây, không gây sát thương. Dùng để mở đường khi bị vây.
+- **Q** hoặc **Sóng lực** ngắt đòn, đẩy lùi và làm choáng quái trong 4 m gần một giây. Hồi sau 6 giây, không gây sát thương, không tác dụng lên boss. Dùng để mở đường khi bị vây.
 
 ## Chạy thử
 
 Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://localhost:8000/. Game dùng ES modules và bản Three.js đi kèm. Chạy `npm test` với Node.js 22 trở lên để kiểm tra logic, không cần cài thêm thư viện.
 
-- PC dùng WASD, Shift chạy, Space nhảy, L hoặc Ctrl né, R bắn Kiếm khí. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
+- PC dùng WASD, Shift chạy, Space nhảy, L hoặc X né, R bắn Kiếm khí. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
 - Điện thoại nên cầm ngang. Đẩy nhẹ cần trái để đi bộ, đẩy tiếp để chạy và kéo sát mép ngoài để nước rút, vuốt phần trống bên phải và chạm nút hành động. Nút tương tác hiện ở giữa phía dưới khi đến gần đồ hoặc cửa.
 
 ## Tìm mã nguồn

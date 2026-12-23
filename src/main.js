@@ -42,7 +42,12 @@ import { bindControls } from './input/controls.js'
 import { effects } from './vfx/effects.js'
 import { follow, lookFilter } from './render/camera.js'
 import { advanceZombies } from './combat/zombies.js'
-import { duration, hitPower, crossedContact } from './combat/rules.js'
+import {
+  duration,
+  hitPower,
+  crossedContact,
+  knockback,
+} from './combat/rules.js'
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
   touch = matchMedia('(pointer:coarse)').matches,
@@ -803,7 +808,7 @@ function damage(a, n, from, ranged = false) {
   if (a.z && !ranged) freeze = heavy ? 0.057 : 0.033
   play(a.z ? 135 : 93, 0.33, 0.52)
   let u = a.p.clone().sub(from.p).normalize()
-  if (!a.boss) a.p.addScaledVector(u, n > 1 ? 0.84 : 0.32)
+  if (!a.boss) a.p.addScaledVector(u, knockback(n))
   fx.burst(a.p, 'hit')
   if (!a.z) $('#hurt').style.opacity = 1
 }

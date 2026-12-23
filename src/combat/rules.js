@@ -10,6 +10,12 @@ export function hitPower(distance, angle, heavy) {
   return Math.cos(angle) > 0.19 ? 1 : 0
 }
 
+// Push distance in metres: 0.32 at 1 damage, 0.84 from 2 up, linear between,
+// so a small damage upgrade never turns a light hit into a heavy shove.
+export function knockback(damage) {
+  return damage <= 1 ? 0.32 * damage : 0.32 + 0.52 * Math.min(1, damage - 1)
+}
+
 // Crossing the contact instant once works even if a slow frame spans the whole windup.
 export function crossedContact(before, after, heavy) {
   const threshold = heavy ? 0.44 : 0.259

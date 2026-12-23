@@ -1,5 +1,7 @@
 // CPU microbenchmark. Stub canvas I/O and decoded images. Run from the repository root.
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 let seed = 27
 Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 globalThis.self = globalThis
@@ -23,7 +25,8 @@ const canvas = () => ({
   addEventListener() {},
 })
 globalThis.document = { createElement: canvas, createElementNS: canvas }
-const mod = (p) => import(process.cwd() + '/' + p + '.js')
+// A bare Windows path is not a valid import specifier, so pass a file URL.
+const mod = (p) => import(pathToFileURL(resolve(p + '.js')).href)
 const T = await mod('vendor/three/three'),
   { actor } = await mod('src/actors/rig'),
   { buildRoof } = await mod('src/world/roof'),

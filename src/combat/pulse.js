@@ -3,7 +3,8 @@ export const recharge = 6
 export function repel(hero, targets, bounds) {
   for (const mob of targets) {
     const dir = mob.p.clone().sub(hero.p)
-    if (!mob.hp || dir.length() > 4) continue
+    // Bosses keep their windup: the pulse clears a crowd, not a boss fight.
+    if (!mob.hp || mob.boss || dir.length() > 4) continue
     if (dir.lengthSq() < 0.001) dir.set(0, 0, -1)
     mob.push = dir.normalize().multiplyScalar(2.3)
     mob.wind = 0
