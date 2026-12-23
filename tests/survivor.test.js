@@ -141,3 +141,38 @@ for (const [speed, length] of [
     a.animate(a, 0.05, 0, { attack: 0, heavy: false, combo: 1, dodge: 0 })
     assert.equal(a.phase, phase)
   })
+
+test('view arms contain only the glove and forearm, with UVs in grip space', async () => {
+  const { forearm } = await import('../src/render/hands.js')
+  const mesh = model.scene.getObjectByName('SurvivorV1')
+  for (const k of ['L', 'R']) {
+    const g = forearm(mesh, k)
+    g.computeBoundingBox()
+    assert.ok(g.attributes.position.count > 300)
+    assert.equal(g.attributes.uv.count, g.attributes.position.count)
+    assert.ok(g.boundingBox.max.y < 0.45 && g.boundingBox.min.y > -0.12)
+  }
+})
+test('software skin matches three on a transformed moving character', async () => {
+  const { skinPositions } = await import('../src/render/skin.js')
+  const a = { ...survivor(model), gait: 2, stun: 0 }
+  const m = a.body.getObjectByName('SurvivorV1'),
+    v = new Vector3()
+  a.body.position.set(-5, -4.8, 55)
+  a.body.rotation.y = 2.6
+  for (const cast of [0, 0.84, 0.5, 0.01]) {
+    a.cast = cast
+    a.animate(a, 0.02, 4, { attack: 0, heavy: false, combo: 1, dodge: 0 })
+    a.body.updateMatrixWorld(true)
+    const buffer = skinPositions(m)
+    for (let i = 0; i < m.geometry.attributes.position.count; i += 23) {
+      m.applyBoneTransform(
+        i,
+        v.fromBufferAttribute(m.geometry.attributes.position, i),
+      )
+      assert.ok(v.distanceTo(new Vector3().fromArray(buffer, i * 3)) < 0.00001)
+    }
+  }
+  a.body.position.set(0, 0, 0)
+  a.body.rotation.y = 0
+})

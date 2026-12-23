@@ -1,3 +1,6 @@
+import { hub, preferences } from './ui/hub.js'
+import { hands } from './render/hands.js'
+import { repel, recharge, pulseEffect } from './combat/pulse.js'
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js'
 import { batchRig } from './render/batch.js'
 import { batchStatic } from './render/batch.js'
@@ -73,10 +76,17 @@ let aim = 0,
   shake = 0
 
 const fx = effects(scene, hero, !gpu || matchMedia('(pointer:coarse)').matches)
+const viewModel = hands(hero)
+const wave = pulseEffect(scene),
+  origin = new T.Vector3()
+let cooldown = 0,
+  casting = 0
 let storage
 try {
   storage = window.localStorage
 } catch {}
+const device = storage,
+  prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const preview = new URLSearchParams(location.search).get('map') === 'ben-den'
 if (preview)
@@ -122,10 +132,16 @@ function dockBounds(a) {
   a.p.y = ground(a.p.z)
 }
 const velocity = new T.Vector3()
+const panel = hub($, device, prefs, run, hero, preview, () => {
+  cam.fov = prefs.fov
+  cam.updateProjectionMatrix()
+  pitch = clamp(pitch, prefs.first ? -1.2 : -0.88, prefs.first ? 1.18 : 0.39)
+})
 const metrics = $('#metrics')
 let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
+  if (paused) return
   if (e.code === 'KeyV' && !e.repeat) {
     fx.toggle()
     hud.notify(fx.enabled ? 'Hiệu ứng đầy đủ' : 'Hiệu ứng tối giản')
@@ -139,7 +155,7 @@ function use() {
   if (!paused && !over) {
     const before = run.state.open
     hud.interact()
-    if (!before && run.state.open) {
+    if (!prefs.first && !before && run.state.open) {
       yaw = Math.PI
       pitch = -0.38
       hero.root.rotation.y = yaw
@@ -163,9 +179,15 @@ const controls = bindControls({
   pause,
   isPaused: () => paused,
   isOver: () => over,
+  prefs,
+  toggleView: panel.toggle,
   rotate(x, y) {
     yaw -= x
-    pitch = clamp(pitch - y, -0.88, 0.39)
+    pitch = clamp(
+      pitch - y,
+      prefs.first ? -1.2 : -0.88,
+      prefs.first ? 1.18 : 0.39,
+    )
   },
 })
 const move = () => controls.move(yaw)
@@ -174,16 +196,20 @@ function pose(a, d, speed) {
 }
 function pause(msg) {
   paused = !!msg
+  frames = elapsed = 0
   if (paused && document.pointerLockElement === canvas)
     document.exitPointerLock()
   menu.hidden = !paused
-  $('h1').textContent = msg
+  $('main').inert = paused
+  if (paused) panel.show(msg, starting)
   $('#go').hidden = over
   controls.reset()
+  queued = -1
 }
 $('#pause').onclick = () => pause('Tạm dừng')
 $('#go').onclick = () => {
   pause('')
+  audio()
   controls.resume()
 }
 $('#reset').onclick = () => {
@@ -199,20 +225,29 @@ $('#reset').onclick = () => {
   location.reload()
 }
 window.onblur = () => {
-  if (awake && !paused) pause('Tạm dừng')
+  if (!paused && !starting) pause('Tạm dừng')
 }
 function turn(o, t, k) {
   o.rotation.y += atan2(sin(t - o.rotation.y), cos(t - o.rotation.y)) * k
 }
 function action(k) {
   if (paused || over) return
-  if (attack > 0 || dodge > 0 || hero.stun > 0) {
+  if (k === 3 && cooldown > 0) return
+  if (attack > 0 || dodge > 0 || hero.stun > 0 || casting > 0) {
     queued = k
     wait = k === 1 && attack && !heavy ? attack + 0.08 : 0.155
     return
   }
   awake = true
   audio()
+  if (k === 3) {
+    cooldown = recharge
+    casting = 0.42
+    origin.copy(hero.p)
+    repel(hero, enemies(), hero.p.z > 43 ? dockBounds : bounds)
+    play(340, 0.41, 0.34)
+    return
+  }
   if (k === 0) {
     if (hero.cd > 0) return
     ;[dx, dz] = move()
@@ -232,7 +267,10 @@ function action(k) {
   let target = enemies()
     .filter((a) => a.hp > 0 && hero.p.distanceTo(a.p) < 3.25)
     .sort((a, b) => hero.p.distanceTo(a.p) - hero.p.distanceTo(b.p))[0]
-  aim = target ? atan2(hero.p.x - target.p.x, hero.p.z - target.p.z) : yaw
+  aim =
+    target && !prefs.first
+      ? atan2(hero.p.x - target.p.x, hero.p.z - target.p.z)
+      : yaw
 }
 function damage(a, n, from) {
   a.hp = max(0, a.hp - n)
@@ -248,10 +286,14 @@ function damage(a, n, from) {
 }
 function tick(d) {
   time += d
+  cooldown = max(0, cooldown - d)
+  casting = max(0, casting - d)
+  hero.cast = casting / 0.42
+  wave(casting ? 1 - hero.cast : 0, origin, fx.enabled)
   const prev = hero.p.clone(),
     prevYaw = hero.root.rotation.y
   wait -= d
-  if (wait > 0 && queued >= 0 && !attack && !dodge && !hero.stun) {
+  if (wait > 0 && queued >= 0 && !attack && !dodge && !hero.stun && !casting) {
     const key = queued
     queued = -1
     action(key)
@@ -260,9 +302,10 @@ function tick(d) {
     v = hypot(x, z),
     speed = keys.ShiftLeft || keys.ShiftRight || controls.sprint ? 5.7 : 3.45
   if (v > 0.1) awake = true
-  if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
+  if (prefs.first) hero.root.rotation.y = yaw
+  else if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
   if (keys.ArrowLeft || keys.ArrowRight) yaw += d * (keys.ArrowLeft ? 2 : -2)
-  const ease = 1 - Math.exp(-(v > 0.05 ? 17 : 24) * d)
+  const ease = 1 - Math.exp(-(v > 0.05 ? 13 : 17) * d)
   const pace = hero.stun ? 0 : attack ? 0.35 : 1
   velocity.x += (x * speed * pace - velocity.x) * ease
   velocity.z += (z * speed * pace - velocity.z) * ease
@@ -271,8 +314,8 @@ function tick(d) {
     hero.p.z += dz * min(d, dodge) * 8
   } else {
     hero.p.addScaledVector(velocity, d)
-    if (!attack && v > 0.05)
-      turn(hero.root, atan2(-x, -z), 1 - Math.exp(-16 * d))
+    if (!prefs.first && !attack && v > 0.05)
+      turn(hero.root, atan2(-velocity.x, -velocity.z), 1 - Math.exp(-14 * d))
   }
   hero.stun = max(0, hero.stun - d)
   hero.cd -= d
@@ -311,7 +354,7 @@ function tick(d) {
     },
   })
   constrain(hero.p, prev, run.state.open)
-  fx.update(d, attack, heavy, combo, dodge)
+  fx.update(d, prefs.first ? 0 : attack, heavy, combo, dodge)
   if (!hero.hp && hero.p.z > 43) {
     hero.hp = 100
     hero.p.set(0, -4.8, 40)
@@ -331,6 +374,8 @@ function refreshHud(d) {
     run.save(hero.p)
     hud.notify('Bến đã sạch • Qua cầu bật đèn', 2.2)
   }
+  $('#pulse i').textContent = cooldown ? cooldown.toFixed(1) : ''
+  $('#dash i').textContent = hero.cd > 0 ? hero.cd.toFixed(1) : ''
   $('#hp').style.width = hero.hp + '%'
   $('#num').textContent = hero.hp
   $('#hurt').style.opacity = max(0, +$('#hurt').style.opacity - 2 * d)
@@ -345,7 +390,8 @@ function refreshHud(d) {
   street.update(time)
   hud.update(remaining, yaw, awake, controls.mouseActive)
 }
-let last = performance.now()
+let starting = true,
+  last = performance.now()
 function frame(t) {
   let d = clamp((t - last) * 0.001, 0.0001, 0.18)
   last = t
@@ -358,8 +404,37 @@ function frame(t) {
       else tick(step)
     }
     refreshHud(d)
-    shake = follow(cam, sky, scene, hero, yaw, pitch, shake, d, street.walls)
-    renderer.render(scene, cam)
+    shake = follow(
+      cam,
+      sky,
+      scene,
+      hero,
+      yaw,
+      pitch,
+      shake,
+      d,
+      street.walls,
+      prefs,
+    )
+    if (prefs.first)
+      viewModel.update(cam.aspect, time, attack, combo, heavy, dodge, hero.cast)
+    let draws = 0
+    if (gpu) {
+      renderer.render(scene, cam)
+      draws = renderer.info.render.calls
+      if (prefs.first) {
+        renderer.autoClear = false
+        renderer.clearDepth()
+        renderer.render(viewModel.scene, viewModel.camera)
+        draws += renderer.info.render.calls
+        renderer.autoClear = true
+      }
+    } else renderer.render(scene, cam, prefs.first ? viewModel : null)
+    if (starting) {
+      $('#loading').remove()
+      if (!preview) pause('Trạm trú ẩn')
+      starting = false
+    }
     frames++
     if (!elapsed) elapsed = t
     if (t - elapsed > 650) {
@@ -368,7 +443,7 @@ function frame(t) {
         ' FPS · ' +
         ((t - elapsed) / frames).toFixed(1) +
         ' ms · ' +
-        (gpu ? renderer.info.render.calls + ' draws' : 'CPU')
+        (gpu ? draws + ' draws' : 'CPU')
       frames = 0
       elapsed = t
     }

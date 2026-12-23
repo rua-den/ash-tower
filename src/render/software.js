@@ -1,3 +1,4 @@
+import { skinPositions } from './skin.js'
 import * as T from '../../vendor/three/three.js'
 export function software(c) {
   const q = c.getContext('2d', { willReadFrequently: true, alpha: false }),
@@ -97,7 +98,7 @@ export function software(c) {
       staticColor = new Uint32Array(w * h)
       stamp = ''
     },
-    render(scene, cam) {
+    render(scene, cam, overlay) {
       cam.updateMatrixWorld()
       scene.updateMatrixWorld()
       vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
@@ -205,7 +206,9 @@ export function software(c) {
         m.multiplyMatrices(vp, o.matrixWorld)
         let M = m.elements
         if (!tex && M[15] < -0.01) return
-        let pos = geo.attributes.position.array,
+        let pos = o.isSkinnedMesh
+            ? skinPositions(o)
+            : geo.attributes.position.array,
           uv = geo.attributes.uv?.array,
           ix = geo.index?.array,
           vs = cache.get(geo)
@@ -215,14 +218,9 @@ export function software(c) {
         }
         let out = 15
         for (let i = 0, j = 0; i < pos.length; i += 3, j++) {
-          if (o.isSkinnedMesh)
-            o.applyBoneTransform(
-              j,
-              n.fromBufferAttribute(geo.attributes.position, j),
-            )
-          let x = o.isSkinnedMesh ? n.x : pos[i],
-            y = o.isSkinnedMesh ? n.y : pos[i + 1],
-            z = o.isSkinnedMesh ? n.z : pos[i + 2],
+          let x = pos[i],
+            y = pos[i + 1],
+            z = pos[i + 2],
             v = vs[j],
             l = M[3] * x + M[7] * y + M[11] * z + M[15]
           v[2] = 1 / l
@@ -317,6 +315,13 @@ export function software(c) {
         staticColor.set(pixels)
       }
       for (const o of moving) draw(o)
+      if (overlay) {
+        zbuf.fill(0)
+        overlay.scene.updateMatrixWorld()
+        vp.copy(overlay.camera.projectionMatrix)
+        frustum.setFromProjectionMatrix(vp)
+        overlay.scene.traverseVisible(draw)
+      }
       q.putImageData(frame, 0, 0)
     },
   }

@@ -1,3 +1,4 @@
+import { lookDelta } from '../ui/hub.js'
 import { sin, cos, hypot, max } from '../core/math.js'
 export function bindControls({
   canvas,
@@ -9,6 +10,8 @@ export function bindControls({
   isPaused,
   isOver,
   rotate,
+  prefs,
+  toggleView,
 }) {
   let mouseActive = false,
     locked = false,
@@ -41,11 +44,12 @@ export function bindControls({
     keys[e.code] = true
     if (e.repeat) return
     audio()
-    if (['KeyJ', 'KeyK', 'Space'].includes(e.code))
-      action({ KeyJ: 1, KeyK: 2, Space: 0 }[e.code])
+    if (e.code === 'KeyC') toggleView()
+    if (['KeyJ', 'KeyK', 'Space', 'KeyQ'].includes(e.code))
+      action({ KeyJ: 1, KeyK: 2, KeyQ: 3, Space: 0 }[e.code])
   }
   window.onkeyup = (e) => (keys[e.code] = false)
-  for (let [i, n] of ['dash', 'hit', 'spin'].entries())
+  for (let [i, n] of ['dash', 'hit', 'spin', 'pulse'].entries())
     $('#' + n).onpointerdown = () => action(i)
 
   function captureMouse() {
@@ -57,13 +61,14 @@ export function bindControls({
   document.addEventListener('pointerlockchange', () => {
     const wasLocked = locked
     locked = document.pointerLockElement === canvas
+    if (locked && isPaused()) document.exitPointerLock()
     if (wasLocked && !locked && !isPaused()) pause('Tạm dừng')
   })
-  function look(x, y) {
-    rotate(x, y)
+  function look(x, y, touch = false) {
+    rotate(...lookDelta(prefs, x, y, touch))
   }
   document.addEventListener('mousemove', (e) => {
-    if (!isPaused() && mouseActive && (locked || e.target === canvas))
+    if (!isPaused() && mouseActive && (locked || e.target === canvas) && !drag)
       look(e.movementX * 0.0036, e.movementY * 0.0031)
   })
   canvas.onpointerdown = (e) => {
@@ -85,6 +90,7 @@ export function bindControls({
     look(
       ((e.clientX - drag.x) * 5) / max(innerWidth, 560),
       ((e.clientY - drag.y) * 2.1) / max(innerHeight, 540),
+      true,
     )
     drag.x = e.clientX
     drag.y = e.clientY
@@ -126,7 +132,7 @@ export function bindControls({
       return mouseActive
     },
     resume() {
-      if (mouseActive) captureMouse()
+      if (matchMedia('(pointer:fine)').matches) captureMouse()
     },
   }
 }

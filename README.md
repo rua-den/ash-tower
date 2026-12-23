@@ -10,6 +10,13 @@
 
 Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
 
+## HUB và điều khiển
+
+Bấm Esc hoặc chạm HUB để tạm dừng, xem mục tiêu, ba lô, kho và kỹ năng. Trong Cài đặt, chỉnh riêng tốc độ chuột ngang và dọc, cảm ứng, đảo trục Y, góc nhìn và độ rung. Trình duyệt lưu tùy chọn riêng với tiến độ.
+
+- **C** hoặc nút **1P/3P** đổi giữa sau vai và góc thứ nhất. Hai cẳng tay và kiếm được tách từ model Survivor, diễn hoạt trong lớp riêng để camera không xoay theo đòn đánh.
+- **Q** hoặc **Sóng lực** ngắt đòn, đẩy lùi và làm choáng quái trong 4 m gần một giây. Hồi sau 6 giây, không gây sát thương. Dùng để mở đường khi bị vây.
+
 ## Chạy thử
 
 Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://localhost:8000/. Game dùng ES modules và bản Three.js đi kèm. Chạy `npm test` với Node.js 22 trở lên để kiểm tra logic, không cần cài thêm thư viện.

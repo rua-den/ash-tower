@@ -2,6 +2,18 @@
 
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
+## Đợt hiện tại · HUB và trải nghiệm
+
+Giữ nguyên tuyến sân thượng → Hẻm 17 → Bến Đèn. HUB là màn hình tạm dừng để xem mục tiêu, hành trang, kho, kỹ năng và chỉnh camera. Phím C đổi góc nhìn. Mặc định chuột ngang 55%, dọc 45%, vuốt 72%, góc nhìn 64°, rung 0%. Phím Q dùng Sóng lực để thoát vây.
+
+Bản này phối lại chuyển động trên rig hiện có bằng JavaScript, gồm chuyển nhịp chạy, vai, cổ tay, kiếm, né và ra đòn. Góc thứ nhất tách hai tay và kiếm khỏi chuyển động camera. Đã thử thao tác HUB, C và Q trong trình duyệt. Bộ kiểm tra hiện có 37 bài. Các số đo v0.5 ở dưới thuộc bản trước.
+
+### Thứ tự làm tiếp trước khi mở tầng mới
+
+1. **Chuyển động.** Quay cùng một lượt đứng → chạy → đổi hướng → phanh → chém trái/phải ở góc sau và ngang. Làm clip Blender cho bước phanh và chuyển trụ, so sánh ở 30/60/120 Hz. Kiểm tra chân trụ, cổ tay và đường kiếm tại khung trúng đòn.
+2. **Camera và HUB.** Chạy từ sân thượng qua cầu thang đến bến ở cả hai góc. Kiểm tra đổi góc sát tường, đọc mục tiêu và tiếp tục trận bằng cảm ứng. Đo thời gian khung hình trên PC và điện thoại thật, ưu tiên chỗ tụt khung hình khi nhiều quái áp sát.
+3. **Chiến đấu.** Thử phòng tập ngay từ HUB để luyện né, đẩy lùi rồi phản công mà không ảnh hưởng lượt chính. Chỉ thêm đòn phản kích sau khi kiểm tra được tín hiệu báo đòn và thời điểm tiếp xúc ở cả hai góc nhìn.
+
 ## Trải nghiệm đích
 
 Người chơi đứng trên mái nhà nhìn tháp giữa Sài Gòn, xuống hẻm tìm vật tư, đi qua cổng, săn quái rồi chọn mang đồ về hay leo tiếp. Camera sau lưng, hành động trực tiếp trên PC và điện thoại. Thành phố giữ chất đời thường qua nhà ống, bồn nước, xe máy, quán xá và mưa ngập. Câu chuyện tập trung vào sinh tồn, đồng đội và bí ẩn của tháp. Không có tuyến chính trị.

@@ -23,6 +23,12 @@ export function advanceZombies({
       }
       continue
     }
+    if (a.push) {
+      const f = 1 - Math.exp(-14 * d)
+      a.p.addScaledVector(a.push, f)
+      a.push.multiplyScalar(1 - f)
+      if (a.push.lengthSq() < 0.0001) a.push = null
+    }
     let u = hero.p.clone().sub(a.p),
       l = u.length(),
       s = 0

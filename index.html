@@ -9,6 +9,7 @@
     <canvas></canvas>
     <main>
       <div id="metrics" hidden></div>
+      <div id="reticle" hidden></div>
       <div id="hurt"></div>
       <header>
         <svg width="39" height="53" viewBox="0 0 40 54" fill="#ffab60">
@@ -29,8 +30,14 @@
       <div id="pointer" hidden><i>➤</i><span></span></div>
       <button id="use" hidden></button>
       <aside>
-        <button id="sound" title="Âm thanh" aria-label="Âm thanh"></button
-        ><button id="pause" title="Tạm dừng" aria-label="Tạm dừng">❚❚</button>
+        <button
+          id="perspective"
+          title="Đổi góc nhìn (C)"
+          aria-label="Đổi góc nhìn"
+        >
+          3P</button
+        ><button id="sound" title="Âm thanh" aria-label="Âm thanh"></button
+        ><button id="pause" title="HUB · Esc" aria-label="Mở HUB">HUB</button>
       </aside>
       <footer>
         <div>
@@ -40,28 +47,156 @@
         <b id="num">100</b>
       </footer>
       <nav>
-        <span><kbd>WASD</kbd>Di chuyển</span><span><kbd>Rê chuột</kbd>Xoay</span
-        ><span><kbd>J</kbd>Chém</span><span><kbd>K</kbd>Chém xoáy</span
-        ><span><kbd>Space</kbd>Né</span>
+        <span><kbd>WASD</kbd>Di chuyển</span
+        ><span><kbd>Shift</kbd>Chạy nhanh</span
+        ><span><kbd>C</kbd>Góc nhìn</span>
       </nav>
+      <div id="skills">
+        <button id="hit" aria-label="Chém">
+          <svg viewBox="0 0 32 32">
+            <path d="m5 27 7-7m-5-3 8 8m-5-5L23 5l5-1-1 5-14 14" /></svg
+          ><span>Chém</span><kbd>J</kbd>
+        </button>
+        <button id="spin" aria-label="Chém xoáy">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M6 22C-1 11 16 4 26 11l-2-5m2 5-6 2M26 17C30 24 14 30 7 23l5-2m-5 2 1 5M12 18l7-3"
+            /></svg
+          ><span>Xoáy</span><kbd>K</kbd>
+        </button>
+        <button id="dash" aria-label="Né">
+          <svg viewBox="0 0 32 32">
+            <path d="m7 6 10 10L7 26m10-20 10 10-10 10M4 16h5" /></svg
+          ><span>Né</span><kbd>Space</kbd><i></i>
+        </button>
+        <button id="pulse" aria-label="Sóng lực">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M16 3 20 13 29 16 20 20 16 29 12 20 3 16 12 13ZM6 9 9 6m14 0 3 3m0 14-3 3M6 23l3 3"
+            /></svg
+          ><span>Sóng lực</span><kbd>Q</kbd><i></i>
+        </button>
+      </div>
       <div id="note"></div>
       <div id="pad"><div id="stick"></div></div>
-      <div id="touch">
-        <button id="hit">Chém</button><button id="spin">Xoáy</button
-        ><button id="dash">Né</button>
-      </div>
     </main>
-    <section hidden>
-      <small>ASH TOWER　/　SÀI GÒN</small>
-      <h1></h1>
-      <p>
-        WASD di chuyển · Shift chạy · Bấm vào sân rồi rê chuột để xoay · Esc thả
-        chuột<br />V đổi hiệu ứng · F hiện FPS · E tương tác · J hoặc nhấp chuột
-        để chém · K chém xoáy · Space né<br />Điện thoại dùng cần trái và vuốt
-        bên phải để xoay.
-      </p>
-      <button id="go">Tiếp tục</button><button id="reset">Chơi lại</button>
+    <section hidden aria-label="HUB">
+      <div class="panel">
+        <div class="brand">
+          <strong>ASH <em>TOWER</em></strong
+          ><small id="hubState"></small>
+        </div>
+        <h1>Trạm trú ẩn</h1>
+        <div class="tabs">
+          <button data-tab="basePanel">Tổng quan</button
+          ><button data-tab="moves">Kỹ năng</button
+          ><button data-tab="tuning">Cài đặt</button>
+        </div>
+        <div id="basePanel">
+          <small id="hubZone"></small>
+          <h2 id="hubTask"></h2>
+          <div class="stats">
+            <div>Sinh lực<b id="hubHp"></b></div>
+            <div>Ba lô<b id="hubBag"></b></div>
+            <div>Kho<b id="hubStock"></b></div>
+          </div>
+          <ul id="supplies"></ul>
+          <a id="trip" href="?map=ben-den">Thử riêng Bến Đèn</a>
+        </div>
+        <div id="moves" hidden>
+          <div class="move">
+            <kbd>J</kbd>
+            <div>
+              <b>Liên trảm</b>Chém chéo. Bấm tiếp khi đang vung kiếm để nối đòn
+              ngược.
+            </div>
+          </div>
+          <div class="move">
+            <kbd>K</kbd>
+            <div>
+              <b>Chém xoáy</b>Đánh một vòng quanh người, gây 2 sát thương.
+            </div>
+          </div>
+          <div class="move">
+            <kbd>Space</kbd>
+            <div>
+              <b>Né</b>Lướt theo hướng di chuyển. Né đúng lúc quái vồ để tránh
+              đòn.
+            </div>
+          </div>
+          <div class="move">
+            <kbd>Q</kbd>
+            <div>
+              <b>Sóng lực · Hồi 6 giây</b>Đẩy lùi và làm choáng quái trong bán
+              kính 4 m. Dùng khi bị vây.
+            </div>
+          </div>
+        </div>
+        <div id="tuning" hidden>
+          <div class="choice">Góc nhìn <button id="view"></button></div>
+          <label
+            >Chuột ngang<input
+              data-setting="horizontal"
+              type="range"
+              min="10"
+              max="150" /><output></output
+          ></label>
+          <label
+            >Chuột dọc<input
+              data-setting="vertical"
+              type="range"
+              min="10"
+              max="150" /><output></output
+          ></label>
+          <label
+            >Vuốt cảm ứng<input
+              data-setting="touch"
+              type="range"
+              min="10"
+              max="150" /><output></output
+          ></label>
+          <label
+            >Góc nhìn dọc<input
+              data-setting="fov"
+              type="range"
+              min="48"
+              max="92" /><output></output
+          ></label>
+          <label
+            >Rung camera<input
+              data-setting="shake"
+              type="range"
+              min="0"
+              max="100" /><output></output
+          ></label>
+          <label class="choice"
+            >Đảo trục dọc<input data-setting="invert" type="checkbox"
+          /></label>
+          <div class="choice">
+            <button id="restore">Đặt lại</button
+            ><span id="saveNote">Tự lưu trên thiết bị</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="go">Tiếp tục</button><button id="reset">Chơi lại</button>
+        </div>
+      </div>
+      <div class="journey">
+        <small>HÀNH TRÌNH　/　00</small>
+        <ol id="stages">
+          <li>Dọn sân thượng</li>
+          <li>Mở cửa Hẻm 17</li>
+          <li>Tiếp tế cho kho</li>
+          <li>Dọn Bến Đèn</li>
+          <li>Bật đèn tín hiệu</li>
+        </ol>
+        <div id="hubMode"></div>
+      </div>
     </section>
+    <div id="loading">
+      <strong>ASH <em>TOWER</em></strong
+      ><small>ĐANG VÀO SÀI GÒN…</small>
+    </div>
     <script type="module" src="src/main.js"></script>
   </body>
 </html>

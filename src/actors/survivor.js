@@ -34,6 +34,8 @@ export function survivor(gltf) {
   let cycle = 0,
     follow = 0,
     lean = 0,
+    driveLean = 0,
+    guardMix = 0,
     lastSide = 0
   function animate(a, dt, speed, { attack, heavy, combo, dodge }) {
     a.gait = T.MathUtils.damp(a.gait, speed, speed > a.gait ? 18 : 24, dt)
@@ -65,7 +67,22 @@ export function survivor(gltf) {
     )
     ch.rotation.z += lean
     bone('Neck').rotation.z -= lean * 0.47
-    ch.rotation.x -= T.MathUtils.clamp((speed - a.gait) * 0.076, -0.07, 0.12)
+    // Stagger the torso, shoulder and sword response instead of rotating the
+    // whole silhouette on the same frame as a direction change.
+    driveLean = T.MathUtils.damp(
+      driveLean,
+      T.MathUtils.clamp((speed - a.gait) * 0.13, -0.14, 0.2),
+      11,
+      dt,
+    )
+    guardMix = T.MathUtils.damp(guardMix, run, 10, dt)
+    ch.rotation.x -= driveLean
+    const pump = Math.sin(a.phase - 0.47) * run
+    bone('Head').rotation.x += driveLean * 0.57
+    ch.rotation.y -= pump * 0.049
+    left.rotation.z -= 0.073 * pump
+    wrist.rotation.y += 0.092 * pump
+    arm.rotation.x -= 0.105 * Math.sin(a.phase - 0.69) * run
     const { p, q } = swing(attack, heavy)
     // Carry the finishing guard into a reverse cut instead of snapping back
     // to the idle stance between taps. Spin has a separate recovery.
@@ -73,7 +90,8 @@ export function survivor(gltf) {
       lastSide = combo
       follow = 0.35
     }
-    if ((heavy && attack > 0) || dodge > 0) follow = 0
+    if (dodge > 0 || a.cast || (heavy && attack > 0))
+      follow = Math.max(0, follow - dt * 2.4)
     follow = Math.max(0, follow - dt)
     const carry = smoothstep(follow, 0, 0.23)
     const cut =
@@ -83,37 +101,72 @@ export function survivor(gltf) {
     const sweep = heavy ? 0.24 * Math.sin(p * 2 * Math.PI) : combo * (q * 2 - 1)
     const side = lerp(lastSide, sweep, cut)
     const height = heavy ? 0 : side * 0.42
+    const windup = attack > 0 ? Math.sin(Math.PI * smoothstep(p, 0, 0.34)) : 0
+    const recoil =
+      attack > 0 ? Math.sin(Math.PI * smoothstep(p, 0.43, 0.89)) : 0
+    a.cut = { side, weight, windup, recoil }
     const drive = weight * Math.sin(q * Math.PI)
     // Shoulders lead the cut. Open the elbow through contact, keep the
     // free arm out of the blade path and settle into the supporting leg.
     hips.rotation.y += spin - 0.37 * side * weight
     hips.position.y -= weight * 0.074 + drive * 0.026
-    hips.position.z -= drive * 0.079
+    hips.position.z += 0.03 * windup - drive * 0.079
     hips.position.x += side * 0.046 * weight
-    pose(ch, -0.14 - 0.12 * drive, -0.57 * side, 0.17 * side, weight)
+    pose(
+      ch,
+      -0.14 - 0.12 * drive + 0.1 * windup - 0.08 * recoil,
+      -0.57 * side + 0.08 * combo * drive,
+      0.17 * side,
+      weight,
+    )
     pose(bone('Neck'), 0.12, 0.55 * side, -0.14 * side, weight)
     pose(arm, 1.39 + height, -0.48 * side, 0.17 + 0.24 * side, weight)
-    pose(elbow, 0.12 + 0.46 * side * side, 0, -0.12, weight)
+    pose(
+      elbow,
+      0.12 + 0.46 * side * side + 0.17 * windup + 0.12 * recoil,
+      0,
+      -0.12,
+      weight,
+    )
     pose(wrist, 0.06, -0.12 * side, 0.13 * side, weight)
     pose(left, -0.4 + 0.26 * side, 0.4, -0.49 - 0.25 * drive, weight)
     pose(freeElbow, 1.07 - 0.39 * drive, 0, 0.23, weight)
-    const duck = Math.sin((dodge / 0.32) * Math.PI)
+    const duck = Math.sin(smoothstep(dodge, 0, 0.32) * Math.PI)
+    const cast = 1 - (a.cast || 0)
+    const thrust = smoothstep(cast, 0, 0.29) * (1 - smoothstep(cast, 0.38, 1))
+    // Open palm cast and low, tucked evasion each have their own recovery.
+    pose(left, 1.77, -0.12, -0.17, thrust)
+    pose(freeElbow, 0.1, 0, 0, thrust)
+    pose(arm, -0.53, 0.24, 0.4, thrust)
+    pose(ch, -0.22, 0.49, -0.09, thrust)
+    pose(arm, -0.66, -0.14, 0.36, duck)
+    pose(left, 0.71, -0.28, -0.19, duck)
+    pose(freeElbow, 1.21, 0.1, 0.13, duck)
+    bone('Neck').rotation.x += 0.39 * duck
+    ch.rotation.z += 0.21 * duck
     // Low outside guard standing, point trailing clear of the legs in a run.
     // Resolve the desired blade direction in the hand's frame.
     const guard =
-      0.78 + 1.6 * run + 0.22 * sprint + 0.09 * run * Math.sin(a.phase - 0.4)
+      0.78 +
+      1.655 * guardMix +
+      0.165 * sprint +
+      0.09 * run * Math.sin(a.phase - 0.4)
     const yaw = lerp(guard, 1.57 * side - 0.11, weight)
     const elevation = lerp(
-      -0.43 + 0.09 * run + 0.07 * duck + 0.057 * run * Math.cos(a.phase - 0.6),
-      0.48 * side - 0.12,
+      -0.43 +
+        0.09 * run +
+        0.24 * duck +
+        0.17 * thrust +
+        0.057 * run * Math.cos(a.phase - 0.6),
+      0.48 * side - 0.12 + 0.08 * windup - 0.09 * recoil,
       weight,
     )
     ch.rotation.x +=
       0.31 * Math.sin(Math.min(1, a.stun / 0.16) * Math.PI) - 0.72 * duck
-    hips.position.y -= 0.13 * duck
+    hips.position.y -= 0.13 * duck + 0.044 * thrust
     for (const k of ['L', 'R']) {
       const step = (k === 'L' ? 0.23 : -0.23) * weight
-      const crouch = 0.52 * duck + 0.25 * weight + 0.082 * drive
+      const crouch = 0.52 * duck + 0.2 * thrust + 0.25 * weight + 0.082 * drive
       bone('Thigh' + k).rotation.x += crouch + step
       bone('Shin' + k).rotation.x -= 2 * crouch
       bone('Foot' + k).rotation.x += crouch - step

@@ -512,7 +512,7 @@ export function windCloth(a, t, speed) {
   }
   a.streamers.forEach((obj, j) => {
     if (a.animate) {
-      const show = Math.min(1, speed / 2.6)
+      const show = T.MathUtils.smoothstep(speed, 0, 2.6)
       obj.visible = show > 0.03
       obj.scale.setScalar(show)
     }
@@ -524,7 +524,7 @@ export function windCloth(a, t, speed) {
         s = u * (j ? 0.81 : 1.11),
         wave = 5 * t - 7 * u + j * 1.1
       const width = (j ? 0.04 : 0.064) * (1 - u * 0.74)
-      const x = s * (0.86 - 0.102 * speed),
+      const x = s * (0.86 - 0.102 * Math.min(5.7, speed)),
         y =
           s *
           (0.135 - j * 0.21 + 0.12 * sin(wave) + 0.053 * sin(9 * u - t * 4)),
