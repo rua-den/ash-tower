@@ -1,4 +1,4 @@
-import { base, stairs, items, distance } from './route.js'
+import { base, stairs, items, distance, beacon, pier } from './route.js'
 export function guide($, route, hero, play) {
   const { state: s } = route
   const label = $('#goal'),
@@ -29,23 +29,40 @@ export function guide($, route, hero, play) {
       o = route.nearby(p),
       target = route.target(p)
     $('#zone').textContent =
-      p.z >= 36
-        ? 'HẺM 17　/　TẠP HÓA'
-        : p.z > 20
-          ? 'SÀI GÒN　/　HẺM 17'
-          : p.z > 12
-            ? 'HẺM 17　/　CẦU THANG'
-            : 'SÀI GÒN　/　SÂN THƯỢNG'
+      p.z > 68
+        ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
+        : p.z > 59
+          ? 'BẾN ĐÈN　/　CẦU GỖ'
+          : p.z > 43
+            ? 'SÀI GÒN　/　BẾN ĐÈN'
+            : p.z >= 36
+              ? 'HẺM 17　/　TẠP HÓA'
+              : p.z > 20
+                ? 'SÀI GÒN　/　HẺM 17'
+                : p.z > 12
+                  ? 'HẺM 17　/　CẦU THANG'
+                  : 'SÀI GÒN　/　SÂN THƯỢNG'
     const success = s.stash.length >= 3
-    label.textContent = left
-      ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
-      : !s.open
-        ? 'Mở cửa xuống phố'
-        : success
-          ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
-          : target === base
-            ? 'Về kho trên sân thượng'
-            : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3'
+    label.textContent =
+      p.z > 43
+        ? s.signal
+          ? 'Đèn đã sáng  ·  Về kho'
+          : s.pierClear
+            ? 'Qua cầu bật đèn dẫn đường'
+            : p.z > 59
+              ? 'Quay lại dọn bến'
+              : 'Dọn bến  ·  ' + (3 - left) + '/3'
+        : target === pier
+          ? 'Qua cửa sau Tạp hóa Cô Ba'
+          : left
+            ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
+            : !s.open
+              ? 'Mở cửa xuống phố'
+              : success
+                ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
+                : target === base
+                  ? 'Về kho trên sân thượng'
+                  : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3'
     slots.textContent = s.clear
       ? 'Ba lô ' +
         s.bag.length +
@@ -59,17 +76,19 @@ export function guide($, route, hero, play) {
     if (o)
       btn.textContent =
         (matchMedia('(pointer:fine)').matches ? 'E　' : '') +
-        (o === stairs
-          ? 'Mở cửa'
-          : o === base
-            ? 'Cất đồ và nghỉ'
-            : 'Nhặt ' + o.name)
+        (o === beacon
+          ? 'Bật đèn'
+          : o === stairs
+            ? 'Mở cửa'
+            : o === base
+              ? 'Cất đồ và nghỉ'
+              : 'Nhặt ' + o.name)
     hint.textContent =
       performance.now() < until
         ? message
         : !mouseActive && matchMedia('(pointer:fine)').matches
           ? 'Bấm vào sân để điều khiển camera'
-          : !awake && left
+          : !awake && left && p.z < 12
             ? 'Xoay lại phía sau để tìm quái'
             : ''
     marker.hidden = !target || (!!o && s.bag.length < 3) || o === base
@@ -84,6 +103,10 @@ export function guide($, route, hero, play) {
         (p.z > 36.5 && target.z < 35.5)
       )
         dest = { x: 0, z: 36 }
+      if (p.z > 43 && target === base) dest = { x: 0, z: 42 }
+      if (p.z > 68 && target.z < 68) dest = { x: 0, z: 66 }
+      if (p.z < 59 && target === beacon) dest = { x: 0, z: 61 }
+      if (p.z > 36.5 && p.z < 43 && target === pier) dest = { x: 0, z: 44 }
       const angle = -Math.PI / 2 + yaw - Math.atan2(p.x - dest.x, p.z - dest.z)
       marker.firstElementChild.style.transform = 'rotate(' + angle + 'rad)'
       marker.lastElementChild.textContent =

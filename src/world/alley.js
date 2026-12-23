@@ -1,3 +1,4 @@
+import { harbor } from './harbor.js'
 import { batchStatic } from '../render/batch.js'
 import * as T from '../../vendor/three/three.js'
 import {
@@ -223,10 +224,19 @@ export function alley(scene, route, gpu) {
       )
     }
   }
-  wall(0, -2.4, 43, 8.7, 5, 0.4, 0x385150)
+  for (const side of [-1, 1]) wall(side * 3.15, -2.4, 43, 2.4, 5, 0.4, 0x385150)
+  B(group, 0x385150, 0, -0.99, 43, 4, 1.88, 0.42)
+  sign(group, 'BẾN ĐÈN  ↑', 0, -1.45, 42.76, 3.3, 0.72)
+  walls.push(
+    new T.Box3(
+      new T.Vector3(-1.06, -4.8, 78.96),
+      new T.Vector3(1.06, -2.34, 80.22),
+    ),
+  )
+  const dock = harbor(scene, sign, gpu)
   B(group, 0x275248, 0, -0.18, 36, 8.73, 2.58, 0.46)
   sign(group, 'TẠP HÓA  •  CÔ BA', 0, -0.887, 35.735, 7.31, 1.04, '#8e3321')
-  sign(group, '17', 0, -2.7, 42.76, 2, 1.72)
+
   for (let j = 0; j < 3; j++)
     B(group, light, 0, -0.64, 37 + j * 2, 3.36, 0.092, 0.126)
   B(group, iron, 0, -0.44, 39.58, 8.67, 0.25, 7.58)
@@ -280,7 +290,8 @@ export function alley(scene, route, gpu) {
   return {
     walls,
     update(t) {
-      scene.userData.unlocked = route.state.open
+      dock(t, route.state)
+      scene.userData.unlocked = route.state.open + ':' + route.state.signal
       door.visible = !route.state.open
       const available = route.available()
       for (let { obj, mark, v } of loot) {

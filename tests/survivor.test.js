@@ -26,6 +26,7 @@ test('Survivor has weighted skin, looping locomotion and sword socket', () => {
   assert.deepEqual(model.animations.map((c) => c.name).sort(), [
     'Idle',
     'Run',
+    'Sprint',
     'Walk',
   ])
   for (const clip of model.animations)
@@ -112,3 +113,31 @@ test('normal cuts pass through the front in opposite directions and stay linked'
     assert.ok(tips[20].z < -1.7 && Math.abs(tips[20].x) < 0.4)
   }
 })
+
+for (const [speed, length] of [
+  [3.45, 2.3],
+  [5.7, 3.1],
+])
+  test('stance foot stays planted at ' + speed + ' m/s', () => {
+    const a = { ...survivor(model), gait: speed, stun: 0 }
+    const foot = a.rig.getBoneByName('FootR')
+    const at = new Vector3()
+    const positions = []
+    for (let i = 1; i <= 19; i++) {
+      a.animate(a, length / speed / 100, speed, {
+        attack: 0,
+        heavy: false,
+        combo: 1,
+        dodge: 0,
+      })
+      if (i >= 7 && i <= 16) {
+        foot.getWorldPosition(at)
+        positions.push(at.z - (i * length) / 100)
+        assert.ok(Math.abs(at.y - 0.084) < 0.012)
+      }
+    }
+    assert.ok(Math.max(...positions) - Math.min(...positions) < 0.012)
+    const phase = a.phase
+    a.animate(a, 0.05, 0, { attack: 0, heavy: false, combo: 1, dodge: 0 })
+    assert.equal(a.phase, phase)
+  })

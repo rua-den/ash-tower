@@ -13,10 +13,12 @@ export function bindControls({
   let mouseActive = false,
     locked = false,
     drag,
+    sprint = false,
     joyX = 0,
     joyY = 0
   function reset() {
     drag = null
+    sprint = false
     joyX = joyY = 0
     $('#stick').style.transform = ''
     for (const key in keys) keys[key] = false
@@ -103,18 +105,23 @@ export function bindControls({
       x = e.clientX - b.x - 48,
       y = e.clientY - b.y - 48,
       l = max(32, hypot(x, y))
+    sprint = l > (sprint ? 38 : 44)
     joyX = x / l
     joyY = y / l
     $('#stick').style.transform =
       'translate(' + joyX * 32 + 'px,' + joyY * 32 + 'px)'
   }
   pad.onlostpointercapture = () => {
+    sprint = false
     joyX = joyY = 0
     $('#stick').style.transform = ''
   }
   return {
     move,
     reset,
+    get sprint() {
+      return sprint
+    },
     get mouseActive() {
       return mouseActive
     },

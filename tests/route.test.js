@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import * as T from '../vendor/three/three.js'
 import {
   items,
+  pier,
+  beacon,
   base,
   stairs,
   constrain,
@@ -45,7 +47,7 @@ test('gated exit, limited backpack, shelter deposit and reload with no duplicate
   assert.equal(home.state.bag.length, 0)
   home.use(items[3])
   home.use(base)
-  assert.equal(route(db).target(base), null)
+  assert.equal(route(db).target(base), pier)
 })
 test('blocked storage or damaged save does not prevent play', () => {
   const r = route({
@@ -173,4 +175,55 @@ test('joint batching preserves local transforms, bone hierarchy and animated clo
   assert.equal(merged.geometry.boundingBox.max.x, 2.5)
   assert.equal(cloth.parent, bone)
   assert.equal(joint.parent, bone)
+})
+
+test('v0.5 saves extend to the harbor without losing inventory or skipping combat', () => {
+  const db = store()
+  db.setItem(
+    '',
+    JSON.stringify({
+      clear: true,
+      open: true,
+      spawn: base,
+      stash: ['water', 'tin', 'kit'],
+    }),
+  )
+  const r = route(db)
+  assert.equal(r.target(base), pier)
+  assert.equal(r.use(beacon), '')
+  r.state.pierClear = true
+  r.save(pier)
+  const again = route(db)
+  assert.equal(again.target(pier), beacon)
+  assert.ok(again.use(beacon))
+  const end = route(db)
+  assert.equal(end.state.signal, true)
+  assert.equal(end.target(beacon), base)
+  assert.equal(end.nearby(beacon), null)
+  assert.deepEqual(end.state.stash, ['water', 'tin', 'kit'])
+  assert.deepEqual(end.available(), [items[3]])
+})
+test('shop, deck, bridge, beacon and return remain continuous and bounded', () => {
+  const p = { x: 0, z: 39, y: -4.8 }
+  for (const sign of [1, -1]) {
+    for (let i = 0; i < 400; i++) {
+      const old = { ...p }
+      p.z += sign * 0.1
+      constrain(p, old, true)
+      assert.equal(p.y, -4.8)
+      assert.ok(Math.abs(p.z - old.z) < 0.101)
+    }
+    assert.ok(Math.abs(p.z - (sign === 1 ? 78.45 : 38.45)) < 0.001)
+  }
+  for (const [x, z, step] of [
+    [2, 42.2, 0.12],
+    [5, 43.8, -0.1],
+    [7, 58.6, 0.1],
+    [5, 68.4, -0.1],
+  ]) {
+    const point = { x, z: z + step }
+    constrain(point, { x, z }, true)
+    assert.equal(point.x, x)
+    assert.equal(point.z, z)
+  }
 })

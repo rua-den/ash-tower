@@ -77,6 +77,15 @@ let storage
 try {
   storage = window.localStorage
 } catch {}
+// Direct play uses a separate, disposable session, preserving campaign saves.
+const preview = new URLSearchParams(location.search).get('map') === 'ben-den'
+if (preview)
+  storage = {
+    getItem: () =>
+      JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
+    setItem() {},
+    removeItem() {},
+  }
 const run = route(storage),
   street = alley(scene, run, gpu),
   hud = guide($, run, hero, play)
@@ -92,6 +101,25 @@ if (run.state.clear) {
   yaw = Math.PI
   pitch = -0.18
   hero.root.rotation.y = yaw
+}
+const dockEnemies = run.state.pierClear
+  ? []
+  : [
+      [-4.5, 52],
+      [4.4, 54],
+      [0, 57],
+    ].map(([x, z], i) => {
+      const mob = actor(scene, i + 1, x, z)
+      mob.p.y = ground(z)
+      mob.root.rotation.y = 0
+      if (gpu) batchRig(mob.rig.bones, mob.streamers || [])
+      return mob
+    })
+const enemies = () => (hero.p.z > 43 ? dockEnemies : zombies)
+function dockBounds(a) {
+  a.p.x = clamp(a.p.x, -7.44, 7.44)
+  a.p.z = clamp(a.p.z, 44.35, 58.54)
+  a.p.y = ground(a.p.z)
 }
 const velocity = new T.Vector3()
 const metrics = $('#metrics')
@@ -160,6 +188,7 @@ $('#go').onclick = () => {
 }
 $('#reset').onclick = () => {
   if (
+    !preview &&
     run.state.clear &&
     !confirm('Chơi lại từ đầu và xóa vật tư của lượt này?')
   )
@@ -200,7 +229,7 @@ function action(k) {
   if (!heavy) combo *= -1
   attack = duration(heavy)
   play(heavy ? 360 : 580, 0.26, 0.2)
-  let target = zombies
+  let target = enemies()
     .filter((a) => a.hp > 0 && hero.p.distanceTo(a.p) < 3.25)
     .sort((a, b) => hero.p.distanceTo(a.p) - hero.p.distanceTo(b.p))[0]
   aim = target ? atan2(hero.p.x - target.p.x, hero.p.z - target.p.z) : yaw
@@ -219,7 +248,8 @@ function damage(a, n, from) {
 }
 function tick(d) {
   time += d
-  const prev = hero.p.clone()
+  const prev = hero.p.clone(),
+    prevYaw = hero.root.rotation.y
   wait -= d
   if (wait > 0 && queued >= 0 && !attack && !dodge && !hero.stun) {
     const key = queued
@@ -228,7 +258,7 @@ function tick(d) {
   }
   let [x, z] = move(),
     v = hypot(x, z),
-    speed = keys.ShiftLeft ? 5.7 : 3.45
+    speed = keys.ShiftLeft || keys.ShiftRight || controls.sprint ? 5.7 : 3.45
   if (v > 0.1) awake = true
   if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
   if (keys.ArrowLeft || keys.ArrowRight) yaw += d * (keys.ArrowLeft ? 2 : -2)
@@ -250,24 +280,28 @@ function tick(d) {
   attack = max(0, attack - d)
   dodge = max(0, dodge - d)
   if (crossedContact(before, attack, heavy)) {
-    for (let a of zombies) {
+    for (let a of enemies()) {
       let l = hero.p.distanceTo(a.p),
         b = atan2(hero.p.x - a.p.x, hero.p.z - a.p.z)
       const power = hitPower(l, b - hero.root.rotation.y, heavy)
       if (a.hp && power) damage(a, power, hero)
     }
   }
-  pose(hero, d, velocity.length())
+  constrain(hero.p, prev, run.state.open)
+  const delta = hero.root.rotation.y - prevYaw
+  hero.turnRate = atan2(sin(delta), cos(delta)) / d
+  const travelled = hypot(hero.p.x - prev.x, hero.p.z - prev.z)
+  pose(hero, d, dodge ? 0 : Math.min(speed, travelled / d))
   advanceZombies({
     hero,
-    zombies,
+    zombies: enemies(),
     d,
-    awake,
+    awake: awake && hero.p.z < 61,
     dodge,
     damage,
     turn,
     pose,
-    bounds,
+    bounds: hero.p.z > 43 ? dockBounds : bounds,
     fx,
     perfect() {
       fx.burst(hero.p, 'perfect')
@@ -278,13 +312,25 @@ function tick(d) {
   })
   constrain(hero.p, prev, run.state.open)
   fx.update(d, attack, heavy, combo, dodge)
+  if (!hero.hp && hero.p.z > 43) {
+    hero.hp = 100
+    hero.p.set(0, -4.8, 40)
+    velocity.set(0, 0, 0)
+    run.save(hero.p)
+    hud.notify('Đã hồi sức ở Tạp hóa Cô Ba', 2)
+  }
   if (!hero.hp) {
     over = true
     pause('Bạn đã gục ngã')
   }
 }
 function refreshHud(d) {
-  let remaining = zombies.filter((a) => a.hp).length
+  let remaining = enemies().filter((a) => a.hp).length
+  if (hero.p.z > 43 && !run.state.pierClear && !remaining) {
+    run.state.pierClear = true
+    run.save(hero.p)
+    hud.notify('Bến đã sạch • Qua cầu bật đèn', 2.2)
+  }
   $('#hp').style.width = hero.hp + '%'
   $('#num').textContent = hero.hp
   $('#hurt').style.opacity = max(0, +$('#hurt').style.opacity - 2 * d)
@@ -293,6 +339,9 @@ function refreshHud(d) {
     run.save(hero.p)
     hud.notify('Đã dọn sạch sân thượng • Tìm cửa Hẻm 17', 2.2)
   }
+  for (const mob of dockEnemies)
+    mob.root.visible =
+      run.state.open && hero.p.z > 29 && (mob.hp > 0 || mob.death <= 0.38)
   street.update(time)
   hud.update(remaining, yaw, awake, controls.mouseActive)
 }

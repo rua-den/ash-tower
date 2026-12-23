@@ -16,7 +16,7 @@ export function survivor(gltf) {
     elbow = bone('ForearmR'),
     sword = bone('Sword')
   const mixer = new T.AnimationMixer(body)
-  const actions = ['Idle', 'Walk', 'Run'].map((name) =>
+  const actions = ['Idle', 'Walk', 'Run', 'Sprint'].map((name) =>
     mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play(),
   )
   const base = rig.bones.map((b) => b.quaternion.clone())
@@ -33,21 +33,23 @@ export function survivor(gltf) {
   }
   let cycle = 0,
     follow = 0,
+    lean = 0,
     lastSide = 0
   function animate(a, dt, speed, { attack, heavy, combo, dodge }) {
-    a.gait = T.MathUtils.damp(a.gait, speed, 12, dt)
+    a.gait = T.MathUtils.damp(a.gait, speed, speed > a.gait ? 18 : 24, dt)
     const stride = smoothstep(a.gait, 0, 1.35)
     const run = smoothstep(a.gait, 1.25, 3.3)
     const sprint = smoothstep(a.gait, 3.45, 5.7)
     // Length per cycle comes from the planted section of each Blender path.
-    const metres = lerp(1.07, 2.5, run)
-    cycle = (cycle + dt * Math.min(2.28, a.gait / metres)) % 1
+    const metres = lerp(1.07, lerp(2.3, 3.1, sprint), run)
+    cycle = (cycle + dt * Math.min(1.95, speed / metres)) % 1
     a.phase = cycle * Math.PI * 2
     rig.bones.forEach((b, i) => b.quaternion.copy(base[i]))
     hips.position.copy(pos)
     actions[0].weight = 1 - stride
     actions[1].weight = stride * (1 - run)
-    actions[2].weight = stride * run
+    actions[2].weight = stride * run * (1 - sprint)
+    actions[3].weight = stride * run * sprint
     for (const action of actions.slice(1)) {
       action.timeScale = 0
       action.time = cycle * action.getClip().duration
@@ -55,6 +57,15 @@ export function survivor(gltf) {
     mixer.update(dt)
     rig.bones.forEach((b, i) => base[i].copy(b.quaternion))
     pos.copy(hips.position)
+    lean = T.MathUtils.damp(
+      lean,
+      T.MathUtils.clamp(a.turnRate || 0, -5, 5) * run * 0.037,
+      9,
+      dt,
+    )
+    ch.rotation.z += lean
+    bone('Neck').rotation.z -= lean * 0.47
+    ch.rotation.x -= T.MathUtils.clamp((speed - a.gait) * 0.076, -0.07, 0.12)
     const { p, q } = swing(attack, heavy)
     // Carry the finishing guard into a reverse cut instead of snapping back
     // to the idle stance between taps. Spin has a separate recovery.
@@ -89,10 +100,11 @@ export function survivor(gltf) {
     const duck = Math.sin((dodge / 0.32) * Math.PI)
     // Low outside guard standing, point trailing clear of the legs in a run.
     // Resolve the desired blade direction in the hand's frame.
-    const guard = 0.78 + 1.69 * run + 0.19 * sprint
+    const guard =
+      0.78 + 1.6 * run + 0.22 * sprint + 0.09 * run * Math.sin(a.phase - 0.4)
     const yaw = lerp(guard, 1.57 * side - 0.11, weight)
     const elevation = lerp(
-      -0.43 + 0.09 * run + 0.07 * duck,
+      -0.43 + 0.09 * run + 0.07 * duck + 0.057 * run * Math.cos(a.phase - 0.6),
       0.48 * side - 0.12,
       weight,
     )

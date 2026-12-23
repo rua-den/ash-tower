@@ -12,7 +12,7 @@ Người chơi đứng trên mái nhà nhìn tháp giữa Sài Gòn, xuống h�
 
 Dùng ba góc toàn thân để đối chiếu tỷ lệ khi dựng Blender. Ưu tiên góc sau vai để kiểm tra tóc, mũ áo và túi da đeo lệch. Khăn cam rủ trước ngực lúc đứng yên. Khi chạy, hai đuôi khăn bay về sau, tách khỏi mũ và dây túi. Kiểm tra xuyên vải khi xoay người, né và chém xoáy.
 
-Bản v0.5 đã tích hợp [Survivor GLB](assets/models/survivor.glb) với 18 xương. [Render bốn góc](docs/art/hero/survivor-check.png) dùng mesh ở tư thế nghỉ. Game phối ba clip Idle, Walk, Run theo tốc độ và điều khiển kiếm, né, phản ứng trúng đòn theo thời gian combat. Hai dải khăn sau vai xuất hiện theo tốc độ, phần khăn trước ngực gắn vào thân.
+Bản v0.5 đã tích hợp [Survivor GLB](assets/models/survivor.glb) với 18 xương. [Render bốn góc](docs/art/hero/survivor-check.png) dùng mesh ở tư thế nghỉ. Game phối bốn clip Idle, Walk, Run, Sprint theo tốc độ và điều khiển kiếm, né, phản ứng trúng đòn theo thời gian combat. Hai dải khăn sau vai xuất hiện theo tốc độ, phần khăn trước ngực gắn vào thân.
 
 Đã thử nhân vật trên trình duyệt và kiểm tra xương, tầm vung kiếm, độ khép vòng clip bằng Node. Cần kiểm tra thêm xuyên áo khi đổi hướng đột ngột và tốc độ khung hình trên điện thoại thật.
 
@@ -53,6 +53,12 @@ Giữ logic sát thương riêng với hình ảnh. Đánh dấu nguồn, phiên
 
 ### Chuyển động Survivor v1
 
-[Kiểm tra sáu pha chạy từ bên hông](docs/art/hero/run-cycle.png) dùng tư thế từ bộ trộn trong game, chỉ hiển thị cơ thể và trang phục. Đẩy hết cần hoặc đi bằng WASD sẽ chạy, giữ Shift để tăng nhịp. Đẩy nhẹ cần để đi bộ.
+[Kiểm tra sáu pha chạy từ bên hông](docs/art/hero/run-cycle.png) dùng tư thế từ bộ trộn trong game, chỉ hiển thị cơ thể và trang phục. WASD để chạy và Shift để nước rút. Trên điện thoại, khoảng kéo cần chọn đi bộ, chạy hoặc nước rút. Bàn chân bám theo quãng đường di chuyển thực tế, với chu kỳ 2,3 m khi chạy và 3,1 m khi nước rút.
 
 Chém thường luân phiên từ phải xuống trái và từ trái lên phải. Bấm thêm một lần trong đòn đầu để nối đòn. Chém xoáy có nhịp riêng. Cả hai dùng quỹ đạo thực của kiếm theo cách lấy mẫu trong [ribbonSlash của Eteru](https://github.com/SunneV/Eteru-ThreeJS-VFX/blob/main/src/blocks/combat/ribbonSlash.js). Giữ nguyên tầm đánh, sát thương và thời điểm tính trúng.
+
+### Bến Đèn · Mở rộng Hẻm 17
+
+Lối sau tiệm mở thẳng ra bến, qua cầu gỗ đến trạm tín hiệu. Hạ ba zombie và bật đèn ở trạm. Cờ dọn bến và bật đèn được lưu riêng với kho, ba lô và cờ dọn sân. Lượt thử [Bến Đèn](https://ash-tower.kans-3029.chatgpt.site/?map=ben-den) không đọc hoặc ghi tiến độ chiến dịch.
+
+Đã chơi thử trên trình duyệt ở chế độ CPU, dọn bến, qua cầu và bật đèn. Kiểm thử tự động bao gồm đường quay về tiệm, bản lưu cũ và độ trượt chân trong pha chịu lực. Cần đo thêm trên điện thoại thật.

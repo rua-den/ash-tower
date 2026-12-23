@@ -163,7 +163,8 @@ tree.links.new(tex.outputs[0],p.inputs[0])
 mesh.materials.append(mat)
 # In-place cycles, Y-up local axes. Each stride has two alternating contacts.
 rig.animation_data_create()
-for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',24,1,1)]:
+for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',40,1,1),('Sprint',40,1,1)]:
+    fast=int(name=="Sprint")
     action=B.data.actions.new(name)
     action.use_fake_user=True
     rig.animation_data.action=action
@@ -179,21 +180,24 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',24,1,1)]:
         hip=rig.pose.bones['Hips']
         # Contact, compression, toe-off and flight. The centre of mass
         # reaches its lowest point while weight is on the supporting leg.
-        load=cos(phase*2-1.45)
-        h=.915+.004*breath-stride*(.036+.017*load)+run*(-.017-.023*load)
-        hip.location=(.025*sin(phase+.68)*stride,h-.9196,0)
+        load=cos(phase*2-1.63)
+        h=.915+.004*breath-stride*(.036+.017*load)+run*(-.009-.013*load)-fast*(.008+.009*load)
+        hip.location=(.016*sin(phase+.84)*stride,h-.9196,0)
         hip.keyframe_insert(data_path='location',frame=f)
-        rot('Hips',0,-(.086+.046*run)*w,.035*sin(phase)*stride)
-        rot('Spine',-.019+.018*breath-.087*stride-.165*run-.032*load*run,(.22+.14*run)*w,-.064*w)
-        rot('Neck',.074*stride+.13*run,-.19*w,.027*w)
-        rot('Head',.017*breath,.049*breath-.036*w,-.018*breath)
+        rot('Hips',0,(.057+.033*run+.036*fast)*w,.031*sin(phase-.3)*stride)
+        rot('Spine',-.018+.018*breath-.068*stride-.09*run-.122*fast-.023*load*run,-(.15+.094*run+.056*fast)*cos(phase-.54)*stride,-.048*w)
+        rot('Neck',.056*stride+.068*run+.088*fast,.136*w,.019*w)
+        rot('Head',.017*breath+.014*load*run,.049*breath+.015*w,-.018*breath)
         for s,k in [(-1,'L'),(1,'R')]:
             t=(f/frames+(0 if s>0 else .5))%1
-            # Foot path in metres relative to pelvis, positive reach is forward.
-            # Hermite interpolation preserves backward velocity through contact.
-            keys=([(0,.31,.102,.11),(.115,.02,.084,0),(.21,-.216,.094,-.06),
-                  (.30,-.40,.188,-.63),(.42,-.44,.394,-1.04),(.54,-.28,.493,-1.15),
-                  (.69,.08,.376,-.81),(.81,.333,.245,-.32),(.91,.418,.15,.07),(1,.31,.102,.11)]
+            # Coordinates in model space. Move the ankle backwards at ground
+            # speed during stance. Toe pitch rolls through toe-off and recovery.
+            keys=([(0,.326,.098,.12),(.105,.0005,.084,0),(.19,-.263,.091,-.04),
+                  (.28,-.46,.208,-.72),(.42,-.39,.446,-1.14),(.54,-.235,.49,-1.19),
+                  (.69,.107,.378,-.74),(.81,.374,.24,-.32),(.91,.45,.141,.07),(1,.326,.098,.12)]
+                  if fast else [(0,.294,.103,.16),(.07,.133,.084,0),(.15,-.051,.084,0),(.235,-.2465,.093,-.055),
+                  (.326,-.422,.167,-.46),(.445,-.438,.324,-.91),(.55,-.292,.404,-1.02),
+                  (.68,-.014,.317,-.71),(.802,.242,.207,-.23),(.917,.375,.142,.086),(1,.294,.103,.16)]
                   if run else [(0,.264,.108,.23),(.1,.166,.084,0),(.3,-.047,.084,0),
                   (.47,-.228,.09,-.04),(.57,-.303,.154,-.42),(.68,-.18,.212,-.56),
                   (.80,.062,.174,-.28),(.93,.271,.132,.12),(1,.264,.108,.23)])
@@ -201,25 +205,41 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',24,1,1)]:
             def sample(j):
                 def tangent(i):
                     if i==0 or i==len(keys)-1:
-                        return (-2.5 if run else -1.07) if j==1 else (-.31 if j==2 else -.5)
+                        return (-3.1 if fast else -2.3 if run else -1.07) if j==1 else (-.31 if j==2 else -.5)
                     return (keys[i+1][j]-keys[i-1][j])/(keys[i+1][0]-keys[i-1][0])
                 dt=keys[i+1][0]-keys[i][0]
                 u=(t-keys[i][0])/dt
                 a=u*u*(3-2*u)
                 return keys[i][j]*(1-a)+keys[i+1][j]*a+dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1))
             reach=sample(1)*stride
-            drop=h-(sample(2) if stride else .084)
-            bend=acos(clamp((reach**2+drop**2)/(.418**2*2)-1,-1,1))
-            thigh=atan2(reach,drop)+bend*.5
-            rot('Thigh'+k,thigh,.035*s*stride,-s*.032*stride)
-            rot('Shin'+k,-bend)
-            rot('Foot'+k,bend-thigh+sample(3)*stride)
-            if s<0:
-                rot('UpperArmL',w*(.44+.34*run)-.15*stride+.021*breath,0,-.08-.13*stride)
-                rot('ForearmL',.16+.38*stride+.69*run+.16*w)
+            if stride:
+                # Solve from the actual rest offsets, including lateral offsets.
+                # Counter-rotate the leg against pelvis yaw to keep toes planted.
+                from mathutils import Quaternion
+                hipQ=hip.rotation_euler.to_quaternion()
+                start=Vector(hip.location)+Vector((0,.9196,0))+hipQ @ Vector((s*.0902,0,0))
+                ankle=Vector((s*(.103+.017*cos(2*pi*t)) if not run else s*(.092+.012*sin(2*pi*t)),sample(2),-reach))
+                ray=ankle-start
+                bend=acos(clamp((ray.length_squared-2*.418**2-.0572**2)/(2*.418**2),-1,1))
+                bent=Vector((s*.0572,-.418*(1+cos(bend)),.418*sin(bend)))
+                globalThigh=bent.rotation_difference(ray)
+                localThigh=hipQ.inverted() @ globalThigh
+                rot('Thigh'+k,*localThigh.to_euler())
+                rot('Shin'+k,-bend)
+                sole=Quaternion((0,1,0),-.055*s) @ Quaternion((1,0,0),sample(3))
+                rot('Foot'+k,*((globalThigh @ Quaternion((1,0,0),-bend)).inverted() @ sole).to_euler())
             else:
-                rot('UpperArmR',-.18-.33*w-.22*run,-.10,.16+.09*stride)
-                rot('ForearmR',.65+.23*stride+.15*run-.08*w)
+                bend=2*acos(clamp((h-.084)/.836,-1,1))
+                rot('Thigh'+k,bend*.5)
+                rot('Shin'+k,-bend)
+                rot('Foot'+k,bend*.5)
+            pump=cos(phase-.49)*stride
+            if s<0:
+                rot('UpperArmL',pump*(.34+.22*run+.17*fast)-.19*stride-.11*run+.021*breath,0,-.08-.058*stride)
+                rot('ForearmL',.16+.32*stride+.65*run+.14*fast+.19*cos(phase-.82)*stride)
+            else:
+                rot('UpperArmR',-.18-(.31+.135*run)*pump-.15*run,-.10,.16+.053*stride)
+                rot('ForearmR',.65+.12*stride+.16*run-.13*pump)
             rot('Hand'+k,.035*breath)
 rig.animation_data.action=B.data.actions['Idle']
 scene.frame_start=0;scene.frame_end=80

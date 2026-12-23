@@ -2,6 +2,10 @@
 
 [Chơi bản web](https://ash-tower.kans-3029.chatgpt.site) · [Kế hoạch phát triển](PLAN.md)
 
+**[Chơi riêng Bến Đèn](https://ash-tower.kans-3029.chatgpt.site/?map=ben-den)** · Link này mở lượt thử tạm thời. Tải lại để bắt đầu lại bến. Tiến độ ở link chính vẫn giữ nguyên.
+
+**Bến Đèn** · Đi qua cửa sau Tạp hóa Cô Ba. Dọn ba zombie trên bến, qua cầu gỗ và nhấn E hoặc chạm Bật đèn. Nếu gục ở bến, nhân vật hồi sức trong tiệm. Lượt chính lưu khi dọn xong bến và khi bật tín hiệu.
+
 **v0.5 · Hẻm 17**. Hạ bốn quái trên sân thượng, mở cửa xuống cầu thang và đi qua hẻm đến Tạp hóa Cô Ba. Nhặt nước, đồ hộp và hộp cứu thương rồi mang về kho trên sân thượng. Có thể quay lại lấy pin dự phòng. Đích tiếp tế là ba món, tổng cộng bốn món và ba ô ba lô.
 
 Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
@@ -11,7 +15,7 @@ Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình d
 Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://localhost:8000/. Game dùng ES modules và bản Three.js đi kèm. Chạy `npm test` với Node.js 22 trở lên để kiểm tra logic, không cần cài thêm thư viện.
 
 - PC dùng WASD, Shift chạy, Space né. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
-- Điện thoại nên cầm ngang. Dùng cần trái, vuốt phần trống bên phải và chạm nút hành động. Nút tương tác hiện ở giữa phía dưới khi đến gần đồ hoặc cửa.
+- Điện thoại nên cầm ngang. Đẩy nhẹ cần trái để đi bộ, đẩy tiếp để chạy và kéo sát mép ngoài để nước rút, vuốt phần trống bên phải và chạm nút hành động. Nút tương tác hiện ở giữa phía dưới khi đến gần đồ hoặc cửa.
 
 ## Tìm mã nguồn
 
@@ -22,13 +26,13 @@ Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://loca
 | src/core/ | Hình học dùng chung, toán và âm thanh |
 | src/actors/ | Bộ xương, trang bị, dáng đi và IK |
 | src/input/ | Phím, chuột, Pointer Lock và cảm ứng |
-| src/world/ | Bầu trời, sân thượng, hẻm, tạp hóa, đường đi, kho, ba lô, lưu và HUD |
+| src/world/ | Bầu trời, sân thượng, hẻm, tạp hóa, bến, đường đi, kho, ba lô, lưu và HUD |
 | src/combat/ | Tầm đánh, thời gian vung kiếm và AI zombie |
 | src/vfx/ | Vệt kiếm theo rig, tia lửa, cảnh báo vồ, né hoàn hảo, bụi và tro |
 | src/render/ | Camera chống xuyên tường, gom lưới và bộ vẽ CPU dự phòng |
 | assets/environment/ | Tranh nền Sài Gòn được tạo cho prototype |
 | art/ | File Blender, script dựng và render đối chiếu |
-| assets/models/ | Survivor GLB có skin và ba clip di chuyển |
+| assets/models/ | Survivor GLB có skin và bốn clip di chuyển |
 | assets/actors/ | Atlas vải, da, lụa và đá nứt tạo cho các nhân vật |
 | vendor/ | Three.js r169 và phần mã Eteru đã điều chỉnh |
 | tests/ | Kiểm thử bằng node:test |
@@ -56,4 +60,4 @@ blender --background art/Survivor.blend --python art/check.py
 npm test
 ```
 
-Giữ tên xương và ba clip Idle, Walk, Run khi xuất lại. Hệ thống chiến đấu trong src/actors/survivor.js điều khiển tay, thân, chân và điểm gắn Sword sau khi trộn clip. Nếu mạng không tải được GLB, game dùng lại hình nhân cũ.
+Giữ tên xương và bốn clip Idle, Walk, Run, Sprint khi xuất lại. Hệ thống chiến đấu trong src/actors/survivor.js điều khiển tay, thân, chân và điểm gắn Sword sau khi trộn clip. Nếu mạng không tải được GLB, game dùng lại hình nhân cũ.

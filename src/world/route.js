@@ -7,6 +7,8 @@ export const items = [
   { id: 'kit', name: 'Hộp cứu thương', x: 0.1, z: 39, color: 0xf66448 },
   { id: 'cell', name: 'Pin dự phòng', x: -1.4, z: 41, color: 0xa0ce77 },
 ]
+export const beacon = { x: 0, z: 78, name: 'Trạm tín hiệu' }
+export const pier = { x: 0, z: 47, name: 'Bến Đèn' }
 export const key = 'ash-tower.route.v05'
 export const stairs = { x: 0, z: 11.4, name: 'Cửa xuống hẻm' },
   base = { x: 2.8, z: 8.7, name: 'Kho trú ẩn' }
@@ -29,6 +31,13 @@ export function route(storage) {
     bag,
     clear: data.clear === true,
     open: data.open === true && data.clear === true,
+    pierClear:
+      data.clear === true && data.open === true && data.pierClear === true,
+    signal:
+      data.pierClear === true &&
+      data.signal === true &&
+      data.clear === true &&
+      data.open === true,
     saved: true,
   }
   const available = () =>
@@ -45,6 +54,12 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
+    if (p.z > 43) {
+      if (!state.pierClear) return p.z > 59 ? pier : null
+      return state.signal ? base : beacon
+    }
+    if (bag.length && distance(p, base) < 2.25) return base
+    if (state.stash.length >= 3 && !state.signal) return pier
     if (!available().length && !bag.length) return null
     if (bag.length && (p.z < 12 || bag.length === 3 || !available().length))
       return base
@@ -56,6 +71,8 @@ export function route(storage) {
     if (!state.clear) return null
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
+    if (state.pierClear && !state.signal && distance(p, beacon) < 2.35)
+      return beacon
     if (bag.length && distance(p, base) < 2.25) return base
     return available().find((i) => distance(p, i) < 2.45) ?? null
   }
@@ -63,7 +80,10 @@ export function route(storage) {
     const o = nearby(p)
     if (!o) return ''
     let msg
-    if (o === stairs) {
+    if (o === beacon) {
+      state.signal = true
+      msg = 'Đã bật đèn dẫn đường • Bến an toàn'
+    } else if (o === stairs) {
       state.open = true
       msg = 'Đã mở cửa • Đi xuống cầu thang'
     } else if (o === base) {
@@ -99,7 +119,35 @@ export function constrain(p, prev, open) {
     bounds({ p })
     return
   }
-  p.z = Math.min(42.2, p.z)
+  // Narrow openings stop lateral shortcuts without snapping a player
+  // walking diagonally along a waterfront railing into the centre lane.
+  if (p.z >= 42.2 || prev.z >= 42.2) {
+    for (const [lo, hi, width] of [
+      [42.2, 43.8, 1.49],
+      [58.6, 68.4, 1.73],
+    ]) {
+      if (Math.abs(prev.x) > width) {
+        if (prev.z <= lo && p.z > lo) p.z = lo
+        if (prev.z >= hi && p.z < hi) p.z = hi
+      }
+    }
+    if (p.z >= 42.2) {
+      p.z = Math.min(78.45, p.z)
+      const limit =
+        p.z <= 42.2
+          ? 2.44
+          : p.z < 43.8
+            ? 1.49
+            : p.z <= 58.6
+              ? 7.53
+              : p.z < 68.4
+                ? 1.73
+                : 5.53
+      p.x = clamp(p.x, -limit, limit)
+      p.y = ground(p.z)
+      return
+    }
+  }
   if (p.z < 20.51) p.x = clamp(p.x, -1.32, 1.32)
   else if (p.z > 35.42 && p.z < 36.55) p.x = clamp(p.x, -1.46, 1.46)
   else
