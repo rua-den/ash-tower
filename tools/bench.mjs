@@ -42,15 +42,37 @@ buildRoof(scene)
 for (const o of scene.children) o.userData.fixed = true
 const hero = actor(scene, 0, 0, 0, model),
   mobs = [1, 2, 3, 4].map((i) => actor(scene, i, (i - 2.5) * 1.75, -i))
+const crowd = process.argv.includes('--crowd')
+const first = process.argv.includes('--first')
+const { hands } = await mod('src/render/hands')
+const { effects } = await mod('src/vfx/effects')
+const { follow } = await mod('src/render/camera')
+const overlay = first ? hands(hero) : null,
+  sky = scene.children[0]
+const fx = crowd ? effects(scene, hero, true) : null
+if (crowd)
+  mobs.forEach((m, i) => {
+    const angle = (i * Math.PI) / 2 + 0.35
+    m.p.set(1.16 * Math.sin(angle), 0, 1.16 * Math.cos(angle))
+    m.root.rotation.y = angle
+  })
 const times = []
 for (let i = 0; i < 135; i++) {
   const start = performance.now()
-  cam.position.set(0.78, 1.9, 3.66)
-  cam.rotation.y = 0.28 * Math.sin(i * 0.08)
-  pose(hero, 1 / 60, 3.45, {
+  const attack = crowd ? Math.max(0, 0.78 - (i % 60) / 60) : 0
+  if (crowd)
+    follow(cam, sky, scene, hero, i * 0.039, -0.14, 0, 1 / 60, [], {
+      first,
+      shake: 0,
+    })
+  else {
+    cam.position.set(0.78, 1.9, 3.66)
+    cam.rotation.y = 0.28 * Math.sin(i * 0.08)
+  }
+  pose(hero, 1 / 60, crowd ? 0 : 3.45, {
     time: i / 60,
-    attack: 0,
-    heavy: false,
+    attack,
+    heavy: crowd,
     combo: 1,
     dodge: 0,
   })
@@ -62,7 +84,16 @@ for (let i = 0; i < 135; i++) {
       combo: 1,
       dodge: 0,
     })
-  renderer.render(scene, cam)
+  if (crowd) {
+    for (const m of mobs) {
+      m.wind = ((i + m.z * 8) % 36) / 72
+      fx.warn(m)
+      if (i % 30 === 10) fx.burst(m.p, 'hit')
+    }
+    fx.update(1 / 60, first ? 0 : attack, true, 1, 0)
+  }
+  overlay?.update(cam.aspect, i / 60, attack, 1, true, 0, 0)
+  renderer.render(scene, cam, overlay)
   if (i >= 35) times.push(performance.now() - start)
 }
 times.sort((a, b) => a - b)

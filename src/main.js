@@ -16,7 +16,7 @@ import { pose as animate } from './actors/motion.js'
 import { audio, play, bindSound } from './core/audio.js'
 import { bindControls } from './input/controls.js'
 import { effects } from './vfx/effects.js'
-import { follow } from './render/camera.js'
+import { follow, lookFilter } from './render/camera.js'
 import { advanceZombies } from './combat/zombies.js'
 import { duration, hitPower, crossedContact } from './combat/rules.js'
 const $ = (s) => document.querySelector(s),
@@ -30,14 +30,18 @@ const $ = (s) => document.querySelector(s),
 let quality = 1,
   slow = 0,
   fast = 0
+function setResolution() {
+  const base = gpu
+    ? min(
+        devicePixelRatio,
+        1.65,
+        Math.sqrt(2000000 / (innerWidth * innerHeight)),
+      )
+    : 1
+  renderer.setPixelRatio(base * quality)
+}
 window.onresize = () => {
-  renderer.setPixelRatio(
-    min(
-      devicePixelRatio,
-      1.65,
-      Math.sqrt(2000000 / (innerWidth * innerHeight)),
-    ) * quality,
-  )
+  setResolution()
   renderer.setSize(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
   cam.updateProjectionMatrix()
@@ -77,7 +81,12 @@ let aim = 0,
   dz = 0,
   shake = 0
 
-const fx = effects(scene, hero, !gpu || matchMedia('(pointer:coarse)').matches)
+const fx = effects(
+  scene,
+  hero,
+  !gpu || matchMedia('(pointer:coarse)').matches,
+  !!gpu,
+)
 const viewModel = hands(hero)
 const wave = pulseEffect(scene),
   origin = new T.Vector3()
@@ -90,17 +99,28 @@ try {
 const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
-const preview = new URLSearchParams(location.search).get('map') === 'ben-den'
+const map = new URLSearchParams(location.search).get('map')
+const preview = ['ben-den', 'surround'].includes(map) ? map : null
+if (preview === 'surround') {
+  hero.p.set(0, 0, 0)
+  zombies.forEach((mob, i) => {
+    const angle = (i * Math.PI) / 2 + 0.35
+    mob.p.set(1.9 * sin(angle), 0, 1.9 * cos(angle))
+    mob.root.rotation.y = angle
+  })
+}
 if (preview)
   storage = {
     getItem: () =>
-      JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
+      preview === 'surround'
+        ? null
+        : JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
     setItem() {},
     removeItem() {},
   }
 const run = route(storage),
   street = alley(scene, run, gpu),
-  hud = guide($, run, hero, play)
+  hud = guide($, run, hero, play, preview === 'surround')
 if (run.state.clear) {
   for (const a of zombies) {
     a.root.visible = false
@@ -134,10 +154,12 @@ function dockBounds(a) {
   a.p.y = ground(a.p.z)
 }
 const velocity = new T.Vector3()
+const look = lookFilter(yaw, pitch)
 const panel = hub($, device, prefs, run, hero, preview, () => {
   cam.fov = prefs.fov
   cam.updateProjectionMatrix()
   pitch = clamp(pitch, prefs.first ? -1.2 : -0.88, prefs.first ? 1.18 : 0.39)
+  look.reset(yaw, pitch)
 })
 const metrics = $('#metrics')
 let elapsed = 0,
@@ -155,13 +177,7 @@ let queued = -1,
   freeze = 0
 function use() {
   if (!paused && !over) {
-    const before = run.state.open
     hud.interact()
-    if (!prefs.first && !before && run.state.open) {
-      yaw = Math.PI
-      pitch = -0.38
-      hero.root.rotation.y = yaw
-    }
   }
 }
 $('#use').onpointerdown = use
@@ -184,19 +200,28 @@ const controls = bindControls({
   prefs,
   toggleView: panel.toggle,
   rotate(x, y) {
-    yaw -= x
-    pitch = clamp(
-      pitch - y,
-      prefs.first ? -1.2 : -0.88,
-      prefs.first ? 1.18 : 0.39,
-    )
+    look.push(x, y, prefs.first)
   },
 })
 const move = () => controls.move(yaw)
 function pose(a, d, speed) {
   animate(a, d, speed, { time, attack, heavy, combo, dodge })
 }
+// At low FPS the same display frame can contain several combat steps.
+// Keep windup and damage simulation at full rate, pose each mob only once.
+function queuePose(mob, d, speed) {
+  mob.poseTime = (mob.poseTime || 0) + d
+  mob.poseDistance = (mob.poseDistance || 0) + speed * d
+}
+function flushPoses() {
+  for (const mob of enemies()) {
+    if (!mob.poseTime) continue
+    if (mob.hp) pose(mob, mob.poseTime, mob.poseDistance / mob.poseTime)
+    mob.poseTime = mob.poseDistance = 0
+  }
+}
 function pause(msg) {
+  look.reset(yaw, pitch)
   paused = !!msg
   frames = elapsed = 0
   if (paused && document.pointerLockElement === canvas)
@@ -306,7 +331,7 @@ function tick(d) {
   if (v > 0.1) awake = true
   if (prefs.first) hero.root.rotation.y = yaw
   else if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
-  if (keys.ArrowLeft || keys.ArrowRight) yaw += d * (keys.ArrowLeft ? 2 : -2)
+
   const ease = 1 - Math.exp(-(v > 0.05 ? 13 : 17) * d)
   const pace = hero.stun ? 0 : attack ? 0.35 : 1
   velocity.x += (x * speed * pace - velocity.x) * ease
@@ -345,7 +370,7 @@ function tick(d) {
     dodge,
     damage,
     turn,
-    pose,
+    pose: queuePose,
     bounds: hero.p.z > 43 ? dockBounds : bounds,
     fx,
     perfect() {
@@ -369,6 +394,10 @@ function tick(d) {
     pause('Bạn đã gục ngã')
   }
 }
+function showText(selector, value) {
+  const el = $(selector)
+  if (el.textContent !== value) el.textContent = value
+}
 function refreshHud(d) {
   let remaining = enemies().filter((a) => a.hp).length
   if (hero.p.z > 43 && !run.state.pierClear && !remaining) {
@@ -376,10 +405,10 @@ function refreshHud(d) {
     run.save(hero.p)
     hud.notify('Bến đã sạch • Qua cầu bật đèn', 2.2)
   }
-  $('#pulse i').textContent = cooldown ? cooldown.toFixed(1) : ''
-  $('#dash i').textContent = hero.cd > 0 ? hero.cd.toFixed(1) : ''
+  showText('#pulse i', cooldown ? cooldown.toFixed(1) : '')
+  showText('#dash i', hero.cd > 0 ? hero.cd.toFixed(1) : '')
   $('#hp').style.width = hero.hp + '%'
-  $('#num').textContent = hero.hp
+  showText('#num', String(hero.hp))
   $('#hurt').style.opacity = max(0, +$('#hurt').style.opacity - 2 * d)
   if (!remaining && !run.state.clear) {
     run.state.clear = true
@@ -398,6 +427,9 @@ function frame(t) {
   let d = clamp((t - last) * 0.001, 0.0001, 0.18)
   last = t
   if (!paused) {
+    if (keys.ArrowLeft || keys.ArrowRight)
+      look.push(d * (keys.ArrowLeft ? -2 : 2), 0, prefs.first)
+    ;[yaw, pitch] = look.step(yaw, pitch, d, prefs)
     let budget = d
     while (budget > 0 && !paused) {
       const step = min(budget, 1 / 45)
@@ -405,6 +437,7 @@ function frame(t) {
       if (freeze > 0) freeze -= step
       else tick(step)
     }
+    flushPoses()
     refreshHud(d)
     shake = follow(
       cam,
@@ -422,6 +455,7 @@ function frame(t) {
       viewModel.update(cam.aspect, time, attack, combo, heavy, dodge, hero.cast)
     let draws = 0
     if (gpu) {
+      fx.flush()
       renderer.render(scene, cam)
       draws = renderer.info.render.calls
       if (prefs.first) {
@@ -444,20 +478,14 @@ function frame(t) {
     }
     if (t - elapsed > 650) {
       // Hysteresis keeps short stalls and pauses from repeatedly reallocating the canvas.
-      if (gpu && elapsed !== t) {
+      if (elapsed !== t) {
         const ms = (t - elapsed) / Math.max(1, frames)
-        slow = ms > 22 ? slow + 1 : 0
-        fast = ms < 17.7 ? fast + 1 : 0
+        slow = ms > (gpu ? 22 : 39) ? slow + 1 : 0
+        fast = ms < (gpu ? 17.7 : 27) ? fast + 1 : 0
         if ((slow >= 2 && quality > 0.7) || (fast >= 7 && quality < 1)) {
           quality = clamp(quality + (slow >= 2 ? -0.15 : 0.075), 0.7, 1)
           slow = fast = 0
-          renderer.setPixelRatio(
-            min(
-              devicePixelRatio,
-              1.65,
-              Math.sqrt(2000000 / (innerWidth * innerHeight)),
-            ) * quality,
-          )
+          setResolution()
         }
       }
       metrics.textContent =

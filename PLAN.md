@@ -2,6 +2,19 @@
 
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
+## P2 · Camera và hiệu năng khi bị vây
+
+- [Thử nhanh trên sân thượng](https://ash-tower.kans-3029.chatgpt.site/?map=surround). Bốn zombie bắt đầu ở bốn hướng. Thử đổi góc bằng C, chém xoáy bằng K và đẩy quái bằng Q. Lượt thử không ghi vào save chiến dịch.
+- Độ mượt mặc định 40%, có thể tắt bằng 0%. Camera góc thứ nhất phản hồi nhanh hơn sau vai. Hai góc đều làm dịu thay đổi cao độ ở cầu thang. Sau vai tránh tường, trả khoảng cách từ từ và giữ hướng khi mở cửa.
+- WebGL gom hạt tro và tia va chạm vào một lệnh vẽ. Giảm tính toán tư thế quái lặp lại khi một khung có nhiều bước vật lý. Tối ưu phần tô tam giác bằng CPU. Khi quá tải kéo dài, giảm độ phân giải cảnh 3D, giữ nguyên HUD.
+- 56 bài kiểm tra Node qua, gồm 30/60/120 Hz, quay qua ±π, tạm dừng, giới hạn góc dọc, cầu thang, tường, hiệu ứng khi bốn đòn trúng đồng thời. Đã thử trên Chrome dùng CPU, chuyển góc, xoay, chém, mở HUB và xem thanh độ mượt. FPS trình duyệt còn dao động khi xoay. Chưa đo WebGL trên phần cứng thật hoặc điện thoại.
+- Benchmark cùng script P2 trên mã P1 và P2, ba lượt xen kẽ mỗi góc, lấy trung vị. Chạy `node tools/bench.mjs --crowd` và thêm `--first` để thử góc thứ nhất. Cảnh 1280 × 720 với bốn quái cách 1,16 m, xoay camera, chém xoáy, cảnh báo và tia va chạm. Sau 35 khung khởi động đo 100 khung. Canvas và giải mã ảnh được giả lập. Đây là thời gian xử lý CPU trong bài thử.
+
+| Góc | P1 p50 | P2 p50 | P1 p95 | P2 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Thứ nhất | 17,31 ms | 11,36 ms | 25,89 ms | 15,76 ms |
+| Sau vai | 18,80 ms | 14,34 ms | 26,41 ms | 21,61 ms |
+
 ## P1 · Chuyển động và hiệu năng
 
 - Đã chỉnh Run và Sprint, thêm BrakeL/R, PivotL/R và SlashL/R trên rig 18 xương. File Blender và GLB có 10 action. Trong game, Blender điều khiển đòn thường sau vai. Xoáy, né, Sóng lực và hai tay góc thứ nhất vẫn dùng chuyển động JavaScript.

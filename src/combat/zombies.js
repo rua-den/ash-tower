@@ -1,4 +1,7 @@
 import { min, max, atan2 } from '../core/math.js'
+import { V } from '../core/math.js'
+const direction = new V(),
+  separation = new V()
 export function advanceZombies({
   hero,
   zombies,
@@ -29,7 +32,7 @@ export function advanceZombies({
       a.push.multiplyScalar(1 - f)
       if (a.push.lengthSq() < 0.0001) a.push = null
     }
-    let u = hero.p.clone().sub(a.p),
+    let u = direction.subVectors(hero.p, a.p),
       l = u.length(),
       s = 0
     u.normalize()
@@ -52,7 +55,7 @@ export function advanceZombies({
     if (l < 0.84) a.p.addScaledVector(u, l - 0.84)
     for (let b of zombies)
       if (b !== a && b.hp) {
-        let delta = a.p.clone().sub(b.p),
+        let delta = separation.subVectors(a.p, b.p),
           n = delta.length()
         if (n < 0.88) a.p.addScaledVector(delta.normalize(), (0.88 - n) * 0.5)
       }

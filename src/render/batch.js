@@ -160,7 +160,9 @@ export function skinMob(a) {
         : key
     const mesh = new T.SkinnedMesh(geom, mat)
     mesh.bind(a.rig, a.root.matrixWorld)
-    mesh.frustumCulled = false
+    // One conservative local bound covers the raised arms and knockdown.
+    // Avoid rebuilding a deformed bounding sphere for every skinned part.
+    mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 0.83, 0), 1.65)
     a.root.add(mesh)
   }
 }

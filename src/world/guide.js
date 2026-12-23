@@ -1,5 +1,9 @@
 import { base, stairs, items, distance, beacon, pier } from './route.js'
-export function guide($, route, hero, play) {
+export function guide($, route, hero, play, surround = false) {
+  const fine = matchMedia('(pointer:fine)')
+  function write(el, text) {
+    if (el.textContent !== text) el.textContent = text
+  }
   const { state: s } = route
   const label = $('#goal'),
     hint = $('#note'),
@@ -28,7 +32,8 @@ export function guide($, route, hero, play) {
     const p = hero.p,
       o = route.nearby(p),
       target = route.target(p)
-    $('#zone').textContent =
+    write(
+      $('#zone'),
       p.z > 68
         ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
         : p.z > 59
@@ -41,9 +46,11 @@ export function guide($, route, hero, play) {
                 ? 'SÀI GÒN　/　HẺM 17'
                 : p.z > 12
                   ? 'HẺM 17　/　CẦU THANG'
-                  : 'SÀI GÒN　/　SÂN THƯỢNG'
+                  : 'SÀI GÒN　/　SÂN THƯỢNG',
+    )
     const success = s.stash.length >= 3
-    label.textContent =
+    write(
+      label,
       p.z > 43
         ? s.signal
           ? 'Đèn đã sáng  ·  Về kho'
@@ -62,20 +69,22 @@ export function guide($, route, hero, play) {
                 ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
                 : target === base
                   ? 'Về kho trên sân thượng'
-                  : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3'
-    slots.textContent = s.clear
-      ? 'Ba lô ' +
-        s.bag.length +
-        '/3　' +
-        s.bag.map((id) => items.find((i) => i.id === id).name).join('  ·  ')
-      : ''
-    $('#score').textContent = s.clear
-      ? 'Kho  ' + s.stash.length + ' / 4'
-      : 'Sinh lực'
+                  : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3',
+    )
+    write(
+      slots,
+      s.clear
+        ? 'Ba lô ' +
+            s.bag.length +
+            '/3　' +
+            s.bag.map((id) => items.find((i) => i.id === id).name).join('  ·  ')
+        : '',
+    )
+    write($('#score'), s.clear ? 'Kho  ' + s.stash.length + ' / 4' : 'Sinh lực')
     btn.hidden = !o
     if (o)
       btn.textContent =
-        (matchMedia('(pointer:fine)').matches ? 'E　' : '') +
+        (fine.matches ? 'E　' : '') +
         (o === beacon
           ? 'Bật đèn'
           : o === stairs
@@ -83,14 +92,18 @@ export function guide($, route, hero, play) {
             : o === base
               ? 'Cất đồ và nghỉ'
               : 'Nhặt ' + o.name)
-    hint.textContent =
+    write(
+      hint,
       performance.now() < until
         ? message
-        : !mouseActive && matchMedia('(pointer:fine)').matches
+        : !mouseActive && fine.matches
           ? 'Bấm vào sân để điều khiển camera'
           : !awake && left && p.z < 12
-            ? 'Xoay lại phía sau để tìm quái'
-            : ''
+            ? surround
+              ? 'Di chuyển hoặc tấn công để bắt đầu'
+              : 'Xoay lại phía sau để tìm quái'
+            : '',
+    )
     marker.hidden = !target || (!!o && s.bag.length < 3) || o === base
     if (!marker.hidden) {
       let dest = target

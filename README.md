@@ -10,6 +10,12 @@
 
 Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
 
+## P2 · Camera và hiệu năng
+
+[Thử vòng vây bốn zombie](https://ash-tower.kans-3029.chatgpt.site/?map=surround). Xoay camera trước khi di chuyển hoặc tấn công để quan sát. Bấm C để đổi góc, K để chém xoáy, Q để thoát vây, F để xem FPS. Tải lại để thử lại. Link này không ghi tiến độ chiến dịch.
+
+Trong HUB → Cài đặt, Độ mượt camera mặc định 40%. Đặt 0% để nhận trực tiếp chuyển động chuột hoặc vuốt. Rung camera vẫn tắt mặc định. Khi sát tường, camera sau vai thu gần để tránh vật cản và lùi ra dần khi có khoảng trống.
+
 ## P1 · Chuyển động
 
 Dùng Shift + W rồi nhả phím để thử phanh, chuyển hướng bằng A/D, bấm J liên tiếp để chém hai bên. Nhấn F để xem FPS. Bản Blender có 10 action, chạy lại bằng `blender -b --factory-startup -P art/survivor.py` từ gốc repo với Blender 4.3.2. Lệnh này ghi lại cả file Blender và GLB. Xem [số đo và giới hạn](PLAN.md) của bài thử CPU.

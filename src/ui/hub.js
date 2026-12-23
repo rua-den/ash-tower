@@ -6,6 +6,7 @@ export const defaults = {
   touch: 72,
   fov: 64,
   shake: 0,
+  smoothing: 40,
   invert: false,
   first: false,
 }
@@ -21,8 +22,11 @@ export function preferences(storage) {
       if (typeof v === 'boolean') prefs[k] = v
     } else if (Number.isFinite(v))
       prefs[k] = Math.max(
-        k === 'shake' ? 0 : k === 'fov' ? 48 : 10,
-        Math.min(k === 'shake' ? 100 : k === 'fov' ? 92 : 150, v),
+        k === 'shake' || k === 'smoothing' ? 0 : k === 'fov' ? 48 : 10,
+        Math.min(
+          k === 'shake' || k === 'smoothing' ? 100 : k === 'fov' ? 92 : 150,
+          v,
+        ),
       )
   }
   return prefs
@@ -119,21 +123,21 @@ export function hub($, storage, prefs, run, hero, preview, change) {
       const stages = [
         s.clear,
         s.open,
-        preview || s.stash.length >= 3,
+        preview === 'ben-den' || s.stash.length >= 3,
         s.pierClear,
         s.signal,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),
       ].entries()) {
-        el.hidden = preview && i < 3
+        el.hidden = preview === 'ben-den' && i < 3
         el.classList.toggle('done', stages[i])
         el.classList.toggle('current', i === stages.indexOf(false))
       }
       $('#hubMode').textContent = !s.saved
         ? 'Chưa lưu được tiến độ'
         : preview
-          ? 'Lượt thử riêng · Tải lại để chơi lại bến'
+          ? 'Lượt thử riêng · Tải lại để chơi lại'
           : s.signal
             ? 'Đèn tín hiệu đang sáng'
             : 'Tiến độ lưu trên thiết bị này'

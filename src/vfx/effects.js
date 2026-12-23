@@ -2,7 +2,8 @@ import { response } from './response.js'
 import { r, V } from '../core/math.js'
 import { B, lit, orange, gold } from '../core/geometry.js'
 import { blade } from './blade.js'
-export function effects(scene, hero, compact) {
+import * as T from '../../vendor/three/three.js'
+export function effects(scene, hero, compact, gpu = false) {
   let enabled = true
   // Only the legacy rig needs a synthetic arc. Survivor samples the sword itself.
   const slash = hero.animate ? null : blade(hero.root, compact)
@@ -60,6 +61,38 @@ export function effects(scene, hero, compact) {
     return o
   })
 
+  // Ash and strike particles share a box. Submit one instanced mesh on
+  // WebGL, retaining the same simulation and individual CPU fallback meshes.
+  const particles = [...motes, ...pool]
+  let batch
+  if (gpu) {
+    batch = new T.InstancedMesh(
+      pool[0].geometry,
+      new T.MeshBasicMaterial({ side: T.DoubleSide }),
+      particles.length,
+    )
+    batch.frustumCulled = false
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    batch.count = 0
+    for (const o of particles) scene.remove(o)
+    scene.add(batch)
+  }
+  function flush() {
+    if (!batch) return
+    let count = 0
+    for (const o of particles) {
+      if (!o.visible) continue
+      o.updateMatrix()
+      batch.setMatrixAt(count, o.matrix)
+      batch.setColorAt(count++, o.material.color)
+    }
+    batch.count = count
+    if (count) {
+      batch.instanceMatrix.needsUpdate = true
+      batch.instanceColor.needsUpdate = true
+    }
+  }
+
   function update(d, attack, heavy, combo, dodge) {
     slash?.(enabled ? attack : 0, heavy, combo)
     react.step(d, enabled ? attack : 0, heavy)
@@ -90,6 +123,7 @@ export function effects(scene, hero, compact) {
   return {
     burst,
     update,
+    flush,
     warn: react.warn,
     get enabled() {
       return enabled
