@@ -24,12 +24,20 @@ test('Survivor has weighted skin, looping locomotion and sword socket', () => {
   assert.equal(mesh.skeleton.bones.length, 18)
   assert.equal(mesh.skeleton.getBoneByName('Sword').parent.name, 'HandR')
   assert.deepEqual(model.animations.map((c) => c.name).sort(), [
+    'BrakeL',
+    'BrakeR',
     'Idle',
+    'PivotL',
+    'PivotR',
     'Run',
+    'SlashL',
+    'SlashR',
     'Sprint',
     'Walk',
   ])
-  for (const clip of model.animations)
+  for (const clip of model.animations.filter((c) =>
+    /^(Idle|Walk|Run|Sprint)$/.test(c.name),
+  ))
     for (const t of clip.tracks) {
       const n = t.getValueSize()
       for (let i = 0; i < n; i++)
@@ -176,3 +184,30 @@ test('software skin matches three on a transformed moving character', async () =
   a.body.position.set(0, 0, 0)
   a.body.rotation.y = 0
 })
+
+for (const fps of [30, 60, 120])
+  test(
+    'braking settles and pivots bank in opposite directions at ' + fps + ' Hz',
+    () => {
+      function sample(dir) {
+        const a = { ...survivor(model), gait: 3.45, stun: 0, turnRate: 0 }
+        const state = { attack: 0, dodge: 0, combo: 1, heavy: false }
+        const hips = a.rig.getBoneByName('Hips')
+        for (let i = 0; i < fps; i++) a.animate(a, 1 / fps, 3.45, state)
+        a.turnRate = dir * 9
+        for (let i = 0; i < Math.round(fps * 0.18); i++)
+          a.animate(a, 1 / fps, 3.45, state)
+        const bank = a.ch.rotation.z
+        a.turnRate = 0
+        let low = 1
+        for (let i = 0; i < fps; i++) {
+          a.animate(a, 1 / fps, 0, state)
+          low = Math.min(low, hips.position.y)
+        }
+        assert.ok(hips.position.y - low > 0.085)
+        assert.ok(Math.abs(hips.position.y - 0.915) < 0.008)
+        return bank
+      }
+      assert.ok(sample(1) * sample(-1) < 0)
+    },
+  )

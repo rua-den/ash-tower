@@ -1,7 +1,7 @@
 """Run with Blender 4.3 from repository root, in an empty/factory scene."""
 import bpy, os, math
 from math import sin, cos, pi, acos, atan2
-from mathutils import Vector
+from mathutils import Vector, Quaternion, Euler
 B=bpy
 B.ops.object.select_all(action='SELECT')
 B.ops.object.delete(use_global=False)
@@ -161,6 +161,20 @@ p.inputs['Roughness'].default_value=.89
 p.inputs['Specular IOR Level'].default_value=.16
 tree.links.new(tex.outputs[0],p.inputs[0])
 mesh.materials.append(mat)
+def plant(s,k,ankle,pitch=0,toe=0):
+    # Solve each knee from the measured offsets. Hold the sole in world
+    # orientation even as the pelvis yaws into the supporting leg.
+    hipQ=hip.rotation_euler.to_quaternion()
+    start=Vector(hip.location)+Vector((0,.9196,0))+hipQ @ Vector((s*.0902,0,0))
+    ray=ankle-start
+    bend=acos(clamp((ray.length_squared-2*.418**2-.0572**2)/(2*.418**2),-1,1))
+    bent=Vector((s*.0572,-.418*(1+cos(bend)),.418*sin(bend)))
+    thigh=bent.rotation_difference(ray)
+    rot('Thigh'+k,*(hipQ.inverted() @ thigh).to_euler())
+    rot('Shin'+k,-bend)
+    sole=Quaternion((0,1,0),toe-.055*s) @ Quaternion((1,0,0),pitch)
+    rot('Foot'+k,*((thigh @ Quaternion((1,0,0),-bend)).inverted() @ sole).to_euler())
+
 # In-place cycles, Y-up local axes. Each stride has two alternating contacts.
 rig.animation_data_create()
 for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',40,1,1),('Sprint',40,1,1)]:
@@ -180,11 +194,11 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',40,1,1),('
         hip=rig.pose.bones['Hips']
         # Contact, compression, toe-off and flight. The centre of mass
         # reaches its lowest point while weight is on the supporting leg.
-        load=cos(phase*2-1.63)
+        load=cos(phase*2-1.34) if run else cos(phase*2-1.63)
         h=.915+.004*breath-stride*(.036+.017*load)+run*(-.009-.013*load)-fast*(.008+.009*load)
-        hip.location=(.016*sin(phase+.84)*stride,h-.9196,0)
+        hip.location=((.016+.012*run)*cos(phase-.7)*stride,h-.9196,0)
         hip.keyframe_insert(data_path='location',frame=f)
-        rot('Hips',0,(.057+.033*run+.036*fast)*w,.031*sin(phase-.3)*stride)
+        rot('Hips',0,(.057+.033*run+.036*fast)*w,.028*sin(phase-.3)*stride-.033*w*run)
         rot('Spine',-.018+.018*breath-.068*stride-.09*run-.122*fast-.023*load*run,-(.15+.094*run+.056*fast)*cos(phase-.54)*stride,-.048*w)
         rot('Neck',.056*stride+.068*run+.088*fast,.136*w,.019*w)
         rot('Head',.017*breath+.014*load*run,.049*breath+.015*w,-.018*breath)
@@ -193,11 +207,11 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',40,1,1),('
             # Coordinates in model space. Move the ankle backwards at ground
             # speed during stance. Toe pitch rolls through toe-off and recovery.
             keys=([(0,.326,.098,.12),(.105,.0005,.084,0),(.19,-.263,.091,-.04),
-                  (.28,-.46,.208,-.72),(.42,-.39,.446,-1.14),(.54,-.235,.49,-1.19),
+                  (.28,-.45,.228,-.81),(.42,-.386,.492,-1.26),(.54,-.197,.542,-1.27),
                   (.69,.107,.378,-.74),(.81,.374,.24,-.32),(.91,.45,.141,.07),(1,.326,.098,.12)]
                   if fast else [(0,.294,.103,.16),(.07,.133,.084,0),(.15,-.051,.084,0),(.235,-.2465,.093,-.055),
-                  (.326,-.422,.167,-.46),(.445,-.438,.324,-.91),(.55,-.292,.404,-1.02),
-                  (.68,-.014,.317,-.71),(.802,.242,.207,-.23),(.917,.375,.142,.086),(1,.294,.103,.16)]
+                  (.326,-.416,.185,-.57),(.445,-.406,.377,-1.08),(.55,-.244,.458,-1.15),
+                  (.68,.03,.341,-.76),(.802,.268,.209,-.23),(.917,.375,.142,.086),(1,.294,.103,.16)]
                   if run else [(0,.264,.108,.23),(.1,.166,.084,0),(.3,-.047,.084,0),
                   (.47,-.228,.09,-.04),(.57,-.303,.154,-.42),(.68,-.18,.212,-.56),
                   (.80,.062,.174,-.28),(.93,.271,.132,.12),(1,.264,.108,.23)])
@@ -213,34 +227,81 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',40,1,1),('
                 return keys[i][j]*(1-a)+keys[i+1][j]*a+dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1))
             reach=sample(1)*stride
             if stride:
-                # Solve from the actual rest offsets, including lateral offsets.
-                # Counter-rotate the leg against pelvis yaw to keep toes planted.
-                from mathutils import Quaternion
-                hipQ=hip.rotation_euler.to_quaternion()
-                start=Vector(hip.location)+Vector((0,.9196,0))+hipQ @ Vector((s*.0902,0,0))
-                ankle=Vector((s*(.103+.017*cos(2*pi*t)) if not run else s*(.092+.012*sin(2*pi*t)),sample(2),-reach))
-                ray=ankle-start
-                bend=acos(clamp((ray.length_squared-2*.418**2-.0572**2)/(2*.418**2),-1,1))
-                bent=Vector((s*.0572,-.418*(1+cos(bend)),.418*sin(bend)))
-                globalThigh=bent.rotation_difference(ray)
-                localThigh=hipQ.inverted() @ globalThigh
-                rot('Thigh'+k,*localThigh.to_euler())
-                rot('Shin'+k,-bend)
-                sole=Quaternion((0,1,0),-.055*s) @ Quaternion((1,0,0),sample(3))
-                rot('Foot'+k,*((globalThigh @ Quaternion((1,0,0),-bend)).inverted() @ sole).to_euler())
+                ankle=Vector((s*(.103+.017*cos(2*pi*t)) if not run else s*(.086+.014*sin(2*pi*t)),sample(2),-reach))
+                plant(s,k,ankle,sample(3))
             else:
                 bend=2*acos(clamp((h-.084)/.836,-1,1))
                 rot('Thigh'+k,bend*.5)
                 rot('Shin'+k,-bend)
                 rot('Foot'+k,bend*.5)
-            pump=cos(phase-.49)*stride
+            pump=cos(phase-.32)*stride
             if s<0:
-                rot('UpperArmL',pump*(.34+.22*run+.17*fast)-.19*stride-.11*run+.021*breath,0,-.08-.058*stride)
-                rot('ForearmL',.16+.32*stride+.65*run+.14*fast+.19*cos(phase-.82)*stride)
+                rot('UpperArmL',pump*(.34+.32*run+.13*fast)-.19*stride-.11*run+.021*breath,0,-.08-.058*stride)
+                rot('ForearmL',.16+.32*stride+.65*run+.14*fast+.24*cos(phase-1.04)*stride)
             else:
-                rot('UpperArmR',-.18-(.31+.135*run)*pump-.15*run,-.10,.16+.053*stride)
-                rot('ForearmR',.65+.12*stride+.16*run-.13*pump)
+                rot('UpperArmR',-.18-(.31+.135*run)*pump-.15*run,-.10+.09*run*sin(phase),.16+.093*stride)
+                rot('ForearmR',.65+.12*stride+.16*run-.15*cos(phase-.82)*stride)
             rot('Hand'+k,.035*breath)
+def ease(t,a,b):
+    u=clamp((t-a)/(b-a),0,1)
+    return u*u*(3-2*u)
+
+# One-shot actions. Each braking leg has its own support point. For cuts
+# the exit of one side is the ready pose of the opposite side.
+for kind,frames in [('Brake',14),('Pivot',11),('Slash',26)]:
+    for side,label in [(-1,'L'),(1,'R')]:
+        action=B.data.actions.new(kind+label)
+        action.use_fake_user=True
+        rig.animation_data.action=action
+        for f in range(frames+1):
+            t=f/frames
+            load=sin(pi*ease(t,0,1))
+            pivot=kind=='Pivot'
+            slash=kind=='Slash'
+            if slash:
+                u=ease(t,.11,.687)
+                arc=side*(2*u-1)
+                drive=sin(pi*u)
+                pull=sin(pi*ease(t,0,.34))
+                settle=sin(pi*ease(t,.47,.95))
+                twist=arc+.10*side*settle-.07*side*pull
+                hip.location=(.046*twist,-.082-.032*drive+.012*pull,.026*pull-.072*drive)
+                rot('Hips',0,-.37*twist,.038*arc)
+                rot('Spine',-.14-.12*drive+.10*pull-.06*settle,-.57*arc-.09*side*drive,.15*arc)
+                rot('Neck',.12,.56*arc,-.14*arc)
+                rot('Head',-.03,.17*arc,-.017*arc)
+                rot('UpperArmR',1.39+.42*arc,-.48*arc,.17+.24*arc)
+                rot('ForearmR',.12+.46*arc*arc+.16*pull+.09*settle,0,-.12)
+                rot('HandR',.06,-.12*arc,.13*arc)
+                rot('UpperArmL',-.4+.26*arc,.4,-.49-.25*drive)
+                rot('ForearmL',1.07-.39*drive,0,.23)
+                rot('HandL',.05)
+                for s,k in [(-1,'L'),(1,'R')]:
+                    plant(s,k,Vector((s*.182,.084,s*.148)),0,-.15*arc)
+                hand=Quaternion()
+                for name in ['Hips','Spine','UpperArmR','ForearmR','HandR']:
+                    hand=hand @ rig.pose.bones[name].rotation_euler.to_quaternion()
+                blade=Euler((.48*arc-.12+.08*pull-.09*settle-pi/2,.11-1.57*arc,.28*arc),'ZXY').to_quaternion()
+                rot('Sword',*(hand.inverted() @ blade).to_euler())
+            else:
+                weight=1-ease(t,.32,1)
+                hip.location=(side*(.056 if pivot else .036)*load,-.025-.095*load,.055*load)
+                yaw=side*(.23 if pivot else -.13)
+                rot('Hips',0,yaw*load,-.046*side*load)
+                rot('Spine',-.11+(.18 if not pivot else -.14)*load,-.62*yaw*load,side*(-.15 if pivot else -.06)*load)
+                rot('Neck',.045,-yaw*.5*load,side*.12*load)
+                rot('Head',.05*load,side*.14*weight,0)
+                for s,k in [(-1,'L'),(1,'R')]:
+                    lead=s==side
+                    step=ease(t,.21,.88)
+                    lift=0 if lead else .098*sin(pi*step)
+                    reach=(.275*weight if lead else -.21*(1-step))
+                    plant(s,k,Vector((s*(.1474+.068*load),.084+lift,-reach)), -.33*lift*8,yaw*weight)
+                    rot('UpperArm'+k,-.14-s*side*.42*weight,0,s*(.15+.28*load))
+                    rot('Forearm'+k,.54+.39*load+.13*s*side*weight)
+                    rot('Hand'+k,.09*load)
+                rot('Sword')
+            hip.keyframe_insert(data_path='location',frame=f)
 rig.animation_data.action=B.data.actions['Idle']
 scene.frame_start=0;scene.frame_end=80
 scene.frame_set(0)

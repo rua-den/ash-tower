@@ -40,18 +40,33 @@ export function software(c) {
       right = Math.min(w - 1, Math.floor(Math.max(x, b[0], d[0]))),
       top = Math.max(0, Math.ceil(Math.min(y, b[1], d[1]))),
       bottom = Math.min(h - 1, Math.floor(Math.max(y, b[1], d[1])))
+    if (right < left || bottom < top) return
+    const wide =
+      (right - left) * (bottom - top) > 450 &&
+      (right - left) * (bottom - top) > -area * 1.65
     let A = k / area,
       B = -g / area,
       D = -f / area,
       F = e / area
     for (let j = top; j <= bottom; j++) {
-      let u = A * (left - x) + B * (j - y),
-        v = D * (left - x) + F * (j - y)
-      for (
-        let i = left, idx = j * w + i;
-        i <= right;
-        i++, idx++, u += A, v += D
-      ) {
+      // Trim long thin triangles to the covered segment of each scanline.
+      let lo = left,
+        hi = right
+      if (wide) {
+        const dy = j - y
+        const p = f ? x + (dy * e) / f : x
+        const r = k ? x + (dy * g) / k : x
+        const s = k !== f ? b[0] + ((dy - f) * (g - e)) / (k - f) : b[0]
+        const ab = dy * (dy - f) <= 0 && f !== 0,
+          ac = dy * (dy - k) <= 0 && k !== 0
+        const first = ab ? p : s,
+          second = ac ? r : s
+        lo = Math.max(left, Math.floor(Math.min(first, second)))
+        hi = Math.min(right, Math.ceil(Math.max(first, second)))
+      }
+      let u = A * (lo - x) + B * (j - y),
+        v = D * (lo - x) + F * (j - y)
+      for (let i = lo, idx = j * w + i; i <= hi; i++, idx++, u += A, v += D) {
         if (u < 0 || v < 0 || u + v > 1) continue
         let s = 1 - u - v,
           depth = a[2] * s + b[2] * u + d[2] * v
@@ -286,12 +301,20 @@ export function software(c) {
             b = d
             d = tmp
           }
+          if (tex && panel == null) {
+            tri(a, b, d, 0, tex)
+            continue
+          }
           n.fromBufferAttribute(geo.attributes.normal, ai).applyNormalMatrix(
             normal,
           )
           let lum = mat.isMeshBasicMaterial
             ? 1
             : 0.47 + 0.22 * n.y + 1.6 * Math.max(0, n.dot(light))
+          if (tex) {
+            tri(a, b, d, 0, tex, Math.sqrt(lum * mat.color.r))
+            continue
+          }
           color.copy(mat.color).multiplyScalar(lum).convertLinearToSRGB()
           let col =
             0xff000000 |

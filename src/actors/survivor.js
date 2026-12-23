@@ -31,6 +31,41 @@ export function survivor(gltf) {
   function pose(joint, x, y, z, weight) {
     joint.quaternion.slerp(target.setFromEuler(angles.set(x, y, z)), weight)
   }
+  // Sample only the active one-shot. The game clock controls contact,
+  // so a dropped frame never delays a slash relative to its hit window.
+  const layers = new Map()
+  for (const clip of gltf.animations) {
+    if (!/^(Brake|Pivot|Slash)/.test(clip.name)) continue
+    const tracks = clip.tracks
+      .filter(
+        (t) => t.name === 'Hips.position' || t.name.endsWith('.quaternion'),
+      )
+      .map((t) => {
+        const [name, prop] = t.name.split('.')
+        return {
+          joint: bone(name),
+          position: prop === 'position',
+          sample: t.createInterpolant(),
+        }
+      })
+    layers.set(clip.name, { tracks, duration: clip.duration })
+  }
+  const offset = new T.Vector3()
+  function layer(name, progress, amount) {
+    const clip = layers.get(name)
+    if (!clip || amount <= 0) return
+    for (const t of clip.tracks) {
+      const value = t.sample.evaluate(progress * clip.duration)
+      if (t.position) hips.position.lerp(offset.fromArray(value), amount)
+      else t.joint.quaternion.slerp(target.fromArray(value), amount)
+    }
+  }
+  let brake = 1,
+    pivot = 1,
+    support = 'R',
+    turnSide = 'L',
+    armed = false,
+    turning = false
   let cycle = 0,
     follow = 0,
     lean = 0,
@@ -59,6 +94,42 @@ export function survivor(gltf) {
     mixer.update(dt)
     rig.bones.forEach((b, i) => base[i].copy(b.quaternion))
     pos.copy(hips.position)
+    const free = !(attack || dodge || a.cast || a.stun)
+    if (speed > 2.35) armed = true
+    if (armed && speed < 1.85) {
+      armed = false
+      if (free) {
+        support = Math.cos(a.phase - 0.5) > 0 ? 'R' : 'L'
+        brake = 0
+      }
+    }
+    const rate = a.turnRate || 0
+    if (
+      free &&
+      speed > 1.4 &&
+      Math.abs(rate) > 4 &&
+      (!turning || rate > 0 !== (turnSide === 'L'))
+    ) {
+      pivot = 0
+      turnSide = rate > 0 ? 'L' : 'R'
+      turning = true
+    }
+    if (Math.abs(rate) < 2) turning = false
+    brake = Math.min(1, brake + dt / 0.46)
+    pivot = Math.min(1, pivot + dt / 0.36)
+    const stopWeight =
+      smoothstep(brake, 0, 0.2) *
+      (1 - smoothstep(brake, 0.62, 1)) *
+      (1 - smoothstep(speed, 1, 2.8))
+    layer('Brake' + support, brake, stopWeight)
+    layer(
+      'Pivot' + turnSide,
+      pivot,
+      0.68 *
+        Math.sin(Math.PI * pivot) *
+        (1 - stopWeight) *
+        smoothstep(speed, 0.4, 2.4),
+    )
     lean = T.MathUtils.damp(
       lean,
       T.MathUtils.clamp(a.turnRate || 0, -5, 5) * run * 0.037,
@@ -96,7 +167,9 @@ export function survivor(gltf) {
     const carry = smoothstep(follow, 0, 0.23)
     const cut =
       attack > 0 ? smoothstep(p, 0, 0.19) * (1 - smoothstep(p, 0.7, 1)) : 0
-    const weight = lerp(carry, 1, cut)
+    const baked = !heavy && layers.has('SlashL')
+    const blend = lerp(carry, 1, cut)
+    const weight = baked ? 0 : blend
     const spin = heavy && attack > 0 ? q * 2 * Math.PI : 0
     const sweep = heavy ? 0.24 * Math.sin(p * 2 * Math.PI) : combo * (q * 2 - 1)
     const side = lerp(lastSide, sweep, cut)
@@ -104,7 +177,7 @@ export function survivor(gltf) {
     const windup = attack > 0 ? Math.sin(Math.PI * smoothstep(p, 0, 0.34)) : 0
     const recoil =
       attack > 0 ? Math.sin(Math.PI * smoothstep(p, 0.43, 0.89)) : 0
-    a.cut = { side, weight, windup, recoil }
+    a.cut = { side, weight: blend, windup, recoil }
     const drive = weight * Math.sin(q * Math.PI)
     // Shoulders lead the cut. Open the elbow through contact, keep the
     // free arm out of the blade path and settle into the supporting leg.
@@ -181,6 +254,10 @@ export function survivor(gltf) {
       angles.set(elevation - Math.PI / 2, spin - yaw, 0.28 * side * weight),
     )
     sword.quaternion.copy(frame.invert()).multiply(target)
+    if (baked && blend > 0) {
+      const direction = attack > 0 ? combo : lastSide
+      layer(direction < 0 ? 'SlashL' : 'SlashR', attack > 0 ? p : 1, blend)
+    }
   }
   return { body, ch, sword, rig, animate }
 }

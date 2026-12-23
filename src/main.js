@@ -2,7 +2,7 @@ import { hub, preferences } from './ui/hub.js'
 import { hands } from './render/hands.js'
 import { repel, recharge, pulseEffect } from './combat/pulse.js'
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js'
-import { batchRig } from './render/batch.js'
+import { skinMob } from './render/batch.js'
 import { batchStatic } from './render/batch.js'
 import { route, constrain, ground, key } from './world/route.js'
 import { alley } from './world/alley.js'
@@ -27,13 +27,16 @@ const $ = (s) => document.querySelector(s),
     : software(canvas),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(54, 1, 0.04, 200)
+let quality = 1,
+  slow = 0,
+  fast = 0
 window.onresize = () => {
   renderer.setPixelRatio(
     min(
       devicePixelRatio,
       1.65,
-      Math.sqrt(2400000 / (innerWidth * innerHeight)),
-    ),
+      Math.sqrt(2000000 / (innerWidth * innerHeight)),
+    ) * quality,
   )
   renderer.setSize(innerWidth, innerHeight)
   cam.aspect = innerWidth / innerHeight
@@ -44,7 +47,7 @@ const sky = buildRoof(scene)
 if (gpu) batchStatic(scene, [sky])
 else for (const o of scene.children) o.userData.fixed = true
 const gltf = await new GLTFLoader()
-  .loadAsync('assets/models/survivor.glb')
+  .loadAsync('assets/models/survivor.glb?v=p1')
   .catch((error) => {
     console.error('Survivor load failed', error)
     return null
@@ -58,8 +61,7 @@ const hero = actor(scene, 0, 0, -9, gltf),
   ],
   keys = {},
   menu = $('section')
-if (gpu)
-  for (const actor of zombies) batchRig(actor.rig.bones, actor.streamers || [])
+if (gpu) for (const actor of zombies) skinMob(actor)
 let aim = 0,
   yaw = 0,
   pitch = 0.069,
@@ -122,7 +124,7 @@ const dockEnemies = run.state.pierClear
       const mob = actor(scene, i + 1, x, z)
       mob.p.y = ground(z)
       mob.root.rotation.y = 0
-      if (gpu) batchRig(mob.rig.bones, mob.streamers || [])
+      if (gpu) skinMob(mob)
       return mob
     })
 const enemies = () => (hero.p.z > 43 ? dockEnemies : zombies)
@@ -436,8 +438,28 @@ function frame(t) {
       starting = false
     }
     frames++
-    if (!elapsed) elapsed = t
+    if (!elapsed) {
+      elapsed = t
+      frames = 0
+    }
     if (t - elapsed > 650) {
+      // Hysteresis keeps short stalls and pauses from repeatedly reallocating the canvas.
+      if (gpu && elapsed !== t) {
+        const ms = (t - elapsed) / Math.max(1, frames)
+        slow = ms > 22 ? slow + 1 : 0
+        fast = ms < 17.7 ? fast + 1 : 0
+        if ((slow >= 2 && quality > 0.7) || (fast >= 7 && quality < 1)) {
+          quality = clamp(quality + (slow >= 2 ? -0.15 : 0.075), 0.7, 1)
+          slow = fast = 0
+          renderer.setPixelRatio(
+            min(
+              devicePixelRatio,
+              1.65,
+              Math.sqrt(2000000 / (innerWidth * innerHeight)),
+            ) * quality,
+          )
+        }
+      }
       metrics.textContent =
         Math.round((frames * 1000) / (t - elapsed)) +
         ' FPS · ' +

@@ -227,3 +227,46 @@ test('shop, deck, bridge, beacon and return remain continuous and bounded', () =
     assert.equal(point.z, z)
   }
 })
+
+test('mob skin follows a moving joint away from the origin, including dock height', async () => {
+  const { skinMob } = await import('../src/render/batch.js')
+  const root = new T.Group(),
+    torso = new T.Bone(),
+    arm = new T.Bone()
+  root.add(torso)
+  torso.add(arm)
+  arm.position.x = 0.37
+  const box = new T.BoxGeometry()
+  const parts = [torso, arm].map((joint, i) => {
+    const mesh = new T.Mesh(
+      box,
+      new T.MeshStandardMaterial({
+        color: i ? 0xaf3c55 : 0x355dad,
+        flatShading: true,
+      }),
+    )
+    mesh.position.y = 0.1
+    joint.add(mesh)
+    return mesh
+  })
+  root.position.set(3, 0, 52)
+  root.updateMatrixWorld(true)
+  const rig = new T.Skeleton([torso, arm])
+  root.position.y = -4.8
+  skinMob({ root, rig })
+  const mesh = root.children.find((o) => o.isSkinnedMesh)
+  assert.ok(mesh)
+  arm.rotation.z = 0.91
+  root.position.z += 0.8
+  root.rotation.y = 0.52
+  root.updateMatrixWorld(true)
+  const pos = box.attributes.position
+  const v = new T.Vector3().fromBufferAttribute(pos, 0)
+  const expected = v
+    .clone()
+    .applyMatrix4(parts[1].matrix)
+    .applyMatrix4(arm.matrixWorld)
+  v.fromBufferAttribute(mesh.geometry.attributes.position, pos.count)
+  mesh.applyBoneTransform(pos.count, v).applyMatrix4(mesh.matrixWorld)
+  assert.ok(v.distanceTo(expected) < 1e-5)
+})

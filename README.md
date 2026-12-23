@@ -10,6 +10,10 @@
 
 Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
 
+## P1 · Chuyển động
+
+Dùng Shift + W rồi nhả phím để thử phanh, chuyển hướng bằng A/D, bấm J liên tiếp để chém hai bên. Nhấn F để xem FPS. Bản Blender có 10 action, chạy lại bằng `blender -b --factory-startup -P art/survivor.py` từ gốc repo với Blender 4.3.2. Lệnh này ghi lại cả file Blender và GLB. Xem [số đo và giới hạn](PLAN.md) của bài thử CPU.
+
 ## HUB và điều khiển
 
 Bấm Esc hoặc chạm HUB để tạm dừng, xem mục tiêu, ba lô, kho và kỹ năng. Trong Cài đặt, chỉnh riêng tốc độ chuột ngang và dọc, cảm ứng, đảo trục Y, góc nhìn và độ rung. Trình duyệt lưu tùy chọn riêng với tiến độ.

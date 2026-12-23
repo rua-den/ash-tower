@@ -82,3 +82,85 @@ export function batchRig(bones, exclude) {
     }
   }
 }
+
+// Rigid parts become a single-weight skin per compatible material. Keep
+// emissive details, atlas panels and animated accessories independent.
+export function skinMob(a) {
+  const groups = new Map()
+  a.root.updateMatrixWorld(true)
+  a.rig.calculateInverses()
+  const toRoot = a.root.matrixWorld.clone().invert()
+  a.rig.bones.forEach((bone, index) => {
+    for (const o of bone.children) {
+      if (
+        !o.isMesh ||
+        o.children.length ||
+        a.streamers?.includes(o) ||
+        o === a.bag ||
+        o.material.transparent
+      )
+        continue
+      const m = o.material
+      const key =
+        m.isMeshStandardMaterial && !m.map && m.flatShading ? 'solid' : m
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push({ o, index })
+    }
+  })
+  for (const [key, parts] of groups) {
+    if (parts.length < 2) continue
+    const geom = new T.BufferGeometry()
+    const data = {
+        position: [],
+        normal: [],
+        uv: [],
+        skinWeight: [],
+        skinIndex: [],
+        color: [],
+      },
+      indices = []
+    for (const { o, index } of parts) {
+      const g = o.geometry
+        .clone()
+        .applyMatrix4(new T.Matrix4().multiplyMatrices(toRoot, o.matrixWorld))
+      const start = data.position.length / 3
+      for (const attr of ['position', 'normal', 'uv'])
+        data[attr].push(...g.attributes[attr].array)
+      const c = o.material.color
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        data.skinWeight.push(1, 0, 0, 0)
+        data.skinIndex.push(index, 0, 0, 0)
+        if (key === 'solid') data.color.push(c.r, c.g, c.b)
+      }
+      if (g.index) for (const n of g.index.array) indices.push(start + n)
+      else
+        for (let i = 0; i < g.attributes.position.count; i++)
+          indices.push(start + i)
+      o.removeFromParent()
+      g.dispose()
+    }
+    for (const [name, values] of Object.entries(data)) {
+      if (!values.length) continue
+      const Attribute =
+        name === 'skinIndex'
+          ? T.Uint16BufferAttribute
+          : T.Float32BufferAttribute
+      geom.setAttribute(
+        name,
+        new Attribute(
+          values,
+          name.startsWith('skin') ? 4 : name === 'uv' ? 2 : 3,
+        ),
+      )
+    }
+    geom.setIndex(indices)
+    const mat =
+      key === 'solid'
+        ? new T.MeshStandardMaterial({ vertexColors: true, flatShading: true })
+        : key
+    const mesh = new T.SkinnedMesh(geom, mat)
+    mesh.bind(a.rig, a.root.matrixWorld)
+    mesh.frustumCulled = false
+    a.root.add(mesh)
+  }
+}
