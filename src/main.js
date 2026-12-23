@@ -1,3 +1,4 @@
+import { GLTFLoader } from '../vendor/three/GLTFLoader.js'
 import { batchRig } from './render/batch.js'
 import { batchStatic } from './render/batch.js'
 import { route, constrain, ground, key } from './world/route.js'
@@ -39,7 +40,13 @@ window.onresize()
 const sky = buildRoof(scene)
 if (gpu) batchStatic(scene, [sky])
 else for (const o of scene.children) o.userData.fixed = true
-const hero = actor(scene, 0, 0, -9),
+const gltf = await new GLTFLoader()
+  .loadAsync('assets/models/survivor.glb')
+  .catch((error) => {
+    console.error('Survivor load failed', error)
+    return null
+  })
+const hero = actor(scene, 0, 0, -9, gltf),
   zombies = [
     actor(scene, 1, -6, -5),
     actor(scene, 2, 7, -1),
@@ -49,8 +56,7 @@ const hero = actor(scene, 0, 0, -9),
   keys = {},
   menu = $('section')
 if (gpu)
-  for (const actor of [hero, ...zombies])
-    batchRig(actor.rig.bones, actor.streamers || [])
+  for (const actor of zombies) batchRig(actor.rig.bones, actor.streamers || [])
 let aim = 0,
   yaw = 0,
   pitch = 0.069,

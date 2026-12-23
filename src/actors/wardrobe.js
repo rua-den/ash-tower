@@ -153,7 +153,7 @@ function pack(ch) {
   return bag
 }
 export function wardrobe(a) {
-  const { ch, head, legs, arms, z, sword } = a
+  const { ch, head, legs, arms, z } = a
   const skin = z ? 0x766c60 : 0xc38b67,
     cloth = z ? (z % 2 ? 0x53443a : 0x354444) : denim
   const width = z ? 1.1 : 1
@@ -465,11 +465,22 @@ export function wardrobe(a) {
     ).rotation.z = (j - 1) * 0.137
   E(ch, silk, 0.13, 0.559, 0.106, 0.085, 0.069, 0.081)
   a.bag = pack(ch)
+  equipment(a)
+}
+export function equipment(a) {
+  const { ch, sword } = a
   // Paired cloth strips, joined at the collar. Taper, twist and curl continuously.
   a.streamers = []
   for (let j = 0; j < 2; j++) {
     const geo = new T.PlaneGeometry(1, 1, 22, 1),
-      o = mesh(ch, geo, silk, 0.129, 0.56, 0.151)
+      o = mesh(
+        ch,
+        geo,
+        silk,
+        a.animate ? 0.071 : 0.129,
+        a.animate ? 0.492 : 0.56,
+        a.animate ? 0.085 : 0.151,
+      )
     o.frustumCulled = false
     a.streamers.push(o)
   }
@@ -495,9 +506,16 @@ export function wardrobe(a) {
   B(sword, orange, 0, 0.379, 0.029, 0.011, 0.384, 0.008)
 }
 export function windCloth(a, t, speed) {
-  a.bag.rotation.z = 0.043 + 0.022 * sin(a.phase) * Math.min(1, speed)
-  a.bag.position.y = 0.281 + 0.006 * cos(a.phase * 2) * Math.min(1, speed)
+  if (a.bag) {
+    a.bag.rotation.z = 0.043 + 0.022 * sin(a.phase) * Math.min(1, speed)
+    a.bag.position.y = 0.281 + 0.006 * cos(a.phase * 2) * Math.min(1, speed)
+  }
   a.streamers.forEach((obj, j) => {
+    if (a.animate) {
+      const show = Math.min(1, speed / 2.6)
+      obj.visible = show > 0.03
+      obj.scale.setScalar(show)
+    }
     const geom = obj.geometry,
       pos = geom.attributes.position,
       n = pos.count / 2

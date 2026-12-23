@@ -2,6 +2,11 @@ import { windCloth } from './wardrobe.js'
 import { sin, cos, PI, min, max, atan2, clamp, mix } from '../core/math.js'
 import { swing } from '../combat/rules.js'
 export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
+  if (a.animate) {
+    a.animate(a, d, speed, { attack, heavy, combo, dodge })
+    windCloth(a, time, a.gait)
+    return
+  }
   const { body, ch, arms, legs, neck, head, z, rig, previous } = a
   const follow = 1 - Math.exp(-13 * d)
   a.gait = mix(a.gait, speed, follow)

@@ -1,4 +1,5 @@
-import { wardrobe } from './wardrobe.js'
+import { survivor } from './survivor.js'
+import { wardrobe, equipment } from './wardrobe.js'
 import * as T from '../../vendor/three/three.js'
 import { add, g, mesh, tex } from '../core/geometry.js'
 let shadow = new T.MeshBasicMaterial({
@@ -12,7 +13,7 @@ let shadow = new T.MeshBasicMaterial({
   transparent: true,
   depthWrite: false,
 })
-export function actor(S, z, x, l) {
+export function actor(S, z, x, l, gltf) {
   const bones = []
   function bone(parent, name, x = 0, y = 0, z = 0) {
     const joint = add(parent, new T.Bone(), x, y, z)
@@ -20,11 +21,7 @@ export function actor(S, z, x, l) {
     bones.push(joint)
     return joint
   }
-  let root = g(S, x, 0, l),
-    body = bone(root, 'Hips', 0, 0.93),
-    ch = bone(body, 'Spine'),
-    neck = bone(ch, 'Neck', 0, 0.58),
-    head = bone(neck, 'Head', 0, 0.12)
+  let root = g(S, x, 0, l)
   let sh = mesh(
     root,
     new T.PlaneGeometry(),
@@ -39,6 +36,26 @@ export function actor(S, z, x, l) {
   sh.rotation.order = 'YXZ'
   sh.rotation.set(-Math.PI / 2, -0.46, 0)
 
+  if (gltf) {
+    const a = {
+      ...survivor(gltf),
+      root,
+      z,
+      gait: 0,
+      hp: 100,
+      p: root.position,
+      stun: 0,
+      cd: 0,
+      phase: 0,
+    }
+    root.add(a.body)
+    equipment(a)
+    return a
+  }
+  const body = bone(root, 'Hips', 0, 0.93),
+    ch = bone(body, 'Spine'),
+    neck = bone(ch, 'Neck', 0, 0.58),
+    head = bone(neck, 'Head', 0, 0.12)
   const legs = [],
     arms = []
   for (const s of [-1, 1]) {

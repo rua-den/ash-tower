@@ -172,7 +172,13 @@ export function software(c) {
           tex
         let panel = mat.userData.panel
         const image = mat.map?.image
-        if (image?.width && (image.getContext || image.complete)) {
+        if (
+          image?.width &&
+          (image.getContext ||
+            image.complete ||
+            (typeof ImageBitmap !== 'undefined' &&
+              image instanceof ImageBitmap))
+        ) {
           if (!cache.has(mat.map)) {
             const surface = document.createElement('canvas')
             surface.width = surface.height = 1024
@@ -198,9 +204,14 @@ export function software(c) {
         }
         let out = 15
         for (let i = 0, j = 0; i < pos.length; i += 3, j++) {
-          let x = pos[i],
-            y = pos[i + 1],
-            z = pos[i + 2],
+          if (o.isSkinnedMesh)
+            o.applyBoneTransform(
+              j,
+              n.fromBufferAttribute(geo.attributes.position, j),
+            )
+          let x = o.isSkinnedMesh ? n.x : pos[i],
+            y = o.isSkinnedMesh ? n.y : pos[i + 1],
+            z = o.isSkinnedMesh ? n.z : pos[i + 2],
             v = vs[j],
             l = M[3] * x + M[7] * y + M[11] * z + M[15]
           v[2] = 1 / l
@@ -214,7 +225,9 @@ export function software(c) {
             v[4] =
               (panel != null
                 ? (panel < 2 ? 0 : 512) + 18 + (1 - uv[j * 2 + 1]) * 476
-                : (1 - uv[j * 2 + 1]) * 1023.9 * mat.map.repeat.y) / l
+                : (mat.map.flipY ? 1 - uv[j * 2 + 1] : uv[j * 2 + 1]) *
+                  1023.9 *
+                  mat.map.repeat.y) / l
           }
           out &=
             (v[0] < 0 ? 1 : v[0] > w ? 2 : 0) |

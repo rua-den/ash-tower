@@ -27,6 +27,8 @@ Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://loca
 | src/vfx/ | Vệt kiếm theo rig, tia lửa, cảnh báo vồ, né hoàn hảo, bụi và tro |
 | src/render/ | Camera chống xuyên tường, gom lưới và bộ vẽ CPU dự phòng |
 | assets/environment/ | Tranh nền Sài Gòn được tạo cho prototype |
+| art/ | File Blender, script dựng và render đối chiếu |
+| assets/models/ | Survivor GLB có skin và ba clip di chuyển |
 | assets/actors/ | Atlas vải, da, lụa và đá nứt tạo cho các nhân vật |
 | vendor/ | Three.js r169 và phần mã Eteru đã điều chỉnh |
 | tests/ | Kiểm thử bằng node:test |
@@ -41,3 +43,17 @@ Hoạt ảnh và vệt kiếm dùng chung hàm swing. Sát thương do hitPower 
 Tia lửa ở đầu kiếm dùng [embers.js](vendor/eteru/embers.js) điều chỉnh từ [bladeFlight.js](https://github.com/SunneV/Eteru-ThreeJS-VFX/blob/main/src/combat/bladeFlight.js) của SunneV. Mã gốc, mã băm và các thay đổi được ghi trong mỗi tệp chuyển thể. Khi đưa lên web, giữ nguyên vendor cùng giấy phép và thông báo.
 
 WebGL 2 là đường hiển thị chính. Chế độ CPU giảm độ phân giải khi máy quay di chuyển và lưu lại cảnh tĩnh khi dừng. Tốc độ thực tế phụ thuộc thiết bị. Xem [kết quả kiểm tra](PLAN.md) trước khi đánh giá bản mobile.
+
+## Survivor v1
+
+Mở [Survivor.blend](art/Survivor.blend) để chỉnh sửa. Texture được đóng gói từ [concept đã duyệt](docs/art/hero/ash-tower-hero-v1.png). [Ảnh đối chiếu](docs/art/hero/survivor-check.png) hiển thị tư thế nghỉ. Bộ tải GLTFLoader được đóng gói từ Three.js r169 và dùng chung three.js của game theo giấy phép MIT.
+
+Chạy từ thư mục gốc với Blender 4.3.2. Lệnh đầu dựng lại và ghi đè file Blender cùng GLB, hãy lưu riêng các thay đổi thủ công trước khi chạy.
+
+```sh
+blender --background --factory-startup --python art/survivor.py
+blender --background art/Survivor.blend --python art/check.py
+npm test
+```
+
+Giữ tên xương và ba clip Idle, Walk, Run khi xuất lại. Hệ thống chiến đấu trong src/actors/survivor.js điều khiển tay, thân, chân và điểm gắn Sword sau khi trộn clip. Nếu mạng không tải được GLB, game dùng lại hình nhân cũ.

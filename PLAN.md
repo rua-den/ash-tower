@@ -6,13 +6,15 @@ Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash
 
 Người chơi đứng trên mái nhà nhìn tháp giữa Sài Gòn, xuống hẻm tìm vật tư, đi qua cổng, săn quái rồi chọn mang đồ về hay leo tiếp. Camera sau lưng, hành động trực tiếp trên PC và điện thoại. Thành phố giữ chất đời thường qua nhà ống, bồn nước, xe máy, quán xá và mưa ngập. Câu chuyện tập trung vào sinh tồn, đồng đội và bí ẩn của tháp. Không có tuyến chính trị.
 
-## Nhân vật chính · Concept v1 chờ duyệt
+## Nhân vật chính · Concept v1 đã duyệt
 
 [Ảnh toàn thân trước, nghiêng, sau và cận sau vai](docs/art/hero/ash-tower-hero-v1.png)
 
 Dùng ba góc toàn thân để đối chiếu tỷ lệ khi dựng Blender. Ưu tiên góc sau vai để kiểm tra tóc, mũ áo và túi da đeo lệch. Khăn cam rủ trước ngực lúc đứng yên. Khi chạy, hai đuôi khăn bay về sau, tách khỏi mũ và dây túi. Kiểm tra xuyên vải khi xoay người, né và chém xoáy.
 
-Bản v0.5 vẫn dùng nhân vật hiện tại. Sau khi duyệt tạo hình, dựng mesh, gắn rig và xuất GLB để thử trong game.
+Bản v0.5 đã tích hợp [Survivor GLB](assets/models/survivor.glb) với 18 xương. [Render bốn góc](docs/art/hero/survivor-check.png) dùng mesh ở tư thế nghỉ. Game phối ba clip Idle, Walk, Run theo tốc độ và điều khiển kiếm, né, phản ứng trúng đòn theo thời gian combat. Hai dải khăn sau vai xuất hiện theo tốc độ, phần khăn trước ngực gắn vào thân.
+
+Đã thử nhân vật trên trình duyệt và kiểm tra xương, tầm vung kiếm, độ khép vòng clip bằng Node. Cần kiểm tra thêm xuyên áo khi đổi hướng đột ngột và tốc độ khung hình trên điện thoại thật.
 
 ## Tiến độ thực tế
 

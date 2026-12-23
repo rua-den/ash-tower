@@ -1,0 +1,73 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { GLTFLoader } from '../vendor/three/GLTFLoader.js'
+import { Vector3 } from '../vendor/three/three.js'
+import { survivor } from '../src/actors/survivor.js'
+
+// Parse the shipping GLB. Only image decoding is stubbed in Node.
+globalThis.self = globalThis
+globalThis.createImageBitmap = async () => ({
+  width: 1672,
+  height: 941,
+  close() {},
+})
+const bytes = await readFile(
+  new URL('../assets/models/survivor.glb', import.meta.url),
+)
+const model = await new GLTFLoader().parseAsync(
+  Uint8Array.from(bytes).buffer,
+  '',
+)
+test('Survivor has weighted skin, looping locomotion and sword socket', () => {
+  const mesh = model.scene.getObjectByName('SurvivorV1')
+  assert.equal(mesh.skeleton.bones.length, 18)
+  assert.equal(mesh.skeleton.getBoneByName('Sword').parent.name, 'HandR')
+  assert.deepEqual(model.animations.map((c) => c.name).sort(), [
+    'Idle',
+    'Run',
+    'Walk',
+  ])
+  for (const clip of model.animations)
+    for (const t of clip.tracks) {
+      const n = t.getValueSize()
+      for (let i = 0; i < n; i++)
+        assert.ok(Math.abs(t.values[i] - t.values.at(i - n)) < 0.0001, t.name)
+    }
+  const weights = mesh.geometry.attributes.skinWeight
+  for (let i = 0; i < weights.count; i++)
+    assert.ok(Math.abs(weights.getX(i) + weights.getY(i) - 1) < 0.0001)
+})
+for (const fps of [30, 60, 120])
+  test('Survivor transitions and contact at ' + fps + ' Hz', () => {
+    const a = { ...survivor(model), gait: 0, stun: 0 }
+    const foot = a.rig.getBoneByName('FootL')
+    const v = new Vector3()
+    let min = 1,
+      max = -1,
+      reach = 0
+    for (let i = 0; i < fps * 6; i++) {
+      const t = i / fps
+      a.animate(a, 1 / fps, t < 1 ? 0 : t < 2 ? 2.5 : t < 3 ? 5.8 : 0, {
+        heavy: t >= 4,
+        combo: 1,
+        attack:
+          t >= 4 ? Math.max(0, 4.78 - t) : t >= 3 ? Math.max(0, 3.43 - t) : 0,
+        dodge: t >= 5 ? Math.max(0, 5.32 - t) : 0,
+      })
+      a.body.updateMatrixWorld(true)
+      assert.ok(
+        a.rig.bones.every((b) => b.matrixWorld.elements.every(Number.isFinite)),
+      )
+      if (t > 2.3 && t < 3) {
+        foot.getWorldPosition(v)
+        min = Math.min(min, v.z)
+        max = Math.max(max, v.z)
+      }
+      if (t >= 3 && t < 3.43)
+        reach = Math.max(reach, -a.sword.localToWorld(v.set(0, 1.355, 0)).z)
+    }
+    assert.ok(max - min > 0.52)
+    assert.ok(reach > 1.6)
+    assert.ok(Math.abs(foot.getWorldPosition(v).y - 0.084) < 0.02)
+  })
