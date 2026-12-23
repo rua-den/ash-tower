@@ -40,7 +40,7 @@ export function warden(a) {
   return a
 }
 export function slam(a, l, d, hero, dodge, damage, perfect) {
-  const rage = a.hp <= maxHealth / 2
+  const rage = a.hp <= (a.cap || maxHealth) / 2
   if (a.wind > 0) {
     a.wind = Math.max(0, a.wind - d)
     if (!a.wind) {

@@ -1,5 +1,19 @@
 # ASH TOWER · Sài Gòn
 
+## Tuyến 09 · Từ Điện Chuông tới Đài Quan Trắc
+
+Trong chiến dịch cũ, đi tiếp từ **ấn Điện Chuông đã thắp**: hạ Chủ Chuông, tới nhặt **Âm Xoa** (E hoặc nút tương tác), rồi bước qua khe ấn. Không cần làm lại tuyến tàu. Muốn xem ngay mà **không đụng save chính**? Mở [đấu Chủ Chuông](?map=boss-chuong) hoặc [thử Rừng Chìm](?map=tang-2) trên bản web.
+
+| Nơi | Cách chơi |
+| --- | --- |
+| Tầng 2 · Rừng Chìm | Dọn phục kích và hạ Cổ Thụ. Có thể rút sớm bằng trạm cáp đầu tầng. Thu hạt ở cuối rừng để nhận một lõi và một chiến lợi phẩm của ngày; phải chủ động nhặt. |
+| Trại và lò rèn | Dùng một lõi rèn Âm Xoa. Đánh trúng quái ba lần bằng chính vũ khí này để thức tỉnh, mở cầu lên tầng 3. Đã luyện trước khi rèn vẫn được tính. |
+| Ba hệ sinh thái | Mỗi lần nghỉ sau một chuyến săn nhận thưởng sẽ sang ngày: khô (né tiếng động dưới mái hiên), lũ (đi trên cầu ván), bào tử (phá ổ nguồn). [Lũ](?map=kenh-ngap) · [Bào tử](?map=bao-tu). |
+| Tầng 3 · Đài Quan Trắc | Hạ đội hộ vệ rồi chạm trụ. Mỗi ngày thứ 7 **trong game**, vết nứt mở; khép nứt để nhận lõi một lần cho chu kỳ. [Đài](?map=tang-3) · [Vỡ tầng](?map=vo-tang). |
+| Phòng tập | Trong HUB chọn **Phòng tập**. L để né đòn có báo hiệu; né đúng nhịp rồi J để phản kích; Q đẩy lùi. Phòng tập dùng lượt riêng. |
+
+**Chạy local:** từ thư mục repo, chạy `python -m http.server 8000` (Windows có thể dùng `py -m http.server 8000`), mở `http://localhost:8000/`. Các đường dẫn `?map=…` ở trên gắn vào URL game, không phải giao diện xem source GitHub. [Tình trạng kiểm thử](docs/EXPEDITION_QA.md).
+
 ## Tuyến 08 · Ga Chân Tháp và tầng 1
 
 [Soát Vé](https://ash-tower.kans-3029.chatgpt.site/?map=boss-toa) · [Ga Chân Tháp](https://ash-tower.kans-3029.chatgpt.site/?map=ga-thap) · [Điện Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=tang-1). Các lượt thử không ghi đè chiến dịch.
@@ -7,7 +21,7 @@
 - Dọn toa 07 rồi hạ Soát Vé. Boss có 88 HP và đánh nhanh hơn khi còn 44 HP. Nhảy hoặc lướt qua vòng đỏ khi nghe tiếng chuông cao. Kẻ Giữ Chuông ở ga và trong tháp phát vòng xanh.
 - Nhặt Hỏa Liên bằng E hoặc nút tương tác. Chọn lại bằng phím 7. Súng bắn tỏa trong 17 m, mỗi phát tốn 16 mana. Mục tiêu chính nhận 7 sát thương, các mục tiêu khác trong vùng bắn nhận 3.
 - Dùng buồng lái để khởi hành rồi tương tác lần nữa để xuống ga. Save cũ đã khởi hành có súng chờ nhặt gần buồng lái. Nếu chỉ mới dọn toa, người chơi gặp boss mà không cần đánh lại đợt quái.
-- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Tầng 1 là điểm kết thúc hiện tại.
+- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Đây là điểm kết thúc **của tuyến 08**; tuyến 09 nối tiếp tại đây.
 - Trên thiết bị cảm ứng dùng WebGL, giảm số mặt ở các chi tiết tròn nhỏ của quái. Bật Hiện FPS trong HUB để đo tốc độ trên từng thiết bị.
 
 ## Tuyến 07 · Tàu đêm
@@ -38,7 +52,7 @@
 
 **[Chơi riêng Kho 47](https://ash-tower.kans-3029.chatgpt.site/?map=kho-47)** · Lượt thử không ghi vào chiến dịch. Trong chiến dịch, bật tín hiệu ở Bến Đèn rồi theo chỉ dẫn đến cửa Kho 47. Ba giá đồ ở ngay đầu kho. Vượt vạch xanh hoặc bắn để đánh thức năm zombie.
 
-Nhấn **E** hoặc chạm **Nhặt** để cầm ngay món mới. Đổi bằng phím **1–7** hoặc chạm tên vũ khí. Nhấn **J** hoặc chuột trái để đánh. **K** rút kiếm chém xoáy. Trang bị được lưu riêng với ba lô.
+Nhấn **E** hoặc chạm **Nhặt** để cầm ngay món mới. Đổi bằng phím **1–8** hoặc chạm tên vũ khí. Nhấn **J** hoặc chuột trái để đánh. **K** rút kiếm chém xoáy. Trang bị được lưu riêng với ba lô.
 
 | Phím | Vũ khí | Cách dùng |
 | --- | --- | --- |

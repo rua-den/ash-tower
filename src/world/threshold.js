@@ -1,3 +1,4 @@
+import { bounds as wildBounds, region } from './expedition.js'
 import { clamp } from '../core/math.js'
 export const atGate = (p) => p.z >= 1080
 export const inTower = (p) => p.z >= 1320
@@ -47,6 +48,7 @@ export function restoreTower(s, data) {
   s.lit = s.floorClear && data.lit === true
 }
 export function towerBounds(p) {
+  if (['forest', 'crown'].includes(region(p))) return wildBounds(p)
   const inner = inTower(p)
   p.x = clamp(p.x, inner ? -5.6 : -7, inner ? 5.6 : 7)
   p.z = clamp(p.z, inner ? 1439.6 : 1199.6, inner ? 1464 : 1236)

@@ -55,7 +55,7 @@ export function bellKeeper(a, scene, boss = false) {
 // A ring sweeps across the floor. Resolve its crossing once even at low frame rates.
 export function toll(a, l, d, hero, dodge, damage, notify) {
   const wave = a.wave,
-    rage = a.boss && a.hp <= inspectorHP / 2
+    rage = a.boss && a.hp <= (a.cap || inspectorHP) / 2
   if (wave.radius) {
     const old = wave.radius
     wave.radius += d * (rage ? 12 : a.boss ? 9 : 7)

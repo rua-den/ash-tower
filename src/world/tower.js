@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three/three.js'
 import { g, B, Y, lit, black, iron, brass } from '../core/geometry.js'
+import { gearModel } from '../actors/gear.js'
 import { sign } from './alley.js'
 import { batchStatic } from '../render/batch.js'
 const vermilion = 0x882922,
@@ -126,6 +127,22 @@ export function tower(scene, gpu, state, inner = false) {
     }
     sign(hall, '08   GA CHÂN THÁP', 0, 4.8, len - 0.19, 6.7, 0.93, '#76271c')
   }
+  const relicStand = inner ? g(root, -2.9, -4.8, 1461.9) : null
+  let drop, stairs
+  if (inner) {
+    drop = gearModel('chime')
+    relicStand.add(drop)
+    drop.scale.setScalar(1.35)
+    Y(relicStand, brass, 0, 0.13, 0, 0.8, 0.26, 0.8)
+    sign(relicStand, 'ÂM XOA', 0, 1.57, 0, 1.52, 0.46, '#233f35')
+    stairs = g(root, 3.5, -4.8, 1462)
+    for (const side of [-1, 1]) {
+      Y(stairs, jade, side * 0.76, 1.3, 0, 0.27, 2.6, 0.27)
+      B(stairs, mint, side * 0.76, 1.3, -0.15, 0.045, 2.35, 0.055)
+    }
+    B(stairs, brass, 0, 2.57, 0, 1.86, 0.21, 0.3)
+    sign(stairs, '02 / RỪNG CHÌM', 0, 2.96, 0, 2.9, 0.62, '#244d43')
+  }
   if (gpu) batchStatic(hall, [], true)
   return {
     root,
@@ -133,6 +150,17 @@ export function tower(scene, gpu, state, inner = false) {
     walls,
     update(t) {
       lamp.visible = inner ? state.lit : state.gateClear
+      if (inner && state.expedition) {
+        relicStand.visible =
+          state.expedition.cantor && !state.gear.includes('chime')
+        stairs.visible = state.gear.includes('chime')
+        if (relicStand.visible) {
+          drop.position.y = 0.88 + Math.sin(t * 2) * 0.08
+          drop.rotation.y = t * 0.85
+        }
+      } else if (inner) {
+        relicStand.visible = stairs.visible = false
+      }
       if (inner) lamp.children[0].rotation.z = 0.785 + t * 0.57
     },
   }
