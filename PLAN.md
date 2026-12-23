@@ -1,12 +1,21 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Tuyến 07 · Tàu đêm
+
+[Thử Thiết Ngưu](https://ash-tower.kans-3029.chatgpt.site/?map=boss-ham) · [Lên thẳng toa 07](https://ash-tower.kans-3029.chatgpt.site/?map=toa-07). Hai lượt thử tách khỏi save chiến dịch.
+
+- Thiết Ngưu có 80 HP. Khi vạch cam xuất hiện, né sang bên. Từ 40 HP, thời gian báo trước giảm từ 1,05 xuống 0,72 giây.
+- Nhặt Xuyên Tâm bằng E hoặc chạm nút tương tác. Phím 6 chọn lại súng. Mỗi phát tốn 18 mana, gây 6 sát thương lên từng mục tiêu trên đường bắn trong 36 m và dừng ở tường.
+- Bật cầu dao, vào cửa 07 cạnh tủ điện. Dọn sáu quái gồm ba Kẻ Lao báo đòn bằng vạch tím. Vào buồng lái để khởi hành. Save cũ đã có điện giữ quyền lên tàu và có súng ở cuối hầm.
+- Game chỉ gắn vũ khí đang cầm vào từng rig và tách quái đã tan biến khỏi cảnh. WebGL gộp các chi tiết tĩnh trong toa. Đo FPS trên thiết bị thật bằng tùy chọn Hiện FPS trong HUB.
+
 ## Tuyến 06 · Hầm tàu điện
 
 [Đấu Trưởng Ga](https://ash-tower.kans-3029.chatgpt.site/?map=boss-ga) · [Thử Lôi Tuyến trong hầm](https://ash-tower.kans-3029.chatgpt.site/?map=ham-tau). Lượt thử tách biệt với chiến dịch.
 
 - Sau năm quái ở Ga Mưa, Trưởng Ga khóa vị trí rồi giáng sét. Né ngang hoặc nhảy khi thấy vòng đỏ. Từ 32/64 máu, boss ra đòn nhanh hơn.
 - Nhặt Lôi Tuyến bằng E hoặc chạm nút tương tác. Phím 5 chọn lại súng. Mỗi phát tiêu hao 12 mana, gây 4 sát thương và lan 2 sát thương đến tối đa hai quái khác trong bán kính 6 m.
-- Bật máy bơm và vào cửa 06 bên cạnh. Hạ sáu quái, bật cầu dao cuối hầm rồi quay về ga. Save đã bật bơm từ bản cũ có súng chờ nhặt gần cuối ga.
+- Bật máy bơm và vào cửa 06 bên cạnh. Dọn sáu quái và đánh Thiết Ngưu để mở cầu dao cuối hầm. Save đã bật bơm từ bản cũ có súng chờ nhặt gần cuối ga.
 - Trên mobile, quái cách xa hơn 10 m giảm tần suất cập nhật tư thế khi không ra chiêu. Sát thương và thời gian né vẫn chạy theo đồng hồ chiến đấu. Các cảnh trong nhà gộp khối cùng chất liệu bằng màu riêng cho từng khối.
 
 ## Tuyến 05 · Ga Mưa

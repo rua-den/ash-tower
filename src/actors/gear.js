@@ -20,7 +20,30 @@ function rod(parent, color, a, b, r) {
 export function gearModel(id) {
   const m = new T.Group()
   m.name = id
-  if (id === 'arc') {
+  if (id === 'lance') {
+    const heat = lit(0xff932e)
+    B(m, black, 0, 0, 0, 0.061, 0.19, 0.08).rotation.x = 0.22
+    B(m, steel, 0, 0.112, -0.12, 0.12, 0.135, 0.56)
+    B(m, brass, 0, 0.102, 0.242, 0.082, 0.11, 0.29)
+    B(m, black, 0, 0.125, -0.6, 0.088, 0.088, 0.53)
+    B(m, heat, 0, 0.186, -0.16, 0.023, 0.012, 0.36)
+    for (let i = 0; i < 6; i++)
+      Y(
+        m,
+        i % 2 ? heat : brass,
+        0,
+        0.125,
+        -0.43 - i * 0.058,
+        0.154,
+        0.039,
+        0.154,
+      ).rotation.x = Math.PI / 2
+    for (const s of [-1, 1]) {
+      B(m, black, s * 0.067, 0.122, -0.15, 0.024, 0.069, 0.32)
+      B(m, heat, s * 0.08, 0.125, -0.15, 0.009, 0.021, 0.26)
+      B(m, brass, s * 0.06, 0.125, -0.847, 0.028, 0.145, 0.17)
+    }
+  } else if (id === 'arc') {
     const blue = lit(0x66faff)
     B(m, black, 0, 0, 0, 0.058, 0.19, 0.074).rotation.x = 0.21
     B(m, steel, 0, 0.11, -0.08, 0.107, 0.128, 0.46)
@@ -131,21 +154,25 @@ export function gearModel(id) {
 export function rack(socket, gpu = false) {
   if (gpu) compactGear(socket)
   const original = [...socket.children]
-  const models = ['book', 'bow', 'ak', 'arc'].map((id) => gearModel(id))
-  if (gpu) models.forEach(compactGear)
-  socket.add(...models)
-  let selected
+  // Build once on first use. Detached weapons incur no matrix traversal.
+  const models = new Map([['sword', original]])
+  let selected = 'sword'
   return (id) => {
-    if (id === selected) return
+    if (selected === id) return
+    for (const part of models.get(selected)) part.removeFromParent()
+    if (!models.has(id)) {
+      const model = gearModel(id)
+      if (gpu) compactGear(model)
+      models.set(id, [model])
+    }
+    for (const part of models.get(id)) socket.add(part)
     selected = id
-    for (const o of original) o.visible = id === 'sword'
-    for (const m of models) m.visible = m.name === id
   }
 }
 const up = new T.Vector3(0, 1, 0),
   cord = new T.Vector3()
 export function articulate(socket, id, pose, stock) {
-  if (!pose || id === 'sword' || id === 'arc') return
+  if (!pose || id === 'lance' || id === 'sword' || id === 'arc') return
   const model = socket.children.find((o) => o.name === id)
   if (!model) return
   const { draw, drop, chant, release } = pose

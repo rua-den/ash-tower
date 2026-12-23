@@ -191,7 +191,7 @@ test('platform geometry and mutant skins build in both renderer paths', async ()
   }
 })
 import { chain, conductor, strike } from '../src/combat/conductor.js'
-import { hatch, breaker, surface, underground } from '../src/world/transit.js'
+import { hatch, breaker, trainDoor, underground } from '../src/world/transit.js'
 import { sequence, supplies } from '../src/combat/loadout.js'
 import { activePose } from '../src/actors/weapon-motion.js'
 const atStation = { ...data, depotClear: true, core: true, waveClear: true }
@@ -219,10 +219,12 @@ test('station boss loot persists once, pump gates descent, electricity gates com
   const t = reload()
   assert.ok(underground(t.state.spawn))
   assert.equal(t.nearby(breaker), null)
-  t.state.tunnelClear = true
+  t.state.tunnelWave = true
+  t.defeatBull(p, p)
+  t.use(p)
   p.z = 755
   t.use(p)
-  assert.equal(reload().target(p), surface)
+  assert.equal(reload().target(p), trainDoor)
   p.z = 720
   t.use(p)
   assert.equal(p.z, 511)
@@ -301,10 +303,12 @@ test('tunnel instances, boundaries, breaker lights and boss skin', async () => {
     scene = new T.Scene(),
     t = tunnel(scene, true, state)
   t.update()
-  assert.equal(count(t.root), 0)
+  const lights = t.root.getObjectByName('railLights'),
+    door = t.root.getObjectByName('trainShutter')
+  assert.ok(!lights.visible && door.visible)
   state.power = true
   t.update()
-  assert.ok(count(t.root) > 0)
+  assert.ok(lights.visible && !door.visible)
   console.log('tunnel', count(tunnel(scene, false, state).hall), count(t.hall))
   assert.ok(count(t.hall) <= 10)
   assert.ok(t.walls.some((b) => b.containsPoint(new T.Vector3(0, -3, 718.5))))
@@ -314,4 +318,164 @@ test('tunnel instances, boundaries, breaker lights and boss skin', async () => {
   const p = new T.Vector3(9, 0, 780)
   constrain(p, p, true)
   assert.deepEqual(p.toArray(), [3.8, -4.8, 756])
+})
+import { rammer, charge, pierce, ramHP } from '../src/combat/ram.js'
+import { aboard, returnDoor, cab } from '../src/world/transit.js'
+const atTunnel = {
+  ...atStation,
+  railClear: true,
+  pumped: true,
+  tunnelWave: true,
+  gear: ['arc'],
+}
+test('bull guards breaker, persistent loot, powered boarding, cab and return', () => {
+  const reload = campaign(atTunnel)
+  let r = reload()
+  const p = new T.Vector3(0, -4.8, 739)
+  assert.equal(r.nearby(breaker), null)
+  assert.equal(r.nearby(trainDoor), null)
+  r.defeatBull(p, p)
+  r.defeatBull(p, breaker)
+  r = reload()
+  assert.equal(r.target(p).z, 739)
+  r.use(p)
+  assert.equal(r.nearby(p), null)
+  assert.equal(reload().state.weapon, 'lance')
+  assert.equal(r.nearby(trainDoor), null)
+  p.z = 755
+  r.use(p)
+  assert.equal(reload().target(p), trainDoor)
+  p.x = 3
+  r.use(p)
+  assert.ok(aboard(reload().state.spawn))
+  assert.equal(r.nearby(cab), null)
+  r.state.trainClear = true
+  p.z = 992
+  r.use(p)
+  assert.equal(reload().target(p), returnDoor)
+  assert.ok(reload().state.departed)
+  p.z = 960
+  r.use(p)
+  assert.equal(p.z, 752)
+  assert.equal(reload().state.gear.filter((id) => id === 'lance').length, 1)
+})
+test('old powered saves receive a drop, unpowered saves cannot skip boss', () => {
+  const old = {
+    ...atTunnel,
+    tunnelWave: undefined,
+    tunnelClear: true,
+    spawn: { x: 0, z: 965 },
+  }
+  const powered = campaign({ ...old, power: true })().state
+  assert.equal(powered.lanceDrop.z, 751)
+  assert.ok(powered.power)
+  const locked = campaign({
+    ...old,
+    gear: ['lance'],
+    weapon: 'lance',
+    departed: true,
+  })().state
+  assert.ok(
+    locked.tunnelWave &&
+      !locked.tunnelClear &&
+      !locked.power &&
+      !locked.departed,
+  )
+  assert.equal(locked.spawn.z, 723)
+  assert.equal(locked.weapon, 'sword')
+})
+test('train geometry and both ramming rigs build with and without batching', async () => {
+  mockCanvas()
+  const { train } = await import('../src/world/train.js')
+  const { actor } = await import('../src/actors/rig.js')
+  const { skinMob } = await import('../src/render/batch.js')
+  for (const gpu of [false, true]) {
+    const state = {},
+      area = train(new T.Scene(), gpu, state)
+    area.update(1)
+    console.log('coach', gpu, count(area.hall))
+    if (gpu) assert.ok(count(area.hall) < 15)
+    for (const boss of [true, false]) {
+      const mob = rammer(actor(area.root, 4, 0, 975), area.root, boss)
+      if (gpu) skinMob(mob)
+      assert.equal(mob.hp, boss ? ramHP : 8)
+      assert.ok(!mob.warning.visible)
+    }
+    const p = new T.Vector3(8, 3, 1000)
+    constrain(p, p, true)
+    assert.deepEqual(p.toArray(), [1.85, -4.8, 993])
+  }
+})
+for (const hz of [30, 60, 120])
+  test(
+    'locked charge at ' +
+      hz +
+      ' Hz hits only once and allows sidestep, dodge and jump',
+    () => {
+      for (const hp of [80, 40, 8])
+        for (const mode of ['hit', 'move', 'jump', 'dodge']) {
+          const a = {
+            p: new T.Vector3(0, -4.8, 731),
+            hp,
+            boss: hp !== 8,
+            wind: 0,
+            cd: 0,
+            rush: { dir: new T.Vector3(), left: 0, width: 1 },
+            warning: new T.Group(),
+          }
+          const hero = { p: new T.Vector3(0, -4.8, 723) }
+          let hits = 0,
+            warning = 0
+          const step = () =>
+            charge(
+              a,
+              hero.p.clone().sub(a.p).normalize(),
+              hero.p.distanceTo(a.p),
+              1 / hz,
+              hero,
+              mode === 'dodge' ? 0.25 : 0,
+              (_, v) => (hits += v),
+              null,
+              () => warning++,
+            )
+          step()
+          assert.equal(warning, 1)
+          if (mode === 'move') hero.p.x = 2
+          if (mode === 'jump') hero.lift = 1
+          for (let i = 0; i < 2 * hz; i++) step()
+          if (mode === 'hit') assert.ok(a.p.distanceTo(hero.p) >= a.rush.width)
+          assert.equal(
+            hits,
+            mode === 'hit' ? (hp === 80 ? 25 : hp === 40 ? 32 : 15) : 0,
+          )
+        }
+    },
+  )
+test('Xuyen Tam hits aligned targets, stops at walls, debits 18 mana once', () => {
+  const stock = supplies({ mana: 18 }),
+    seq = sequence(stock)
+  assert.ok(seq.start('lance'))
+  assert.ok(!seq.start('lance'))
+  assert.equal(stock.mana, 0)
+  const group = new T.Group(),
+    select = rack(group, true)
+  for (const id of ['lance', 'arc', 'ak', 'book', 'bow', 'lance']) {
+    select(id)
+    assert.equal(group.children.length, 1)
+    assert.equal(group.children[0].name, id)
+    assert.ok(activePose({ weapon: id }))
+  }
+  const mobs = [4, 6, 8, 10, 14].map((z) => ({
+    hp: 8,
+    p: new T.Vector3(0, 0, z),
+  }))
+  mobs[2].p.x = 2
+  const shot = {
+    target: mobs[0],
+    origin: new T.Vector3(0, 1, 0),
+    end: new T.Vector3(0, 1, 4),
+  }
+  const walls = [new T.Box3(new T.Vector3(-2, 0, 12), new T.Vector3(2, 3, 13))]
+  assert.deepEqual(pierce(shot, mobs, walls), [mobs[1], mobs[3]])
+  assert.equal(shot.end.z, 12)
 })

@@ -1,3 +1,4 @@
+import { charge } from './ram.js'
 import { strike } from './conductor.js'
 import { spit } from './rail.js'
 import { slam } from './warden.js'
@@ -16,6 +17,7 @@ export function advanceZombies({
   pose,
   bounds,
   fx,
+  rush,
   shock,
   poison,
   perfect,
@@ -23,13 +25,19 @@ export function advanceZombies({
   for (let a of zombies) {
     if (a.mark) a.mark.visible = false
     if (!a.hp) {
-      if (a.boss) a.warning.visible = false
+      if (a.warning) a.warning.visible = false
+      if (a.death > 0.38 && !a.root.visible) continue
       a.death += d
       a.body.rotation.x = -min(1.5, a.death * 4)
       a.body.position.y = max(0.17, 0.93 - a.death * 2)
       if (a.death > 0.38 && a.root.visible) {
         a.root.visible = false
         fx.burst(a.p, 'ash')
+        if (a.home) {
+          a.root.removeFromParent()
+          a.mark?.removeFromParent()
+          a.warning?.removeFromParent()
+        }
       }
       continue
     }
@@ -46,8 +54,10 @@ export function advanceZombies({
     a.stun = max(0, a.stun - d)
     a.cd -= d
     if (awake && !a.stun) {
-      turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
-      if (a.mark) {
+      if (!a.rush || (!a.wind && !a.rush.left))
+        turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
+      if (a.rush) s = charge(a, u, l, d, hero, dodge, damage, perfect, rush)
+      else if (a.mark) {
         const winding = a.wind > 0
         s = spit(a, l, d, hero, dodge, damage)
         if (!winding && a.wind > 0) poison?.()
@@ -72,7 +82,15 @@ export function advanceZombies({
         a.p.addScaledVector(u, s * d)
       } else if (a.cd <= 0) a.wind = a.kind === 'runner' ? 0.34 : 0.5
     }
-    if (l < 0.84) a.p.addScaledVector(u, l - 0.84)
+    if (a.rush && !a.rush.left && !a.wind) {
+      const gap = a.boss ? 1.8 : 0.95
+      const delta = separation.subVectors(a.p, hero.p)
+      if (delta.lengthSq() < gap * gap) {
+        if (!delta.lengthSq()) delta.set(0, 0, 1)
+        a.p.copy(hero.p).addScaledVector(delta.normalize(), gap)
+      }
+    }
+    if (!a.rush && l < 0.84) a.p.addScaledVector(u, l - 0.84)
     for (let b of zombies)
       if (b !== a && b.hp) {
         let delta = separation.subVectors(a.p, b.p),
@@ -81,7 +99,7 @@ export function advanceZombies({
       }
     bounds(a)
     pose(a, d, s)
-    if (a.boss) a.warning.visible = a.wind > 0
+    if (a.warning) a.warning.visible = a.wind > 0
     else if (!a.mark) fx.warn?.(a)
   }
 }

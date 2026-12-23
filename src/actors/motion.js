@@ -28,6 +28,10 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
     w * 0.18,
     -w * 0.06,
   )
+  if (a.rush && (a.wind || a.rush.left)) {
+    ch.rotation.x -= a.wind ? 0.29 : 0.51
+    body.position.y -= a.wind ? 0.11 : 0.058
+  }
   neck.rotation.set(z ? 0.18 : -ch.rotation.x * 0.6, -w * 0.13, 0)
   head.rotation.set(
     z ? 0.09 : 0.02 + t * 0.019,
@@ -65,6 +69,11 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
       side * (0.14 + 0.04 * stride),
     )
     el.rotation.x = z ? 0.32 : 0.22 + stride * 0.34 + run * 0.31
+    if (a.rush && (a.wind || a.rush.left)) {
+      arm.rotation.x = a.wind ? 0.16 : 1.26
+      arm.rotation.z = side * 0.35
+      el.rotation.x = a.wind ? 1.13 : 0.47
+    }
     hand.rotation.x = z ? -0.38 : 0.04 * t
   }
   if (!z) {

@@ -14,6 +14,12 @@ export const relay = {
   action: 'Khởi động máy bơm',
 }
 export function stationBounds(p) {
+  if (aboard(p)) {
+    p.x = clamp(p.x, -1.85, 1.85)
+    p.z = clamp(p.z, 959.6, 993)
+    p.y = -4.8
+    return
+  }
   if (underground(p)) {
     p.x = clamp(p.x, -3.8, 3.8)
     p.z = clamp(p.z, 719.6, 756)
@@ -47,8 +53,27 @@ export function restoreTransit(s, data) {
   }
   s.arcDrop =
     s.railClear && !s.gear.includes('arc') ? arcDrop(data.arcDrop) : null
-  s.tunnelClear = s.pumped && data.tunnelClear === true
+  s.tunnelWave =
+    s.pumped && (data.tunnelWave === true || data.tunnelClear === true)
+  s.tunnelClear =
+    s.tunnelWave &&
+    data.tunnelClear === true &&
+    (data.tunnelWave === true || data.power === true)
+  if (
+    s.tunnelClear &&
+    Array.isArray(data.gear) &&
+    data.gear.includes('lance')
+  ) {
+    s.gear.push('lance')
+    if (data.weapon === 'lance') s.weapon = 'lance'
+  }
+  s.lanceDrop =
+    s.tunnelClear && !s.gear.includes('lance')
+      ? lanceDrop(data.lanceDrop)
+      : null
   s.power = s.tunnelClear && data.power === true
+  s.trainClear = s.power && data.trainClear === true
+  s.departed = s.trainClear && data.departed === true
 }
 export function takeCore(s) {
   if (!s.drop || s.core) return
@@ -80,5 +105,22 @@ export function arcDrop(p) {
     z: Number.isFinite(p?.z) ? clamp(p.z, 483, 511) : 510,
     name: 'Lôi Tuyến',
     action: 'Nhặt Lôi Tuyến',
+  }
+}
+export const aboard = (p) => p.z >= 840
+export const trainDoor = { x: 3, z: 755, name: 'Toa 07', action: 'Lên tàu' }
+export const returnDoor = {
+  x: 0,
+  z: 960,
+  name: 'Hầm tàu điện',
+  action: 'Xuống tàu',
+}
+export const cab = { x: 0, z: 992, name: 'Buồng lái', action: 'Khởi hành' }
+export function lanceDrop(p) {
+  return {
+    x: Number.isFinite(p?.x) ? clamp(p.x, -3.5, 3.5) : 0,
+    z: Number.isFinite(p?.z) ? clamp(p.z, 723, 752) : 751,
+    name: 'Xuyên Tâm',
+    action: 'Nhặt Xuyên Tâm',
   }
 }

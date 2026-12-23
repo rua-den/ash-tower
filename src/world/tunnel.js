@@ -1,3 +1,5 @@
+import { gearModel } from '../actors/gear.js'
+import { compactGear } from '../render/mobile.js'
 import * as T from '../../vendor/three/three.js'
 import { g, B, Y, iron, black, brass, orange, lit } from '../core/geometry.js'
 import { sign } from './alley.js'
@@ -66,7 +68,19 @@ export function tunnel(scene, gpu, state) {
   sign(hall, 'GA MƯA', 0, 2.2, -1.27, 3, 0.77, '#165460')
   B(hall, iron, 0, 1.28, 36.71, 2.7, 2.56, 0.6)
   sign(hall, 'CẦU DAO', 0, 1.8, 36.36, 2.3, 0.65, '#994223')
+  const portal = g(root, 3, -4.8, 756.38)
+  sign(portal, 'TOA 07', 0, 2.75, 0, 2.27, 0.61, '#963721')
+  for (const x of [-1, 1]) B(portal, ice, x, 1.2, 0, 0.06, 2.4, 0.06)
+  const shutter = B(portal, iron, 0, 1.2, 0.04, 2, 2.4, 0.12)
+  const reward = g(root),
+    gun = gearModel('lance')
+  reward.add(gun)
+  if (gpu) compactGear(gun)
+  Y(reward, orange, 0, 0.085, 0, 1.34, 0.045, 1.34)
+  sign(reward, 'XUYÊN TÂM', 0, 1.61, 0, 2.18, 0.53, '#9a4021')
   const lights = g(root)
+  lights.name = 'railLights'
+  shutter.name = 'trainShutter'
   for (let z = 720; z <= 756; z += 4)
     B(lights, ice, 0, 0.054, z, 0.64, 0.018, 0.11)
   B(lights, ice, 0, 1.1, 756.31, 1.7, 0.16, 0.05)
@@ -79,7 +93,14 @@ export function tunnel(scene, gpu, state) {
     root,
     hall,
     walls,
-    update() {
+    update(t = 0) {
+      shutter.visible = !state.power
+      reward.visible = !!state.lanceDrop
+      if (reward.visible) {
+        reward.position.set(state.lanceDrop.x, -4.8, state.lanceDrop.z)
+        gun.position.y = 0.94 + 0.071 * Math.sin(3 * t)
+        gun.rotation.y = Math.PI / 2 + 0.45 * Math.sin(t)
+      }
       lights.visible = !!state.power
     },
   }

@@ -29,6 +29,11 @@ export function sequence(pool) {
   }
   function start(id) {
     if (kind) return false
+    if (id === 'lance') {
+      if (pool.mana < 18) return false
+      pool.mana -= 18
+      return true
+    }
     if (id === 'arc') {
       if (pool.mana < 12) return false
       pool.mana -= 12

@@ -1,4 +1,4 @@
-import { underground, onRail } from './transit.js'
+import { aboard, underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
 export function guide($, route, hero, play, surround = false) {
@@ -38,7 +38,9 @@ export function guide($, route, hero, play, surround = false) {
       $('#zone'),
       onRail(p)
         ? underground(p)
-          ? 'TUYẾN 06　/　HẦM TÀU ĐIỆN'
+          ? aboard(p)
+            ? 'TUYẾN 07　/　TÀU ĐÊM'
+            : 'TUYẾN 06　/　HẦM TÀU ĐIỆN'
           : 'TUYẾN 05　/　GA MƯA'
         : inside(p)
           ? 'BẾN ĐÈN　/　KHO 47'
@@ -61,17 +63,31 @@ export function guide($, route, hero, play, surround = false) {
       label,
       onRail(p)
         ? underground(p)
-          ? s.power
-            ? 'Đã cấp điện · Về ga'
-            : s.tunnelClear
-              ? 'Bật cầu dao cuối hầm'
-              : awake
-                ? 'Dọn đường ray · ' + (6 - left) + '/6'
-                : 'Tiến vào hầm hoặc khai hỏa'
+          ? aboard(p)
+            ? s.departed
+              ? 'Tàu đang chạy · Đã hoàn thành'
+              : s.trainClear
+                ? 'Khởi hành ở buồng lái'
+                : awake
+                  ? 'Dọn toa · ' + (6 - left) + '/6'
+                  : 'Tiến vào toa hoặc khai hỏa'
+            : s.lanceDrop
+              ? 'Nhặt Xuyên Tâm'
+              : s.power
+                ? s.departed
+                  ? 'Đã cấp điện · Về ga'
+                  : 'Lên tàu qua cửa 07'
+                : s.tunnelClear
+                  ? 'Bật cầu dao cuối hầm'
+                  : s.tunnelWave
+                    ? 'Hạ Thiết Ngưu · Né đường húc'
+                    : awake
+                      ? 'Dọn đường ray · ' + (6 - left) + '/6'
+                      : 'Tiến vào hầm hoặc khai hỏa'
           : s.arcDrop
             ? 'Nhặt Lôi Tuyến'
             : s.pumped
-              ? s.power
+              ? s.departed
                 ? 'Ga an toàn · Về kho'
                 : 'Xuống hầm bên cạnh máy bơm'
               : s.railClear
@@ -84,7 +100,7 @@ export function guide($, route, hero, play, surround = false) {
         : inside(p)
           ? s.drop
             ? 'Nhặt Lõi Giám kho'
-            : s.core && !s.power
+            : s.core && !s.departed
               ? 'Qua cửa cuối kho tới Ga Mưa'
               : s.depotClear
                 ? 'Kho an toàn · Về bến'
@@ -131,23 +147,25 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#score'),
       inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 5'
+        ? 'Vũ khí  ' + s.gear.length + ' / 6'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'
           : 'Sinh lực',
     )
     btn.hidden = !o
     if (o)
-      btn.textContent =
+      write(
+        btn,
         (fine.matches ? 'E　' : '') +
-        (o.action ??
-          (o === beacon
-            ? 'Bật đèn'
-            : o === stairs
-              ? 'Mở cửa'
-              : o === base
-                ? 'Cất đồ và nghỉ'
-                : 'Nhặt ' + o.name))
+          (o.action ??
+            (o === beacon
+              ? 'Bật đèn'
+              : o === stairs
+                ? 'Mở cửa'
+                : o === base
+                  ? 'Cất đồ và nghỉ'
+                  : 'Nhặt ' + o.name)),
+      )
     write(
       hint,
       performance.now() < until
@@ -181,8 +199,10 @@ export function guide($, route, hero, play, surround = false) {
       if (p.z > 36.5 && p.z < 43 && target === pier) dest = { x: 0, z: 44 }
       const angle = -Math.PI / 2 + yaw - Math.atan2(p.x - dest.x, p.z - dest.z)
       marker.firstElementChild.style.transform = 'rotate(' + angle + 'rad)'
-      marker.lastElementChild.textContent =
-        target.name + '  ' + Math.ceil(distance(p, target)) + ' m'
+      write(
+        marker.lastElementChild,
+        target.name + '  ' + Math.ceil(distance(p, target)) + ' m',
+      )
     }
   }
   return { update, interact, notify }

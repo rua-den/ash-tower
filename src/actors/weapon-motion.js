@@ -24,5 +24,7 @@ export const ready = Object.fromEntries(
 export function activePose(hero) {
   return hero.motion?.phase > 0
     ? hero.motion
-    : ready[hero.weapon === 'arc' ? 'ak' : hero.weapon]
+    : ready[
+        hero.weapon === 'lance' || hero.weapon === 'arc' ? 'ak' : hero.weapon
+      ]
 }
