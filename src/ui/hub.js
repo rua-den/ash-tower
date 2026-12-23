@@ -99,7 +99,7 @@ export function hub($, storage, prefs, run, hero, preview, change) {
       $('#go').textContent = first && !s.clear ? 'Bắt đầu  ↗' : 'Tiếp tục  ↗'
       $('#hubZone').textContent = $('#zone').textContent
       $('#hubTask').textContent = $('#goal').textContent
-      $('#hubHp').textContent = hero.hp + ' / 100'
+      $('#hubHp').textContent = hero.hp + ' / ' + hero.maxHp
       $('#hubBag').textContent = s.bag.length + ' / 3'
       $('#hubStock').textContent = s.stash.length + ' / 4'
       $('#supplies').replaceChildren(
@@ -212,6 +212,14 @@ export function hub($, storage, prefs, run, hero, preview, change) {
       $('#trip').textContent = preview
         ? 'Về chiến dịch  ↗'
         : 'Thử riêng Bến Đèn  ↗'
+      // The arena borrows a finished campaign, so its progress means nothing.
+      if (preview === 'san') {
+        $('#hubState').textContent = 'SĂN LÕI  /  HỒ SƠ THỢ SĂN'
+        $('#hubMode').textContent = 'Lõi chỉ được giữ khi mang về trạm'
+        $('#expeditionLog').textContent = ''
+        for (const el of document.querySelectorAll('#stages li'))
+          el.hidden = true
+      }
     },
   }
 }

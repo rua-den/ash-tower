@@ -3,6 +3,7 @@ import { charge } from './ram.js'
 import { strike } from './conductor.js'
 import { spit } from './rail.js'
 import { slam } from './warden.js'
+import { settle } from './poise.js'
 import { min, max, atan2 } from '../core/math.js'
 import { V } from '../core/math.js'
 const direction = new V(),
@@ -44,6 +45,7 @@ export function advanceZombies({
       }
       continue
     }
+    settle(a, d)
     if (a.push) {
       const f = 1 - Math.exp(-14 * d)
       a.p.addScaledVector(a.push, f)

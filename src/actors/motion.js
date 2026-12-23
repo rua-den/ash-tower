@@ -16,6 +16,10 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
   const w = sin(a.phase) * stride,
     t = sin(time * 2.65 + z),
     height = body.position.y
+  // Stagger feedback, enemies only. poise.js sets and counts down both timers.
+  // The slump eases out over its last quarter second as the enemy recovers.
+  const recoil = z && a.flinch > 0 ? min(1, a.flinch / 0.08) : 0,
+    slump = z && a.broken > 0 ? min(1, a.broken / 0.25) : 0
   rig.bones.forEach((b, i) => previous[i].copy(b.quaternion))
   body.position.y = 0.919 + 0.005 * t - 0.046 * w * w - 0.028 * run
   body.rotation.set(0, w * 0.066, w * 0.026)
@@ -32,6 +36,8 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
     ch.rotation.x -= a.wind ? 0.29 : 0.51
     body.position.y -= a.wind ? 0.11 : 0.058
   }
+  // Lowered before the leg IK so the knees buckle with the feet planted.
+  body.position.y -= 0.16 * slump
   neck.rotation.set(z ? 0.18 : -ch.rotation.x * 0.6, -w * 0.13, 0)
   head.rotation.set(
     z ? 0.09 : 0.02 + t * 0.019,
@@ -82,6 +88,32 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
     }
     hand.rotation.x = z ? -0.38 : 0.04 * t
   }
+  // After the arm loop, so the slump also replaces wind-up and raised-arm poses.
+  if (slump) {
+    const sway = sin(time * 4.2 + z)
+    ch.rotation.x = mix(ch.rotation.x, -0.85, slump)
+    ch.rotation.z = mix(ch.rotation.z, 0.12 * sway, slump)
+    neck.rotation.x = mix(neck.rotation.x, -0.4, slump)
+    head.rotation.x = mix(head.rotation.x, -0.55, slump)
+    head.rotation.z = mix(head.rotation.z, 0.22 * sway, slump)
+    arms.forEach(({ arm, el, hand }, i) => {
+      const side = i ? 1 : -1
+      // Cancel the spine's lean: the arms hang straight down and swing.
+      arm.rotation.x = mix(arm.rotation.x, 0.9 + 0.14 * sway * side, slump)
+      arm.rotation.z = mix(arm.rotation.z, 0.24 * side, slump)
+      el.rotation.x = mix(el.rotation.x, 0.08, slump)
+      hand.rotation.x = mix(hand.rotation.x, 0.15, slump)
+    })
+  }
+  // Added on top, so a broken enemy still jolts when struck again.
+  if (recoil) {
+    ch.rotation.x += 0.5 * recoil
+    head.rotation.x += 0.45 * recoil
+    arms.forEach(({ arm }, i) => {
+      arm.rotation.x -= 0.35 * recoil
+      arm.rotation.z += (i ? 0.3 : -0.3) * recoil
+    })
+  }
   if (!z) {
     a.sword.rotation.set(-2.31, 0, -0.76)
     arms[1].arm.rotation.x *= 0.42
@@ -112,6 +144,7 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
     }
   }
   body.position.y = mix(height, body.position.y, 1 - Math.exp(-28 * d))
-  const smooth = 1 - Math.exp(-(attack && !z ? 43 : 26) * d)
+  // A recoil lasts 0.12 s, too short for the usual smoothing to reach it.
+  const smooth = 1 - Math.exp(-(recoil ? 60 : attack && !z ? 43 : 26) * d)
   rig.bones.forEach((b, i) => b.quaternion.slerp(previous[i], 1 - smooth))
 }

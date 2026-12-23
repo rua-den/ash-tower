@@ -54,6 +54,7 @@
       <div id="warden" hidden>
         <span></span>
         <div></div>
+        <i id="poise"></i>
       </div>
       <button id="equip" hidden aria-label="Đổi vũ khí"></button>
       <button id="load" hidden>Nạp · T</button>
@@ -122,6 +123,7 @@
           </div>
           <ul id="supplies"></ul>
           <a id="practice" href="?map=phong-tap">Phòng tập · Né và phản kích ↗</a>
+          <a id="huntLink" href="?map=san">Săn lõi · Rừng Chìm ↗</a>
           <p id="expeditionLog"></p>
           <a id="trip" href="?map=ben-den">Thử riêng Bến Đèn</a>
         </div>
@@ -263,6 +265,41 @@
         <div id="hubMode"></div>
       </div>
     </section>
+    <div id="huntPanel" hidden role="dialog" aria-labelledby="huntTitle">
+      <div class="huntBox">
+        <h2 id="huntTitle"></h2>
+        <p id="huntText"></p>
+        <div id="huntRecord">
+          <div class="stats">
+            <div>Cấp<b id="huntLevel"></b></div>
+            <div>XP<b id="huntXp"></b></div>
+            <div>Điểm<b id="huntPoints"></b></div>
+            <div>Lõi<b id="huntCores"></b></div>
+            <div>Sinh lực<b id="huntHp"></b></div>
+          </div>
+          <small>CỘNG ĐIỂM</small>
+          <div class="huntStats">
+            <button id="huntCong"><b>Công +1</b><span></span></button>
+            <button id="huntBen"><b>Bền +1</b><span></span></button>
+          </div>
+          <small>RÈN VŨ KHÍ　/　MỖI CẤP +15% SÁT THƯƠNG</small>
+          <div class="huntForge">
+            <button id="huntSword"><b>Kiếm</b><span></span></button>
+            <button id="huntBow"><b>Cung</b><span></span></button>
+            <button id="huntAk"><b>AK047</b><span></span></button>
+            <button id="huntBook"><b>Sách phép</b><span></span></button>
+          </div>
+        </div>
+        <p id="huntUnsaved" hidden>Trình duyệt này không lưu được tiến trình.</p>
+        <div class="huntActions">
+          <button id="huntGo" class="primary" hidden>Vào săn</button>
+          <button id="huntBank" class="primary" hidden>Mang 1 lõi về</button>
+          <button id="huntStay" hidden>Ở lại · đợt cuồng nộ · 2 lõi</button>
+          <button id="huntAgain" class="primary" hidden>Săn tiếp</button>
+          <a id="huntHome" href="./">Về chiến dịch</a>
+        </div>
+      </div>
+    </div>
     <div id="loading">
       <strong>ASH <em>TOWER</em></strong
       ><small>ĐANG VÀO SÀI GÒN…</small>

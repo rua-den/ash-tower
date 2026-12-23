@@ -1091,4 +1091,193 @@ h2 {
   }
 }
 
-#practice{display:inline-block;color:#9eeac2;padding:.7rem .25rem;text-underline-offset:.2em} #expeditionLog{font-size:.76rem;color:#c5d3cd;line-height:1.45;margin:.3rem 0} #expeditionLog:empty{display:none}
+#practice,#huntLink{display:inline-block;color:#9eeac2;padding:.7rem .25rem;text-underline-offset:.2em} #huntLink{margin-left:.9rem;color:var(--gold)} #trip{display:inline-block}#expeditionLog{font-size:.76rem;color:#c5d3cd;line-height:1.45;margin:.3rem 0} #expeditionLog:empty{display:none}
+
+/* Boss stagger bar under the HP bar. The game sets its width and .broken. */
+#poise {
+  display: block;
+  width: 0;
+  height: 3px;
+  background: #bfeeff;
+  transition: width 0.12s;
+}
+#warden.broken {
+  color: #221600;
+  background: #ffd45a;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 2px #fff6c8,
+    0 0 20px #ffd45a;
+  animation: broken 0.5s ease-in-out infinite alternate;
+}
+#warden.broken::after {
+  content: 'PHÁ THẾ · ĐÁNH NGAY';
+  display: block;
+  line-height: 19px;
+}
+#warden.broken div {
+  background: #a4231a;
+}
+#warden.broken #poise {
+  background: #fff;
+}
+@keyframes broken {
+  to {
+    filter: brightness(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #warden.broken {
+    animation: none;
+  }
+}
+
+/* Hunt screens: prepare, choice and result. */
+#huntPanel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: linear-gradient(90deg, #07151bf5, #091820d9 55%, #09222da6);
+}
+#huntPanel,
+#huntPanel * {
+  touch-action: pan-y;
+}
+.huntBox {
+  width: min(540px, 100%);
+  /* Auto margins centre it and still let a tall box scroll from its top. */
+  margin: auto;
+  padding: 18px;
+  background: #06161bd9;
+  border-top: 2px solid var(--gold);
+}
+#huntTitle {
+  font-size: 27px;
+  margin: 0 0 6px;
+}
+#huntText {
+  margin: 0 0 12px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+#huntRecord small {
+  margin: 12px 0 6px;
+}
+#huntPanel .stats {
+  padding: 9px 0;
+}
+#huntPanel .stats div {
+  padding: 0 8px;
+}
+#huntPanel .stats div:last-child {
+  border: 0;
+}
+.huntStats,
+.huntForge,
+.huntActions {
+  display: grid;
+  gap: 8px;
+}
+.huntStats {
+  grid-template-columns: 1fr 1fr;
+}
+.huntForge {
+  grid-template-columns: repeat(4, 1fr);
+}
+#huntPanel button {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 8px;
+  align-content: center;
+  gap: 3px;
+  border: 1px solid #ffbc7e69;
+  border-radius: 6px;
+  background: transparent;
+}
+#huntPanel button span {
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--dim);
+}
+#huntPanel button:not(.primary, :disabled):hover {
+  background: #f3c08021;
+}
+#huntPanel button:disabled {
+  cursor: default;
+  opacity: 0.5;
+  border-color: var(--line);
+}
+#huntPanel button:focus-visible {
+  outline: 2px solid #8bfff7;
+  outline-offset: 3px;
+}
+#huntPanel .primary {
+  border: 0;
+  background: linear-gradient(110deg, #ffc48b, #fa994e);
+  color: #26180c;
+  font-size: 17px;
+}
+#huntPanel .primary:hover {
+  filter: brightness(1.15);
+}
+#huntUnsaved {
+  margin: 10px 0 0;
+  color: #ff9d8a;
+}
+.huntActions {
+  margin-top: 14px;
+}
+#huntHome {
+  justify-self: center;
+  padding: 6px 10px;
+  color: #8ee0d9;
+  text-underline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .huntForge {
+    grid-template-columns: 1fr 1fr;
+  }
+  #huntPanel .stats {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  #huntPanel .stats div {
+    flex: 1 0 33%;
+  }
+}
+@media (max-height: 530px) {
+  #huntPanel {
+    padding: 8px;
+  }
+  .huntBox {
+    width: min(660px, 100%);
+    padding: 8px 14px;
+  }
+  #huntTitle {
+    font-size: 20px;
+    margin-bottom: 2px;
+  }
+  #huntText {
+    margin-bottom: 6px;
+  }
+  #huntRecord small {
+    margin: 7px 0 4px;
+  }
+  #huntPanel .stats {
+    padding: 5px 0;
+  }
+  #huntPanel .stats b {
+    margin-top: 2px;
+  }
+  .huntActions {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    margin-top: 8px;
+  }
+  #huntHome {
+    align-self: center;
+  }
+}

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASH TOWER · phác hình dạng và giao diện</title>
+<style>
+body{margin:0;overflow:hidden;background:#1b1d20;cursor:grab;touch-action:none;user-select:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#bar{position:fixed;left:12px;bottom:12px;display:flex;gap:8px;align-items:center;font:14px Arial;color:#cfd8dc}
+#bar button{height:36px;min-width:44px;border:1px solid #ffffff44;border-radius:8px;background:#000a;color:#fff}
+</style>
+</head>
+<body>
+<div id="world">
+<section style="position:absolute;left:0px;top:0px;width:1440px">
+<div style="position:absolute;top:-44px;font:700 28px Arial;color:#9fb3b9">Nhân vật, quái, boss</div>
+
+<div style="width:1440px;height:960px;box-sizing:border-box;padding:40px 48px;background:#07151b;color:#fff2cf;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font-size:30px;font-style:italic;font-weight:900">ASH <span style="color:#ffac62">TOWER</span> · hình dạng theo đúng tỉ lệ trong game</h1>
+<div style="font-size:14px;color:#a9bcc2">Phác khối để nhìn dáng và màu nhận diện, không phải model cuối. Tỉ lệ lấy từ code.</div>
+
+<div style="display:flex;gap:12px;align-items:stretch">
+<div style="flex:1;background:#0f232b;border:1px solid #ffac62;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:308px">
+<svg width="95" height="190" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Ash">
+<path d="M36 6l8-6 16 2 6 10-2 14-6-12-20 4z" fill="#1b1a1c"/><path d="M39 14h22l-2 20-9 6-9-6z" fill="#c38b67"/>
+<path d="M28 44l44 0-6 66H34z" fill="#3a3f45"/><path d="M30 46l-9 6-7 56 9 2 9-46zM70 46l9 6 7 56-9 2-9-46z" fill="#33383d"/>
+<circle cx="18" cy="115" r="6" fill="#40352c"/><circle cx="82" cy="115" r="6" fill="#40352c"/>
+<path d="M36 108h13l-3 80H35zM51 108h13l1 80H54z" fill="#43402f"/><path d="M31 186h17v13H31zM52 186h17v13H52z" fill="#2a211c"/>
+<path d="M34 38h32l-6 14-10 3-12-5z" fill="#d9652b"/><path d="M55 50l10 2-2 38-7-4z" fill="#c4541f"/>
+<path d="M66 50l14 6 1 28-13 4z" fill="#6a4128"/><path d="M82 92L97 30l3 2-12 64z" fill="#cfd8dc"/>
+</svg>
+<strong style="font-size:15px">Ash</strong><span style="font-size:12px;color:#a9bcc2">100 máu · 100 mana</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="95" height="186" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Quái thường">
+<path d="M40 14l20-4 6 16-8 14H44l-8-14z" fill="#766c60"/><path d="M42 24h6v3h-6zM54 23h6v3h-6z" fill="#ff3321"/>
+<path d="M28 46l44-2-8 66H36z" fill="#53443a"/><path d="M30 46l-14 14-6 50 9 2 14-42zM70 46l12 10 12 34-9 4-16-28z" fill="#766c60"/>
+<path d="M36 108h13l-6 80H32zM51 108h13l4 80H57z" fill="#292b30"/><path d="M29 186h17v13H29zM55 186h17v13H55z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:15px">Quái thường</strong><span style="font-size:12px;color:#a9bcc2">3 máu · đánh 12</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="80" height="180" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Kẻ Chạy">
+<path d="M34 12L26 0l18 10zM66 12l8-12-18 10z" fill="#11161c"/><path d="M40 14l20 0 6 14-10 12H44l-10-12z" fill="#766c60"/><path d="M39 24h9v4h-9zM52 24h9v4h-9z" fill="#ff7624"/>
+<path d="M30 50l40-4-10 62H40z" fill="#354444"/><path d="M32 50L12 74 4 118l9 2 8-38 16-20zM68 50l20 24 8 44-9 2-8-38-16-20z" fill="#766c60"/>
+<path d="M4 118l-3 22 5-1 2-18zM10 120l1 24 4-1 0-22zM96 118l3 22-5-1-2-18zM90 120l-1 24-4-1 0-22z" fill="#ff7624"/>
+<path d="M40 108h11l-18 80H23zM51 108h11l18 80H70z" fill="#292b30"/>
+</svg>
+<strong style="font-size:15px;color:#ff9b57">Kẻ Chạy</strong><span style="font-size:12px;color:#a9bcc2">4 máu · nhanh</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="113" height="205" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Kẻ Phun Độc">
+<circle cx="50" cy="25" r="15" fill="#766c60"/><path d="M42 20h6v4h-6zM53 20h6v4h-6z" fill="#adff42"/><ellipse cx="50" cy="35" rx="8" ry="6" fill="#adff42"/>
+<path d="M24 46h52l-6 70H30z" fill="#41503a"/><circle cx="28" cy="46" r="10" fill="#adff42"/><circle cx="72" cy="48" r="11" fill="#adff42"/><circle cx="21" cy="62" r="7" fill="#8fd433"/><circle cx="79" cy="64" r="7" fill="#8fd433"/>
+<path d="M26 58l-12 52 9 2 10-42zM74 58l12 52-9 2-10-42z" fill="#766c60"/><path d="M33 114h15l-3 74H32zM52 114h15l1 74H55z" fill="#292b30"/><path d="M29 186h18v13H29zM53 186h18v13H53z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:15px;color:#adff42">Kẻ Phun Độc</strong><span style="font-size:12px;color:#a9bcc2">6 máu · vũng độc 16</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="103" height="179" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Kẻ Lao">
+<path d="M38 20L20 2l8 26zM62 20L80 2l-8 26z" fill="#db85ff"/><path d="M36 18h28l2 20-16 10-16-10z" fill="#11161c"/><path d="M38 28h24v4H38z" fill="#db85ff"/>
+<path d="M24 50h52l-10 60H34z" fill="#354444"/><path d="M26 46L6 56l4 26 20-8zM74 46l20 10-4 26-20-8z" fill="#273338"/><path d="M9 62l14-5M9 70l16-5M91 62l-14-5M91 70l-16-5" stroke="#db85ff" stroke-width="3" fill="none"/>
+<path d="M10 80l-4 36 10 2 8-36zM90 80l4 36-10 2-8-36z" fill="#766c60"/><path d="M35 108h13l-8 80H28zM52 108h13l7 80H60z" fill="#292b30"/>
+</svg>
+<strong style="font-size:15px;color:#db85ff">Kẻ Lao</strong><span style="font-size:12px;color:#a9bcc2">8 máu · húc 15</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="107" height="215" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Kẻ Giữ Chuông">
+<path d="M18 16h64l-6 6H24z" fill="#11161c"/><path d="M36 2h28l4 16H32z" fill="#b17a41"/><path d="M40 22h20l-2 18H42z" fill="#766c60"/><path d="M41 27h18v3H41z" fill="#65ffd7"/>
+<path d="M28 44h44l8 92H20z" fill="#166450"/><path d="M46 46l-6 60M54 46l6 60" stroke="#b17a41" stroke-width="3" fill="none"/>
+<path d="M29 48l-12 56 9 2 9-44zM71 48l12 56-9 2-9-44z" fill="#14503f"/><path d="M74 108h16l5 20H69z" fill="#b17a41"/><circle cx="82" cy="131" r="4" fill="#65ffd7"/>
+<path d="M34 134h13v54H34zM53 134h13v54H53z" fill="#292b30"/><path d="M30 186h18v13H30zM52 186h18v13H52z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:15px;color:#65ffd7">Giữ Chuông</strong><span style="font-size:12px;color:#a9bcc2">9 máu · vòng sóng 14</span>
+</div>
+</div>
+
+<div style="display:flex;gap:12px;align-items:stretch">
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:400px">
+<svg width="160" height="295" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Giám kho">
+<path d="M38 14h24l4 22-16 8-16-8z" fill="#11161c"/><path d="M38 24l10 3v4l-10-3zM62 24l-10 3v4l10-3z" fill="#ff4623"/>
+<path d="M22 46h56l-10 66H32z" fill="#3a2f2b"/><circle cx="50" cy="66" r="14" fill="#273338"/><ellipse cx="50" cy="66" rx="4" ry="6" fill="#ff4623"/>
+<path d="M22 44L4 56l2 58 18 4 6-58zM78 44l18 12-2 58-18 4-6-58z" fill="#273338"/><path d="M6 96h16M6 104h16M78 96h16M78 104h16" stroke="#ff7624" stroke-width="3"/><path d="M14 52l-8-24 6-2 10 24zM86 52l8-24-6-2-10 24z" fill="#b17a41"/>
+<path d="M32 112h16l-4 76H30zM52 112h16l2 76H56z" fill="#292b30"/><path d="M27 186h19v13H27zM54 186h19v13H54z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:16px;color:#ff6b47">Giám kho</strong><span style="font-size:12px;color:#a9bcc2">48 máu · đập vòng đỏ 24/32</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="170" height="314" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Trưởng Ga">
+<path d="M32 8h36l-3 12H35z" fill="#11161c"/><path d="M34 20h32l4 5H30z" fill="#b17a41"/><path d="M39 25h22l-3 17H42z" fill="#766c60"/><path d="M40 29h20v4H40z" fill="#66faff"/>
+<path d="M28 46h44l6 80H22z" fill="#1f3a48"/><circle cx="50" cy="66" r="7" fill="#66faff"/><path d="M36 48l14 44M64 48L50 92" stroke="#b17a41" stroke-width="3" fill="none"/>
+<path d="M28 46L10 56l2 54 14 2 6-48zM72 46l18 10-2 54-14 2-6-48z" fill="#273338"/><path d="M9 62h16M9 74h16M9 86h16M75 62h16M75 74h16M75 86h16" stroke="#66faff" stroke-width="4"/>
+<path d="M32 124h14l-2 64H32zM54 124h14v64H56z" fill="#292b30"/><path d="M28 186h19v13H28zM53 186h19v13H53z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:16px;color:#66faff">Trưởng Ga</strong><span style="font-size:12px;color:#a9bcc2">64 máu · giáng sét 22/28</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="200" height="296" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Thiết Ngưu">
+<path d="M36 28C18 30 8 18 8 4c8 12 20 14 32 14zM64 28c18 2 28-10 28-24-8 12-20 14-32 14z" fill="#b17a41"/><path d="M34 18h32l-4 30-12 10-12-10z" fill="#11161c"/><path d="M37 30h26v5H37z" fill="#ff9338"/>
+<path d="M18 52h64l-14 62H32z" fill="#33383d"/><path d="M26 58l22 8v26l-20-6zM74 58l-22 8v26l20-6z" fill="#273338"/><path d="M28 68l18 8M72 68l-18 8" stroke="#b17a41" stroke-width="5"/>
+<path d="M18 52L2 66l4 34 18-6zM82 52l16 14-4 34-18-6z" fill="#273338"/><circle cx="12" cy="114" r="11" fill="#11161c"/><circle cx="88" cy="114" r="11" fill="#11161c"/>
+<path d="M30 112h18l-6 76H26zM52 112h18l4 76H58z" fill="#292b30"/><path d="M22 186h22v13H22zM56 186h22v13H56z" fill="#11161c"/>
+</svg>
+<strong style="font-size:16px;color:#ff9338">Thiết Ngưu</strong><span style="font-size:12px;color:#a9bcc2">80 máu · húc vạch cam 25/32</span>
+</div>
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="154" height="283" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Soát Vé">
+<path d="M24 16h52l-6 6H30z" fill="#11161c"/><path d="M36 4h28l3 14H33z" fill="#273338"/><path d="M40 22h20l-2 19H42z" fill="#766c60"/><path d="M40 27h20v4H40z" fill="#ff4732"/>
+<path d="M27 46h46l10 100H17z" fill="#86202c"/><path d="M46 48l-6 70M54 48l6 70" stroke="#b17a41" stroke-width="3" fill="none"/>
+<path d="M28 48l-14 56 10 2 10-44zM72 48l14 56-10 2-10-44z" fill="#6c1a24"/><path d="M8 108h20l5 22H3zM72 108h20l5 22H67z" fill="#b17a41"/><circle cx="18" cy="133" r="5" fill="#ff4732"/><circle cx="82" cy="133" r="5" fill="#ff4732"/>
+<path d="M33 146h13v42H33zM54 146h13v42H54z" fill="#292b30"/><path d="M29 186h19v13H29zM52 186h19v13H52z" fill="#1d1a19"/>
+</svg>
+<strong style="font-size:16px;color:#ff6b5a">Soát Vé</strong><span style="font-size:12px;color:#a9bcc2">88 máu · sóng chuông 23/30</span>
+</div>
+<div style="flex:1;background:#0f232b;border:1px dashed #66faff;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+<svg width="140" height="260" viewBox="0 0 100 200" preserveAspectRatio="none" role="img" aria-label="Gọi Tro, đồng đội từ tàn dư boss">
+<path d="M38 14h24l4 22-16 8-16-8z" fill="#2b2a2c"/><path d="M40 25h7v4h-7zM53 25h7v4h-7z" fill="#ffac62"/>
+<path d="M22 46h56l-10 66H32z" fill="#3a3739" opacity=".9"/><path d="M22 44L4 56l2 58 18 4 6-58zM78 44l18 12-2 58-18 4-6-58z" fill="#2b2a2c" opacity=".85"/>
+<path d="M32 112h16l-10 70-8-6-6 10zM52 112h16l10 76-8-8-8 6z" fill="#3a3739" opacity=".55"/>
+<path d="M50 56l6 14-6 16-6-16z" fill="#ffac62"/><path d="M24 196h5v-5h-5zM44 188h4v-4h-4zM70 198h5v-5h-5zM82 176h4v-4h-4zM14 160h4v-4h-4zM90 36h4v-4h-4zM10 30h3v-3h-3z" fill="#ffac62"/>
+</svg>
+<strong style="font-size:16px;color:#ffac62">Gọi Tro (mới)</strong><span style="font-size:12px;color:#a9bcc2">tàn dư boss · 20 giây</span>
+</div>
+</div>
+</div>
+</section>
+<section style="position:absolute;left:1520px;top:0px;width:1440px">
+<div style="position:absolute;top:-44px;font:700 28px Arial;color:#9fb3b9">Vũ khí</div>
+
+<div style="width:1440px;height:960px;box-sizing:border-box;padding:40px 48px;background:#07151b;color:#fff2cf;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font-size:30px;font-style:italic;font-weight:900">Bảy vũ khí · mỗi món một việc</h1>
+<div style="font-size:14px;color:#a9bcc2">Màu lấy từ code. "Nay" là số hiện tại (DPS dồn, một mục tiêu). "Đề xuất" chưa làm.</div>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:16px">
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Kiếm"><path d="M22 82l16-16" stroke="#6a4128" stroke-width="10"/><path d="M30 56l20 20" stroke="#b17a41" stroke-width="6"/><path d="M40 58L164 10l18-4-8 16L48 68z" fill="#cfd8dc"/><path d="M60 82c60 8 106-16 126-56" stroke="#ffac62" stroke-width="3" fill="none" opacity=".7"/></svg>
+<strong style="font-size:20px">1 · Kiếm</strong><span style="font-size:13px;color:#a9bcc2">Nay: chém 2,3 · xoáy 2,6</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: chém trúng hồi mana. Xoáy có hồi chiêu 4 giây.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Sách phép"><path d="M100 34C80 22 52 22 34 32v50c18-10 46-10 66 2 20-12 48-12 66-2V32c-18-10-46-10-66 2z" fill="#6a4128"/><path d="M100 36C82 26 58 26 40 34v42c18-8 42-8 60 2 18-10 42-10 60-2V34c-18-8-42-8-60 2z" fill="#f0e2c4"/><path d="M100 36v42" stroke="#b17a41" stroke-width="2"/><path d="M100 2c10 12 14 16 10 24a12 12 0 0 1-20 0c-4-8 4-10 10-24z" fill="#ff7d45"/></svg>
+<strong style="font-size:20px;color:#ff9b6b">2 · Sách phép</strong><span style="font-size:13px;color:#a9bcc2">Nay: 1,4 · lan 3,2 m · 25 mana</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: đốt theo thời gian, giữ một vùng đất.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Cung"><path d="M70 6c70 14 70 74 0 88" stroke="#6a4128" stroke-width="8" fill="none"/><path d="M70 6L46 50l24 44" stroke="#e8e0d0" stroke-width="1.5" fill="none"/><path d="M46 50h122" stroke="#b17a41" stroke-width="4"/><path d="M186 50l-22-9v18z" fill="#64ffc8"/><path d="M46 50L34 40h12l12 10-12 10H34z" fill="#64ffc8"/></svg>
+<strong style="font-size:20px;color:#64ffc8">3 · Cung</strong><span style="font-size:13px;color:#a9bcc2">Nay: 3,8 · tầm 32 m · 18 tên</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: kéo lâu đau hơn, trúng đầu nhân đôi.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="AK047"><path d="M8 40l40 2v18l-36 16z" fill="#6a4128"/><path d="M46 36h84v20H46z" fill="#273338"/><path d="M130 40h38v12h-38z" fill="#6a4128"/><path d="M168 43h28v5h-28zM182 34h4v10h-4z" fill="#50616b"/><path d="M96 56h20c2 14 8 24 18 32l-16 8c-12-10-20-24-22-40z" fill="#33383d"/><path d="M64 56h14l-6 24H60z" fill="#6a4128"/><circle cx="196" cy="45" r="4" fill="#ffdf89"/></svg>
+<strong style="font-size:20px;color:#ffdf89">4 · AK047</strong><span style="font-size:13px;color:#a9bcc2">Nay: 6,9 · khoá cứng quái thường</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: dọn đàn quái yếu, gần như không phá thế boss.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Lôi Tuyến"><path d="M20 50h80v18H20z" fill="#273338"/><path d="M36 68h16l-8 24H30z" fill="#6a4128"/><path d="M58 40h8v38h-8zM76 40h8v38h-8zM94 40h8v38h-8z" fill="#b17a41"/><path d="M102 52h28v6h-28z" fill="#50616b"/><path d="M130 55l18-16 6 14 18-22 4 16 20-10M148 55l16 16 8-8 20 18" stroke="#66faff" stroke-width="4" fill="none"/></svg>
+<strong style="font-size:20px;color:#66faff">5 · Lôi Tuyến</strong><span style="font-size:13px;color:#a9bcc2">Nay: 7,1 · lan 2 · 12 mana</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: lan 4 mục tiêu, chuyên trị đám đông.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Xuyên Tâm"><path d="M10 44l30 2v16l-28 14z" fill="#6a4128"/><path d="M38 40h64v20H38z" fill="#273338"/><path d="M100 38h60v6h-60zM100 56h60v6h-60z" fill="#50616b"/><path d="M62 60h14l-6 24H58z" fill="#6a4128"/><path d="M104 46h80l14 4-14 4h-80z" fill="#ff9338"/><path d="M164 36l10 14-10 14" stroke="#ffdf89" stroke-width="2" fill="none"/></svg>
+<strong style="font-size:20px;color:#ff9338">6 · Xuyên Tâm</strong><span style="font-size:13px;color:#a9bcc2">Nay: 7,1 · xuyên hàng · 18 mana</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: phá thanh trụ boss, mở cửa cho chém.</span>
+</div>
+
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;height:340px">
+<svg width="100%" height="140" viewBox="0 0 200 100" role="img" aria-label="Hỏa Liên"><path d="M20 44h70v22H20z" fill="#273338"/><path d="M34 66h16l-8 24H28z" fill="#6a4128"/><path d="M90 40l30-10v50l-30-10z" fill="#b17a41"/><path d="M122 55c20-4 26-24 46-28-6 12-2 18 14 20-18 2-20 10-12 24-20-6-28-16-48-16z" fill="#ff5033"/><path d="M122 55c14-2 20-10 32-10-6 8-4 12 6 14-14 0-22-2-38-4z" fill="#ffdf89"/></svg>
+<strong style="font-size:20px;color:#ff6b50">7 · Hỏa Liên</strong><span style="font-size:13px;color:#a9bcc2">Nay: 9,0 · tỏa ±22° · 16 mana</span>
+<span style="font-size:14px;line-height:1.5">Đề xuất: tầm từ 17 m xuống 8 m, mạnh khi áp sát.</span>
+</div>
+
+<div style="border:1px dashed #ffac62;border-radius:10px;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:12px;height:376px;box-sizing:border-box">
+<strong style="font-size:18px;color:#ffac62">Thanh trụ</strong>
+<span style="font-size:14px;line-height:1.6">Đòn đánh làm đầy thanh trên đầu quái. Đầy mới choáng. Thay cho choáng mỗi phát đang khiến AK khoá cứng mọi quái thường.</span>
+<svg width="100%" height="22" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2h200v10H0z" fill="#27404a"/><path d="M0 2h138v10H0z" fill="#ffd27c"/></svg>
+</div>
+</div>
+</div>
+</section>
+<section style="position:absolute;left:0px;top:1080px;width:844px">
+<div style="position:absolute;top:-44px;font:700 28px Arial;color:#9fb3b9">HUD trong trận</div>
+
+<div style="width:844px;height:390px;position:relative;overflow:hidden;background:#12303a;color:#fff2cf;font-family:Arial,sans-serif">
+<svg width="844" height="390" viewBox="0 0 844 390" aria-hidden="true" style="position:absolute;left:0;top:0">
+<path d="M0 0h844v200H0z" fill="#1d3c47"/><path d="M400 30l30 170h-60z" fill="#10252d"/><path d="M370 80h60M362 130h76" stroke="#ffac62" stroke-width="3"/><path d="M0 200h844v190H0z" fill="#0e242c"/><path d="M300 200L120 390M544 200l180 190M422 200v190" stroke="#1c3a44" stroke-width="3"/>
+<ellipse cx="470" cy="262" rx="120" ry="30" fill="none" stroke="#ff5435" stroke-width="4"/>
+<path d="M448 118h44l6 40-28 14-28-14z" fill="#11161c"/><path d="M428 166h84l-16 66h-52z" fill="#3a2f2b"/><path d="M428 164l-26 20 6 72 26 6 6-70zM512 164l26 20-6 72-26 6-6-70z" fill="#273338"/><path d="M446 232h20l-4 36h-20zM476 232h20l6 36h-20z" fill="#292b30"/><circle cx="470" cy="192" r="10" fill="#ff4623"/>
+<path d="M248 214h40l6 30-22 10-24-10z" fill="#1b1a1c"/><path d="M234 250h68l-10 74h-46z" fill="#3a3f45"/><path d="M244 248h48l-12 18h-24z" fill="#d9652b"/><path d="M286 270l30 8 2 40-28 6z" fill="#6a4128"/><path d="M302 262l76-64 6 4-70 72z" fill="#cfd8dc"/><path d="M250 324h20l-6 66h-22zM278 324h20l10 66h-22z" fill="#43402f"/>
+<path d="M606 196h24l4 26-16 8-16-8zM596 232h44l-8 44h-28z" fill="#3a3739" opacity=".75"/><path d="M606 208h6v3h-6zM622 208h6v3h-6z" fill="#ffac62"/><path d="M604 276l-6 30M632 276l8 30" stroke="#ffac62" stroke-width="4" opacity=".6"/>
+</svg>
+
+<div style="position:absolute;left:16px;top:12px;display:flex;flex-direction:column;gap:5px;width:210px">
+<div style="font-size:12px;font-weight:700"><span style="color:#ffac62">CẤP 6</span> · Bậc D</div>
+<div style="height:10px;background:#000a"><div style="width:72%;height:10px;background:#ff6247"></div></div>
+<div style="height:7px;background:#000a"><div style="width:48%;height:7px;background:#66faff"></div></div>
+<div style="height:3px;background:#000a"><div style="width:61%;height:3px;background:#ffd27c"></div></div>
+<div style="font-size:11px;color:#c3d3d8">Khảo nghiệm ngày: né hoàn hảo 2/5</div>
+</div>
+
+<div style="position:absolute;left:272px;top:14px;width:300px;display:flex;flex-direction:column;gap:5px;text-align:center">
+<div style="font-size:12px;font-weight:700">GIÁM KHO · CUỒNG NỘ</div>
+<div style="height:9px;background:#000a"><div style="width:44%;height:9px;background:#ff4623"></div></div>
+<div style="height:4px;background:#000a"><div style="width:78%;height:4px;background:#ffd27c"></div></div>
+<div style="font-size:10px;color:#ffd27c">thanh trụ sắp đầy</div>
+</div>
+
+<button aria-label="Mở Sổ Tháp" style="position:absolute;right:16px;top:12px;width:64px;height:44px;background:#0b1c22cc;border:1px solid #ffffff55;border-radius:8px;color:#fff2cf;font-weight:700">SỔ</button>
+
+<div style="position:absolute;left:28px;bottom:24px;width:112px;height:112px;border-radius:56px;border:2px solid #ffffff55;background:#00000033"><div style="position:absolute;left:34px;top:26px;width:44px;height:44px;border-radius:22px;background:#ffffff66"></div></div>
+
+<button style="position:absolute;right:24px;bottom:26px;width:82px;height:82px;border-radius:41px;background:#ffac62;border:0;color:#07151b;font-weight:700;font-size:14px">Chém</button>
+<button style="position:absolute;right:120px;bottom:20px;width:62px;height:62px;border-radius:31px;background:#0b1c22cc;border:1px solid #ffffff66;color:#fff2cf;font-weight:700">Né</button>
+<button style="position:absolute;right:24px;bottom:122px;width:62px;height:62px;border-radius:31px;background:#0b1c22cc;border:1px solid #ffffff66;color:#fff2cf;font-weight:700">Xoáy</button>
+<button style="position:absolute;right:104px;bottom:96px;width:56px;height:56px;border-radius:28px;background:#0b1c22cc;border:1px solid #ffffff66;color:#fff2cf;font-size:12px">Nhảy</button>
+<button style="position:absolute;right:192px;bottom:20px;width:56px;height:56px;border-radius:28px;background:#2a1a10dd;border:2px solid #ffac62;color:#ffac62;font-size:11px;font-weight:700">Gọi Tro</button>
+<button style="position:absolute;right:104px;bottom:170px;width:92px;height:44px;border-radius:8px;background:#0b1c22cc;border:1px solid #66faff;color:#66faff;font-size:12px">Lôi Tuyến ⇄</button>
+</div>
+</section>
+<section style="position:absolute;left:924px;top:1080px;width:900px">
+<div style="position:absolute;top:-44px;font:700 28px Arial;color:#9fb3b9">Sổ Tháp (bấm thử được)</div>
+
+<div style="width:900px;height:640px;box-sizing:border-box;padding:28px 32px;background:#07151b;color:#fff2cf;font-family:Arial,sans-serif;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #ffac62;padding-bottom:10px">
+<h1 style="margin:0;font-size:28px;font-style:italic;font-weight:900">Sổ Tháp</h1>
+<div style="font-size:14px">Cấp <strong style="color:#ffac62">6</strong> · Bậc <strong style="color:#ffac62">D</strong> · 240 / 300 XP</div>
+</div>
+<div style="display:flex;gap:18px">
+<div style="flex:1;background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between"><strong>Chỉ số</strong><span style="color:#ffd27c;font-size:13px">Còn <span id="free"></span> điểm</span></div>
+<div id="stats" style="display:flex;flex-direction:column;gap:10px"></div>
+<button id="reset" style="height:44px;border-radius:8px;border:1px solid #ffffff55;background:transparent;color:#fff2cf">Đặt lại</button>
+</div>
+<div style="width:330px;display:flex;flex-direction:column;gap:18px">
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;font-size:14px">
+<strong>Khảo nghiệm hôm nay</strong>
+<div style="display:flex;justify-content:space-between"><span>Né hoàn hảo 5 lần</span><span style="color:#ffd27c">2 / 5</span></div>
+<div style="display:flex;justify-content:space-between"><span>Hạ 10 quái bằng kiếm</span><span style="color:#ffd27c">10 / 10</span></div>
+<div style="display:flex;justify-content:space-between"><span>Qua một cổng không gục</span><span style="color:#ffd27c">0 / 1</span></div>
+<span style="font-size:12px;color:#a9bcc2">Thưởng 1 điểm chỉ số. Bỏ lỡ không bị phạt.</span>
+</div>
+<div style="background:#0f232b;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px">
+<strong>Gọi Tro</strong>
+<span style="font-size:14px">Đã thu: Giám kho</span>
+<span style="font-size:12px;color:#a9bcc2">Còn trống: Trưởng Ga, Thiết Ngưu, Soát Vé</span>
+</div>
+</div>
+</div>
+<div style="display:flex;gap:12px">
+<div style="flex:1;border:2px solid #7ddf9a;border-radius:10px;padding:14px"><div style="font-size:30px;font-weight:900;color:#7ddf9a">E</div><div style="font-size:13px">Sân thượng · xong</div></div>
+<div style="flex:1;border:2px solid #66faff;border-radius:10px;padding:14px"><div style="font-size:30px;font-weight:900;color:#66faff">D</div><div style="font-size:13px">Kho 47 · vào được</div></div>
+<div style="flex:1;border:2px solid #ffd27c;border-radius:10px;padding:14px"><div style="font-size:30px;font-weight:900;color:#ffd27c">C</div><div style="font-size:13px">Ga Mưa · cần khảo hạch</div></div>
+<div style="flex:1;border:2px solid #ff5435;background:#2a0f0c;border-radius:10px;padding:14px"><div style="font-size:30px;font-weight:900;color:#ff6b50">Cổng Đỏ</div><div style="font-size:13px">Không rút được · đồ tốt hơn</div></div>
+</div>
+</div>
+</section>
+</div>
+<div id="bar"><button id="out" aria-label="Thu nhỏ">−</button><button id="in" aria-label="Phóng to">+</button><button id="fit">Vừa màn hình</button><span>Kéo để di chuyển, lăn chuột để phóng</span></div>
+<script>
+const world = document.getElementById('world')
+let x = 0, y = 0, k = 1, drag = null
+const draw = () => (world.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')')
+function zoom(factor, cx = innerWidth / 2, cy = innerHeight / 2) {
+  const next = Math.min(3, Math.max(0.1, k * factor))
+  x = cx - ((cx - x) * next) / k
+  y = cy - ((cy - y) * next) / k
+  k = next
+  draw()
+}
+function fit() {
+  const boxes = [...world.children]
+  const w = Math.max(...boxes.map((b) => b.offsetLeft + b.offsetWidth))
+  const h = Math.max(...boxes.map((b) => b.offsetTop + b.offsetHeight))
+  k = Math.min((innerWidth - 80) / w, (innerHeight - 140) / (h + 44))
+  x = (innerWidth - w * k) / 2
+  y = 30 + 44 * k
+  draw()
+}
+addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY) }, { passive: false })
+addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) drag = [e.clientX - x, e.clientY - y] })
+addEventListener('pointermove', (e) => { if (drag) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; draw() } })
+addEventListener('pointerup', () => (drag = null))
+addEventListener('pointercancel', () => (drag = null))
+document.getElementById('in').onclick = () => zoom(1.25)
+document.getElementById('out').onclick = () => zoom(0.8)
+document.getElementById('fit').onclick = fit
+
+// Tower ledger: spend stat points.
+const base = [15, 12, 14, 11], names = ['Sức', 'Nhanh', 'Bền', 'Linh']
+const comma = (n, d) => n.toFixed(d).replace('.', ',')
+const effect = [
+  (v) => 'Sát thương chém +' + (v - 10) * 4 + '%',
+  (v) => 'Hồi né ' + comma(Math.max(0.55, 0.76 - (v - 10) * 0.01), 2) + ' giây',
+  (v) => 'Máu tối đa ' + (100 + (v - 10) * 8),
+  (v) => 'Mana ' + (100 + (v - 10) * 5) + ' · hồi ' + comma(9 + (v - 10) * 0.2, 1) + '/giây',
+]
+let add = [0, 0, 0, 0], free = 3
+function ledger() {
+  document.getElementById('free').textContent = free
+  document.getElementById('stats').innerHTML = names.map((n, i) => {
+    const v = base[i] + add[i]
+    return '<div style="display:flex;align-items:center;gap:10px"><div style="width:64px;font-weight:700">' + n +
+      '</div><div style="width:36px;font-size:20px;color:#ffac62">' + v +
+      '</div><div style="flex:1;font-size:12px;color:#a9bcc2">' + effect[i](v) +
+      '</div><button data-stat="' + i + '" aria-label="Cộng ' + n +
+      '" style="width:44px;height:44px;border-radius:8px;border:1px solid #ffac62;background:transparent;color:#ffac62;font-size:22px">+</button></div>'
+  }).join('')
+}
+document.getElementById('stats').onclick = (e) => {
+  const b = e.target.closest('[data-stat]')
+  if (b && free) { free--; add[b.dataset.stat]++; ledger() }
+}
+document.getElementById('reset').onclick = () => { add = [0, 0, 0, 0]; free = 3; ledger() }
+ledger()
+fit()
+</script>
+</body>
+</html>

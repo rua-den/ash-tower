@@ -25,7 +25,11 @@ import { squad, mutant } from './combat/rail.js'
 import { pixelRatio } from './render/mobile.js'
 import { inside, arsenal, depotBounds } from './world/depot.js'
 import { warehouse } from './world/warehouse.js'
-import { sequence } from './combat/loadout.js'
+import { sequence, supplies } from './combat/loadout.js'
+import { impact, limitFor } from './combat/poise.js'
+import { profile } from './hunt/profile.js'
+import { hunt, arenaState, toughness } from './hunt/run.js'
+import { huntPanel } from './hunt/panel.js'
 import { warden, maxHealth } from './combat/warden.js'
 import { rack, articulate } from './actors/gear.js'
 import {
@@ -49,7 +53,7 @@ import { software } from './render/software.js'
 import { buildRoof, bounds } from './world/roof.js'
 import { actor } from './actors/rig.js'
 import { pose as animate } from './actors/motion.js'
-import { audio, play, bindSound } from './core/audio.js'
+import { audio, play, cue, bindSound } from './core/audio.js'
 import { bindControls } from './input/controls.js'
 import { effects } from './vfx/effects.js'
 import { follow, lookFilter } from './render/camera.js'
@@ -153,6 +157,10 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
+// A hunt plays on a disposable campaign. Only the hunter record is kept.
+const record = map === 'san' ? profile(device) : null,
+  chase = record && hunt(record)
+hero.maxHp = hero.hp = record ? record.maxHp() : 100
 const high = ['ga-thap', 'tang-1'].includes(map),
   coach = high || map === 'boss-toa' || map === 'toa-07'
 const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
@@ -174,6 +182,7 @@ const preview = [
   'kho-47',
   'boss-47',
   'ga-mua',
+  'san',
 ].includes(map)
   ? map
   : null
@@ -270,6 +279,9 @@ if (preview)
     setItem() {},
     removeItem() {},
   }
+// The hunt arena comes from the record, not from a preview checkpoint.
+if (record)
+  storage.getItem = () => JSON.stringify(arenaState(record.data.runs))
 const startStreet = scene.children.length
 const run = route(storage),
   street = alley(scene, run, gpu),
@@ -564,6 +576,12 @@ let counterWindow = 0,
   trainPush = false,
   trainCounter = false
 if (zone()) enterZone()
+if (chase) pack.forEach(toughen)
+
+function toughen(mob) {
+  mob.hp *= toughness
+  if (mob.boss) mob.cap = mob.hp
+}
 
 function dockBounds(a) {
   a.p.x = clamp(a.p.x, -7.44, 7.44)
@@ -578,6 +596,7 @@ const panel = hub($, device, prefs, run, hero, preview, () => {
   pitch = clamp(pitch, prefs.first ? -1.2 : -0.88, prefs.first ? 1.18 : 0.39)
   look.reset(yaw, pitch)
 })
+const sheet = record && huntPanel($, record)
 const metrics = $('#metrics')
 const fpsToggle = $('#showFps')
 fpsToggle.onchange = () => {
@@ -603,7 +622,7 @@ let queued = -1,
   wait = 0,
   freeze = 0
 function use() {
-  if (!paused && !over && !jump.airborne) {
+  if (!chase && !paused && !over && !jump.airborne) {
     const before = zone(),
       day = run.state.expedition.day,
       wasLit = run.state.lit,
@@ -696,18 +715,90 @@ function flushPoses() {
     mob.poseTime = mob.poseDistance = 0
   }
 }
-function pause(msg) {
+// paused is set before the pointer is released, so the lock change that follows
+// does not open the HUB.
+function setPaused(value) {
   look.reset(yaw, pitch)
-  paused = !!msg
+  paused = value
   frames = elapsed = 0
   if (paused && document.pointerLockElement === canvas)
     document.exitPointerLock()
-  menu.hidden = !paused
   $('main').inert = paused
-  if (paused) panel.show(msg, starting)
-  $('#go').hidden = over
   controls.reset()
   queued = -1
+}
+function pause(msg) {
+  // Nothing may open the HUB, or resume the game, behind a hunt panel.
+  if (held) return
+  setPaused(!!msg)
+  menu.hidden = !paused
+  if (paused) panel.show(msg, starting)
+  $('#go').hidden = over
+}
+// While a hunt panel is open there is no simulation and no player input.
+function hold() {
+  held = true
+  setPaused(true)
+  menu.hidden = true
+}
+// Call straight from a click, so audio and pointer lock are allowed.
+function release() {
+  sheet.hide()
+  held = false
+  setPaused(false)
+  audio()
+  controls.resume()
+}
+function restock() {
+  seq.cancel()
+  Object.assign(stock, supplies())
+}
+function spawnPhase(list) {
+  restock()
+  for (const [kind, x, z] of list) toughen(addNew(kind, x, z))
+  engaged = true
+}
+function startHunt() {
+  chase.begin()
+  fitHero()
+  restock()
+  release()
+  hud.notify('Dọn bầy quái để gọi Cổ Thụ', 2)
+}
+function bankHunt() {
+  sheet.hide()
+  chase.bank()
+  showResult()
+}
+function stayHunt() {
+  spawnPhase(chase.stay())
+  release()
+  hud.notify('Đợt cuồng nộ · Đừng gục ngã', 2)
+}
+// Moves the hunt on once the pack is empty. Returns how many enemies arrived.
+function advanceHunt() {
+  const from = chase.state.phase,
+    list = chase.cleared(),
+    { phase } = chase.state
+  if (phase === from) return 0
+  if (phase === 'choice') {
+    hold()
+    sheet.choice(bankHunt, stayHunt)
+  } else if (phase === 'done') showResult()
+  else {
+    spawnPhase(list)
+    hud.notify('Cổ Thụ trỗi dậy · Canh vòng rễ', 2)
+  }
+  return list.length
+}
+function showResult() {
+  over = true
+  hold()
+  const { result, pending, earned } = chase.state
+  sheet.result({ result, cores: pending, earned }, () => {
+    sheet.hide()
+    location.reload()
+  })
 }
 $('#pause').onclick = () => pause('Tạm dừng')
 $('#go').onclick = () => {
@@ -821,7 +912,8 @@ function action(k) {
   if (counterSwing) counterWindow = 0
   if (!heavy) combo *= -1
   attack = duration(heavy)
-  play(heavy ? 360 : 580, 0.26, 0.2)
+  // Quiet, so the hit or miss cue at contact stands out.
+  play(heavy ? 360 : 580, 0.26, 0.07)
   let target = enemies()
     .filter((a) => a.hp > 0 && hero.p.distanceTo(a.p) < 3.25)
     .sort((a, b) => hero.p.distanceTo(a.p) - hero.p.distanceTo(b.p))[0]
@@ -831,6 +923,9 @@ function action(k) {
       : yaw
 }
 function shoot(w) {
+  const weapon = w?.id ?? 'beam',
+    before = landed,
+    wound = (mob, n) => damage(mob, n, hero, true, weapon)
   const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
   if (w) {
     fireCD =
@@ -854,24 +949,22 @@ function shoot(w) {
         .add(shot.origin)
       forks[i].fire({ origin: shot.origin, end }, flare.color)
     }
-    for (const mob of spread(shot, enemies(), walls()))
-      damage(mob, w.splash, hero, true)
+    for (const mob of spread(shot, enemies(), walls())) wound(mob, w.splash)
   }
   if (w?.id === 'lance') {
-    for (const mob of pierce(shot, enemies(), walls()))
-      damage(mob, w.damage, hero, true)
+    for (const mob of pierce(shot, enemies(), walls())) wound(mob, w.damage)
   }
   beam.fire(shot, w?.color)
   if (shot.target) {
     if (w?.id === 'arc')
-      chain(shot.target, enemies(), damage, hero, fx, connectArc)
+      chain(shot.target, enemies(), wound, hero, fx, connectArc)
     const bonus =
       w?.id === 'chime'
         ? (run.state.expedition.forged ? 2 : 0) +
           (run.state.expedition.awakened ? 2 : 0)
         : 0
-    damage(shot.target, (w?.damage ?? 2) + bonus, hero, true)
-    if (w?.id === 'chime') {
+    wound(shot.target, (w?.damage ?? 2) + bonus)
+    if (w?.id === 'chime' && !chase) {
       const ex = run.state.expedition,
         old = ex.mastery
       practiceHit(ex)
@@ -887,7 +980,7 @@ function shoot(w) {
           mob.hp &&
           mob.p.distanceTo(shot.target.p) < 3.2
         )
-          damage(mob, 2, hero, true)
+          wound(mob, 2)
     }
     $('#reticle').animate(
       [
@@ -900,25 +993,49 @@ function shoot(w) {
       170,
     )
   }
+  if (landed === before) cue('miss')
   play(
     w?.id === 'ak' ? 85 : w?.id === 'bow' ? 420 : 740,
     w?.id === 'ak' ? 0.07 : 0.25,
     0.18,
   )
 }
-function damage(a, n, from, ranged = false) {
-  a.hp = max(0, a.hp - n)
-  if (!a.boss) {
-    a.stun = a.z ? 0.36 : 0.16
+// Enemy hits landed so far, to tell a swing or shot that touched nothing.
+let landed = 0
+function damage(a, n, from, ranged = false, weapon, extra = 0) {
+  const u = a.p.clone().sub(from.p).normalize()
+  // The hero has no z and staggers on every hit.
+  if (!a.z) {
+    a.hp = max(0, a.hp - n)
+    a.stun = 0.16
     a.wind = 0
+    shake = 0.11
+    play(93, 0.33, 0.52)
+    a.p.addScaledVector(u, knockback(n))
+    fx.burst(a.p, 'hit')
+    $('#hurt').style.opacity = 1
+    return
   }
-  shake = a.z ? 0.055 : 0.11
-  if (a.z && !ranged) freeze = heavy ? 0.057 : 0.033
-  play(a.z ? 135 : 93, 0.33, 0.52)
-  let u = a.p.clone().sub(from.p).normalize()
-  if (!a.boss) a.p.addScaledVector(u, knockback(n))
+  if (!a.hp) return
+  landed++
+  const left = a.hp - n * (record ? record.scale(weapon) : 1)
+  // Scaled damage must not leave a float crumb alive.
+  a.hp = left > 1e-6 ? left : 0
+  // Enemies stun and drop their attack only when their poise breaks.
+  const broke = impact(a, weapon, extra)
+  // Only the breaking hit shoves fully, so knockback cannot pin either.
+  if (!a.boss) a.p.addScaledVector(u, knockback(n) * (broke ? 1 : 0.15))
+  if (!a.hp) {
+    a.wind = 0
+    chase?.kill(!!a.boss)
+  }
+  shake = 0.055
+  // Hit-stop only ever lengthens, so a later hit cannot cut a break's short.
+  if (!ranged) freeze = max(freeze, heavy ? 0.057 : 0.033)
+  else if (weapon !== 'ak') freeze = max(freeze, 0.02)
+  if (broke) freeze = max(freeze, 0.06)
+  cue(broke ? 'break' : 'hit')
   fx.burst(a.p, 'hit')
-  if (!a.z) $('#hurt').style.opacity = 1
 }
 function tick(d) {
   time += d
@@ -1006,12 +1123,20 @@ function tick(d) {
   attack = max(0, attack - d)
   dodge = max(0, dodge - d)
   if (crossedContact(before, attack, heavy)) {
+    const struck = landed
     for (let a of enemies()) {
       let l = hero.p.distanceTo(a.p),
         b = atan2(hero.p.x - a.p.x, hero.p.z - a.p.z)
       const power = hitPower(l, b - hero.root.rotation.y, heavy)
       if (a.hp && power) {
-        damage(a, power + (counterSwing ? 2 : 0), hero)
+        damage(
+          a,
+          power + (counterSwing ? 2 : 0),
+          hero,
+          false,
+          heavy ? 'spin' : 'sword',
+          counterSwing ? 3 : 0,
+        )
         if (counterSwing) {
           fx.burst(a.p, 'perfect')
           hud.notify('Phản kích! +2', 0.85)
@@ -1019,6 +1144,7 @@ function tick(d) {
         }
       }
     }
+    if (landed === struck) cue('miss')
   }
   constrain(hero.p, prev, run.state.open)
   const delta = hero.root.rotation.y - prevYaw
@@ -1035,7 +1161,8 @@ function tick(d) {
         ? (actor, near) =>
             forestAlert(
               actor,
-              hero.p,
+              // A hunt has no camp to hide in while picking off the pack.
+              chase ? { x: hero.p.x, z: max(hero.p.z, 1689) } : hero.p,
               run.state.expedition,
               Math.hypot(velocity.x, velocity.z) > 3.8 ||
                 attack > 0 ||
@@ -1076,6 +1203,12 @@ function tick(d) {
   })
   constrain(hero.p, prev, run.state.open)
   fx.update(d, prefs.first ? 0 : attack, heavy, combo, dodge)
+  // A hunt ends on death. It never respawns.
+  if (!hero.hp && chase) {
+    chase.die()
+    showResult()
+    return
+  }
   if (!hero.hp && training) {
     hero.hp = 100
     hero.stun = 0
@@ -1126,6 +1259,32 @@ function showText(selector, value) {
   const el = $(selector)
   if (el.textContent !== value) el.textContent = value
 }
+function refreshHealth() {
+  $('#hp').style.width = (100 * hero.hp) / hero.maxHp + '%'
+  showText('#num', String(hero.hp))
+}
+// Full health at the record's current maximum, before a hunt begins.
+function fitHero() {
+  hero.maxHp = hero.hp = record.maxHp()
+  refreshHealth()
+}
+function huntGoal(left) {
+  const { phase } = chase.state
+  return phase === 'wave'
+    ? 'Dọn bầy quái · Còn ' +
+        left +
+        ' · ' +
+        habitat(run.state.expedition).cover
+    : phase === 'boss'
+      ? 'Hạ Cổ Thụ · Né vòng rễ'
+      : phase === 'enraged'
+        ? 'Đợt cuồng nộ · Còn ' + left
+        : phase === 'choice'
+          ? 'Mang lõi về hay ở lại'
+          : phase === 'done'
+            ? 'Chuyến săn đã kết thúc'
+            : 'Chuẩn bị đi săn'
+}
 function refreshHud(d) {
   let remaining = 0
   for (const mob of enemies()) if (mob.hp) remaining++
@@ -1146,7 +1305,10 @@ function refreshHud(d) {
       run.save(hero.p)
       hud.notify('Ổ nguồn đã tắt · Cầu thang an toàn', 2)
     }
-    if (!remaining) {
+    if (chase) {
+      // A hunt gives no expedition progress or rewards.
+      if (!remaining) remaining = advanceHunt()
+    } else if (!remaining) {
       if (id >= 7 || (id === 6 && run.state.lit)) {
         const event = resolveEncounter(x, id, pack)
         if (event === 'hunt') {
@@ -1261,6 +1423,14 @@ function refreshHud(d) {
           ? voltage
           : maxHealth)
   $('#warden').hidden = !foe?.hp
+  // The stagger bar fills with poise, and reads full while the boss is broken.
+  const broken = !!foe?.hp && foe.broken > 0
+  $('#warden').classList.toggle('broken', broken)
+  $('#poise').style.width = broken
+    ? '100%'
+    : foe?.hp
+      ? (100 * (foe.poise || 0)) / limitFor(foe).max + '%'
+      : '0%'
   if (foe?.hp) {
     showText(
       '#warden span',
@@ -1277,7 +1447,7 @@ function refreshHud(d) {
               : 'GIÁM KHO') +
         (foe.hp <= cap / 2 ? ' · CUỒNG NỘ' : '') +
         ' · ' +
-        foe.hp +
+        Math.ceil(foe.hp - 1e-6) +
         ' / ' +
         cap,
     )
@@ -1299,8 +1469,7 @@ function refreshHud(d) {
   showText('#bolt i', boltCD ? boltCD.toFixed(1) : '')
   showText('#pulse i', cooldown ? cooldown.toFixed(1) : '')
   showText('#dash i', hero.cd > 0 ? hero.cd.toFixed(1) : '')
-  $('#hp').style.width = hero.hp + '%'
-  showText('#num', String(hero.hp))
+  refreshHealth()
   $('#hurt').style.opacity = max(0, +$('#hurt').style.opacity - 2 * d)
   if (!remaining && !run.state.clear) {
     run.state.clear = true
@@ -1328,17 +1497,34 @@ function refreshHud(d) {
     if (!remaining)
       showText('#note', 'Mở HUB để tập lại hoặc trở về chiến dịch')
   }
+  if (chase) {
+    showText(
+      '#zone',
+      'SĂN LÕI　/　' + habitat(run.state.expedition).name.toUpperCase(),
+    )
+    showText('#goal', huntGoal(remaining))
+    showText(
+      '#slots',
+      `Cấp ${record.data.level} · Chuyến này +${chase.state.earned} XP`,
+    )
+    $('#pointer').hidden = true
+    $('#use').hidden = true
+  }
 }
 let starting = true,
+  held = false,
   last = performance.now()
 function frame(t) {
   let d = clamp((t - last) * 0.001, 0.0001, 0.18)
   last = t
+  // Points spent on the prepare screen show in the HP bar at once.
+  if (chase?.state.phase === 'ready') fitHero()
   if (!paused) {
     if (keys.ArrowLeft || keys.ArrowRight)
       look.push(d * (keys.ArrowLeft ? -2 : 2), 0, prefs.first)
     ;[yaw, pitch] = look.step(yaw, pitch, d, prefs)
-    let budget = d
+    // A hunt draws one posed step, then waits for the player.
+    let budget = chase && starting ? 1 / 60 : d
     while (budget > 0 && !paused) {
       const step = min(budget, 1 / 45)
       budget -= step
@@ -1365,7 +1551,12 @@ function frame(t) {
     } else renderer.render(scene, cam, prefs.first ? viewModel : null)
     if (starting) {
       $('#loading').remove()
-      if (!preview) pause('Trạm trú ẩn')
+      if (chase) {
+        hold()
+        // A first save lets the panel warn when progress cannot be kept.
+        record.save()
+        sheet.prepare(startHunt)
+      } else if (!preview) pause('Trạm trú ẩn')
       starting = false
     }
     frames++
