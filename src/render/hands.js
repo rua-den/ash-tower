@@ -1,3 +1,4 @@
+import { sample, activePose } from '../actors/weapon-motion.js'
 import { rack, articulate, supportPoint } from '../actors/gear.js'
 import * as T from '../../vendor/three/three.js'
 import { swing } from '../combat/rules.js'
@@ -73,7 +74,7 @@ export function hands(hero) {
   const handBind = new T.Quaternion().setFromEuler(
     new T.Euler(Math.PI / 2, 1.19, 0, 'YXZ'),
   )
-  const neutral = { draw: 0, tilt: 0, chant: 0, drop: 0, reach: 0, release: 0 }
+  const stance = {}
   const support = new T.Vector3()
   sword.scale.setScalar(0.72)
   scene.add(sword, new T.HemisphereLight(0xffefdf, 0x8ba3ae, 2.2))
@@ -123,10 +124,17 @@ export function hands(hero) {
       -0.48 - sway - 0.103 * cast - 0.035 * swingArm,
     )
     left.rotation.set(1.92 + 0.16 * swingArm + 0.18 * cast, -0.22, 0.3, 'YXZ')
+    sample(stance, 'sword', hero.breath ?? (time / 3.3) % 1)
+    const ease = (1 - cut) * (1 - stride)
     right.position.set(
-      (0.161 * (1 - cut) + 0.136 * across + 0.022 * cut - 0.011 * swingArm) *
+      (0.148 * (1 - cut) +
+        stance.x * ease +
+        0.136 * across +
+        0.022 * cut -
+        0.011 * swingArm) *
         width,
-      -0.185 +
+      -0.187 +
+        stance.y * ease +
         breath +
         air -
         drop +
@@ -134,19 +142,17 @@ export function hands(hero) {
         0.062 * across -
         0.029 * cast -
         0.019 * swingArm,
-      -0.535 + sway - 0.14 * cut,
-    )
-    right.rotation.set(
-      1.96 - 0.09 * swingArm + 0.28 * cut,
-      0.32,
-      -0.39 + 0.12 * across,
-      'YXZ',
+      -0.54 + stance.z * ease + sway - 0.14 * cut,
     )
     sword.position.copy(right.position)
     sword.rotation.set(
-      -0.57 - 0.45 * cut + 0.19 * across - 0.084 * swingArm,
+      -0.55 +
+        stance.lean * ease -
+        0.45 * cut +
+        0.19 * across -
+        0.084 * swingArm,
       -0.026 - 0.68 * across + 0.055 * swingArm,
-      0.16 - 0.26 * across,
+      0.135 + stance.turn * ease - 0.26 * across,
       'YXZ',
     )
     const id = hero.weapon || 'sword'
@@ -156,37 +162,41 @@ export function hands(hero) {
       // Keep the guard and glove at the same model scale.
       sword.scale.setScalar(size)
     } else {
-      const pose = hero.motion || neutral
+      const pose = activePose(hero)
       const { draw, tilt, chant, release } = pose
       articulate(sword, id, pose, hero.stock || { arrows: 1 })
       const kick = hero.kick || 0
       const bow = id === 'bow',
         book = id === 'book'
       right.position.set(
-        (book ? 0.075 : bow ? 0.102 : 0.135) * width -
-          0.045 * tilt -
-          0.025 * draw,
-        -0.173 +
-          air +
-          breath +
-          kick * 0.014 +
-          0.07 * draw +
-          0.04 * chant +
-          0.04 * tilt,
-        (book ? -0.48 : bow ? -0.63 : -0.395) +
-          kick * 0.04 -
-          0.115 * draw -
-          0.068 * release -
-          0.095 * tilt,
+        ((book ? 0.096 : bow ? 0.091 : 0.127) + pose.x - 0.009 * swingArm) *
+          width,
+        (book ? -0.231 : -0.173) + air + breath + kick * 0.014 + pose.y - drop,
+        (book ? -0.585 : bow ? -0.656 : -0.426) +
+          kick * 0.04 +
+          pose.z +
+          sway * 0.46,
       )
       sword.position.copy(right.position)
-      sword.scale.setScalar(size * (book ? 0.93 : bow ? 0.82 : 0.77))
+      sword.scale.setScalar(size * (book ? 0.72 : bow ? 0.82 : 0.77))
       sword.rotation.set(
-        (book ? 0.47 : 0.02) + kick * 0.08 + 0.24 * tilt - 0.18 * chant,
-        (book ? 0 : bow ? -0.26 : 0.115) * width + 0.43 * tilt,
-        bow ? -0.21 + 0.15 * draw : -0.67 * tilt,
+        (book ? 0.39 : 0.02) +
+          kick * 0.08 +
+          0.2 * tilt -
+          0.14 * chant +
+          pose.lean * 0.24,
+        (book ? 0.02 : bow ? -0.32 : 0.115) * width +
+          0.38 * tilt +
+          pose.turn * 0.13,
+        bow ? -0.21 + 0.15 * draw : -0.58 * tilt + pose.bank,
         'YXZ',
       )
+      if (book) {
+        // Keep the flash below the aiming ray, including portrait lenses.
+        const rune = sword.getObjectByName('rune')
+        rune.scale.setScalar(0.6 + 0.18 * chant - 0.27 * release)
+        rune.position.set(0, 0.04 * chant, -0.17 * release)
+      }
       supportPoint(support, id, pose)
       left.position
         .copy(
@@ -195,7 +205,17 @@ export function hands(hero) {
             .applyQuaternion(sword.quaternion),
         )
         .add(sword.position)
-      left.rotation.set(1.93, -0.58, 0.38, 'YXZ')
+      if (book) {
+        // The casting hand is free. Sweep left of the reticle as it rises.
+        left.position.x -= 0.13 * chant * size
+        left.position.y -= 0.045 * chant
+      }
+      left.rotation.set(
+        1.93 + 0.27 * chant - 0.29 * release - 0.31 * pose.drop,
+        -0.58 - 0.28 * draw + 0.37 * tilt,
+        0.38 + 0.4 * chant - 0.45 * pose.reach,
+        'YXZ',
+      )
       if (book) right.rotation.set(1.89, 0.26, -0.44, 'YXZ')
       else right.quaternion.copy(sword.quaternion).multiply(handBind)
     }

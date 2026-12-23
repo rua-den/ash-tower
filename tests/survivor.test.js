@@ -269,3 +269,85 @@ test('FPS glove axis tracks hilt during sword cuts in portrait and landscape', a
         assert.ok(right.position.distanceTo(socket.position) < 1e-6)
       }
 })
+
+for (const hz of [30, 60, 120])
+  test(
+    'Blender upper body and FPS gear share pose while moving at ' + hz + ' Hz',
+    async () => {
+      const { hands } = await import('../src/render/hands.js')
+      const { sequence, supplies } = await import('../src/combat/loadout.js')
+      const { supportPoint, articulate, rack } =
+        await import('../src/actors/gear.js')
+      const { activePose } = await import('../src/actors/weapon-motion.js')
+      const stock = supplies({ mag: 3 }),
+        q = sequence(stock)
+      const a = {
+        ...survivor(model),
+        phase: 0,
+        stun: 0,
+        gait: 0,
+        motion: q.pose,
+        stock,
+      }
+      const view = hands(a),
+        select = rack(a.sword)
+      const [left, , socket] = view.scene.children
+      for (const [weapon, action, part] of [
+        ['ak', 'reload', 'mag'],
+        ['book', 'book', 'recto'],
+        ['bow', 'bow', 'arrow'],
+      ]) {
+        a.weapon = weapon
+        select(weapon)
+        assert.ok(q.start(action))
+        let gap = 0
+        for (let i = 0; i < 2 * hz && q.kind; i++) {
+          q.step(1 / hz)
+          a.animate(a, 1 / hz, i < hz * 0.2 ? 0 : 3.45, {
+            attack: 0,
+            heavy: false,
+            combo: 1,
+            dodge: 0,
+          })
+          const pose = activePose(a)
+          articulate(a.sword, weapon, pose, stock)
+          const palm = a.rig
+            .getBoneByName('HandL')
+            .localToWorld(new Vector3(0.017, -0.087, -0.014))
+          const target = a.sword.localToWorld(
+            supportPoint(new Vector3(), weapon, pose),
+          )
+          gap = Math.max(gap, palm.distanceTo(target))
+          for (const aspect of [0.46, 1.78]) {
+            view.update(aspect, i / hz, 0, 1, false, 0, 0)
+            const support = socket.localToWorld(
+              supportPoint(new Vector3(), weapon, pose),
+            )
+            if (weapon !== 'book')
+              assert.ok(support.distanceTo(left.position) < 1e-6)
+            else
+              assert.ok(
+                Math.hypot(left.position.x, left.position.y) > 0.085,
+                'glove over crosshair',
+              )
+            const fp = socket.getObjectByName(part),
+              tp = a.sword.getObjectByName(part)
+            assert.equal(fp.visible, tp.visible)
+            assert.ok(fp.position.distanceTo(tp.position) < 1e-7)
+            if (weapon === 'book') {
+              const center = socket
+                .getObjectByName('rune')
+                .localToWorld(new Vector3(0, 0.18, 0))
+              assert.ok(
+                Math.hypot(center.x, center.y) > 0.06,
+                'rune over crosshair',
+              )
+            }
+          }
+        }
+        assert.ok(gap < 0.065, weapon + ' palm error ' + gap)
+      }
+      // Keep the shared shipping rig clean for the next test case.
+      for (const o of [...a.sword.children]) o.removeFromParent()
+    },
+  )

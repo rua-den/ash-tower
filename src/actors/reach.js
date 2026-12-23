@@ -4,12 +4,16 @@ export function reach(arm, elbow, hand) {
   const axis = new T.Vector3(),
     pole = new T.Vector3(),
     fore = new T.Vector3()
-  const a = elbow.position.length(),
-    b = hand.position.length()
+  const palm = new T.Vector3(0.017, -0.087, -0.014)
+  const a = elbow.position.length()
   const upper = elbow.position.clone().normalize(),
     lower = hand.position.clone().normalize()
   const side = Math.sign(arm.position.x)
   return (point) => {
+    // Solve up to the glove contact point, not the wrist bone.
+    lower.copy(palm).applyQuaternion(hand.quaternion).add(hand.position)
+    const b = lower.length()
+    lower.normalize()
     axis.subVectors(point, arm.position)
     const d = T.MathUtils.clamp(axis.length(), 0.085, a + b - 0.001)
     axis.normalize()

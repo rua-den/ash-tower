@@ -101,3 +101,7 @@ npm test
 ```
 
 Giữ tên xương và bốn clip Idle, Walk, Run, Sprint khi xuất lại. Hệ thống chiến đấu trong src/actors/survivor.js điều khiển tay, thân, chân và điểm gắn Sword sau khi trộn clip. Nếu mạng không tải được GLB, game dùng lại hình nhân cũ.
+
+## Dựng lại chuyển động vũ khí
+
+Từ thư mục gốc của repo, dùng Blender 4.3.2 và chạy `blender -b art/Survivor.blend --python art/weapons.py`. Script dựng bốn Action trên rig Ash trong bộ nhớ, xuất các đường cong sang `src/actors/weapon-curves.js` và giữ nguyên GLB gốc. Các frame 0–100 biểu diễn phần trăm thời lượng. Camera thứ nhất dùng các kênh vị trí riêng để giữ tay và hiệu ứng trong khung hình. Camera thứ ba kết hợp các kênh khớp với bước chạy và tính vị trí khuỷu tay theo điểm nắm. Chạy `npm test` sau khi xuất lại.

@@ -1,3 +1,4 @@
+import { sample } from '../actors/weapon-motion.js'
 // A single simulation clock drives both cameras. Debit only at release.
 export function supplies(data = {}) {
   const read = (name, cap) =>
@@ -41,6 +42,7 @@ export function sequence(pool) {
     )
       return false
     kind = id
+    sample(pose, kind, 0)
     spent = false
     return true
   }
@@ -49,11 +51,10 @@ export function sequence(pool) {
     if (!kind) return
     t = Math.min(1, t + dt / durations[kind])
     const curve = (a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d))
+    pose.phase = t
+    sample(pose, kind, t)
     let event
     if (kind === 'reload') {
-      pose.tilt = curve(0, 0.21, 0.77, 1)
-      pose.reach = curve(0.04, 0.25, 0.74, 0.96)
-      pose.drop = curve(0.26, 0.48, 0.55, 0.73)
       if (!spent && t >= 0.74) {
         const n = Math.min(pool.reserve, 30 - pool.mag)
         pool.mag += n
@@ -64,8 +65,6 @@ export function sequence(pool) {
     } else {
       const bow = kind === 'bow',
         point = bow ? 0.68 : 0.57
-      pose.draw = bow ? curve(0, 0.6, point, 0.76) : 0
-      pose.chant = bow ? 0 : curve(0, 0.51, point, 0.95)
       pose.release = curve(point, point + 0.09, point + 0.12, 1)
       if (!spent && t >= point) {
         if (bow) pool.arrows--

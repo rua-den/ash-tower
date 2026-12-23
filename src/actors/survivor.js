@@ -1,3 +1,4 @@
+import { sample, activePose } from './weapon-motion.js'
 import { reach } from './reach.js'
 import { supportPoint } from './gear.js'
 import * as T from '../../vendor/three/three.js'
@@ -39,7 +40,8 @@ export function survivor(gltf) {
   const point = new T.Vector3(),
     tip = new T.Vector3(),
     axis = new T.Vector3(0, 0, -1)
-  const neutral = { draw: 0, chant: 0, tilt: 0, release: 0, drop: 0, reach: 0 }
+  let breath = 0
+  const guardPose = {}
   // Allow forearm pronation around its actual bind axis. Reserve only
   // the last 34 degrees of blade elevation for wrist flexion.
   const shaft = wrist.position.clone().normalize()
@@ -246,14 +248,28 @@ export function survivor(gltf) {
     ch.rotation.z += 0.21 * duck
     // Low outside guard standing, point trailing clear of the legs in a run.
     // Resolve the desired blade direction in the hand's frame.
+    breath = (breath + dt / 3.3) % 1
+    a.breath = breath
+    const stance = sample(guardPose, 'sword', breath)
+    const relax =
+      (1 - run) * (1 - blend) * (1 - duck) * (1 - thrust) * (1 - stopWeight)
+    if (!a.weapon || a.weapon === 'sword') {
+      pose(arm, stance.arm, stance.sweep, stance.out, relax)
+      pose(elbow, stance.elbow, 0, stance.roll, relax)
+      ch.rotation.y += stance.turn * relax
+      ch.rotation.z += stance.bank * relax
+    }
     const guard =
-      0.78 +
-      1.655 * guardMix +
+      0.68 +
+      stance.turn * relax +
+      1.755 * guardMix +
       0.165 * sprint +
       0.09 * run * Math.sin(a.phase - 0.4)
     const yaw = lerp(guard, 1.57 * side - 0.11, weight)
     const elevation = lerp(
-      -0.43 +
+      -0.31 +
+        stance.lean * relax -
+        0.12 * guardMix +
         0.09 * run +
         0.24 * duck +
         0.17 * thrust +
@@ -323,44 +339,58 @@ export function survivor(gltf) {
       const book = a.weapon === 'book',
         bow = a.weapon === 'bow'
       const kick = a.kick || 0
-      const motion = a.motion || neutral
+      const motion = activePose(a)
       const { draw, tilt, chant, release } = motion
+      ch.rotation.x += motion.lean
+      ch.rotation.y += motion.turn
+      ch.rotation.z += motion.bank
+      bone('Neck').rotation.y -= motion.turn * 0.72
+      bone('Neck').rotation.x -= motion.lean * 0.6
       pose(
         arm,
-        (bow
-          ? 1.08 + 0.39 * draw
-          : book
-            ? 0.61 + 0.3 * chant + 0.25 * release
-            : 0.43 + 0.15 * tilt) -
-          kick * 0.12,
-        0.36,
-        0.02,
+        motion.arm -
+          kick * 0.09 +
+          0.037 * pump -
+          (book || bow ? 0 : 0.24 * (1 - tilt)),
+        motion.sweep,
+        motion.out,
         1,
       )
       pose(
         elbow,
-        bow ? 0.58 - 0.47 * draw : 1.32 - 0.32 * release,
-        0.1,
-        -0.25,
+        motion.elbow - 0.03 * pump + (book || bow ? 0 : 0.24 * (1 - tilt)),
+        0,
+        motion.roll,
         1,
       )
-      wrist.quaternion.identity()
+      // Keep the right knuckles perpendicular to the forearm during the
+      // lift. The separate weapon pivot retains aim when the wrist rolls.
+      wrist.rotation.set(
+        book ? -0.14 * chant : 0.07 * draw,
+        0.12 * tilt - 0.09 * draw,
+        0.19 * tilt + 0.05 * chant,
+      )
       frame.copy(hips.quaternion).multiply(ch.quaternion)
       target.setFromEuler(
         angles.set(
-          (a.pitch || 0) + kick * 0.08 + 0.24 * tilt,
-          bow ? -0.31 : 0.32 * tilt,
-          bow ? -0.2 + 0.14 * draw : -0.67 * tilt,
+          (a.pitch || 0) +
+            kick * 0.08 +
+            0.24 * tilt +
+            (book ? 0.32 - 0.2 * chant : 0),
+          bow ? -0.41 - 0.16 * draw : 0.32 * tilt,
+          bow ? -0.2 + 0.14 * draw : -0.58 * tilt + 0.08 * chant,
         ),
       )
       const local = frame.invert().multiply(target)
       sword.quaternion
-        .copy(elbow.quaternion)
+        .copy(wrist.quaternion)
         .invert()
+        .multiply(target.copy(elbow.quaternion).invert())
         .multiply(target.copy(arm.quaternion).invert())
         .multiply(local)
       point
         .copy(sword.position)
+        .applyQuaternion(wrist.quaternion)
         .add(wrist.position)
         .applyQuaternion(elbow.quaternion)
         .add(elbow.position)
@@ -368,10 +398,12 @@ export function survivor(gltf) {
         .add(arm.position)
       supportPoint(tip, a.weapon, motion).applyQuaternion(local)
       point.add(tip)
-      // Aim the open hand at the string, spell or magazine, not its wrist.
-      point.z += 0.08
+      off.rotation.set(
+        0.08 + 0.23 * chant - 0.17 * release,
+        -0.2 * draw - 0.18 * tilt,
+        0.18 * tilt + 0.21 * chant,
+      )
       aimLeft(point)
-      off.quaternion.identity()
     } else {
       tip
         .set(0, 1, 0)

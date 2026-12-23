@@ -22,6 +22,7 @@ export function gearModel(id) {
   if (id === 'book') {
     for (const s of [-1, 1]) {
       const leaf = g(m, s * 0.101, 0.042, 0)
+      leaf.name = s > 0 ? 'recto' : 'verso'
       leaf.rotation.z = s * 0.19
       B(leaf, 0x57202a, 0, 0, 0, 0.214, 0.043, 0.307)
       B(leaf, 0xe3c399, 0, 0.026, 0, 0.194, 0.031, 0.278)
@@ -95,6 +96,10 @@ export function gearModel(id) {
       B(mag, steel, 0, 0.048 - 0.033 * i, z, 0.059, 0.011, 0.072).rotation.x =
         0.15 + i * 0.11
     }
+    const spent = mag.clone()
+    spent.name = 'spent'
+    spent.visible = false
+    m.add(spent)
     B(m, amber, 0, 0.18, -0.15, 0.068, 0.012, 0.043)
     B(m, brass, 0, 0.031, -0.072, 0.018, 0.017, 0.09)
   }
@@ -121,20 +126,37 @@ export function articulate(socket, id, pose, stock) {
   const { draw, drop, chant, release } = pose
   if (id === 'bow') {
     const arrow = model.getObjectByName('arrow')
-    arrow.position.z = 0.25 * draw
-    arrow.visible = !!stock.arrows && !release
+    arrow.position.z = -0.14 + 0.25 * draw
+    arrow.visible = !!stock.arrows && !release && !(pose.phase >= 0.68)
     for (const sign of [-1, 1]) {
       const part = model.getObjectByName(sign > 0 ? 'top' : 'bottom')
-      cord.set(0, -sign * 0.7, 0.22 + 0.25 * draw)
+      cord.set(0.024, -sign * 0.7, 0.08 + 0.25 * draw)
       part.scale.y = cord.length()
-      part.position.set(0, sign * 0.35, 0.24 + 0.125 * draw)
+      part.position.set(0.012, sign * 0.35, 0.17 + 0.125 * draw)
       part.quaternion.setFromUnitVectors(up, cord.normalize())
     }
   } else if (id === 'ak') {
     const mag = model.getObjectByName('mag')
-    mag.position.set(-0.064 * drop, -0.265 * drop, 0.07 * drop)
-    mag.rotation.x = -0.36 * drop
+    const spent = model.getObjectByName('spent')
+    const t = pose.phase || 0
+    const fall = T.MathUtils.clamp((t - 0.39) / 0.26, 0, 1)
+    spent.visible = t >= 0.25 && t < 0.65
+    mag.visible = t < 0.25 || t >= 0.47
+    if (spent.visible) {
+      const travel = t < 0.39 ? drop : 0.9
+      spent.position.set(
+        -0.06 * travel + 0.18 * fall,
+        -0.23 * travel - 0.98 * fall * fall,
+        0.065 * travel - 0.26 * fall,
+      )
+      spent.rotation.set(-0.22 * travel + 1.48 * fall, 0, 0.65 * fall)
+    }
+    mag.position.set(-0.135 * drop, -0.23 * drop, 0.09 * drop)
+    mag.rotation.x = -0.22 * drop
   } else {
+    const open = 0.19 - 0.125 * chant + 0.18 * release
+    model.getObjectByName('recto').rotation.z = open
+    model.getObjectByName('verso').rotation.z = -open
     const rune = model.getObjectByName('rune')
     rune.rotation.y = chant * 3.5 + release * 0.8
     rune.position.set(0, 0.083 * chant, -0.27 * release)
@@ -142,16 +164,18 @@ export function articulate(socket, id, pose, stock) {
   }
 }
 export function supportPoint(v, id, p) {
-  if (id === 'bow') return v.set(0.024, 0, 0.35 + 0.25 * p.draw)
+  if (id === 'bow') return v.set(0.024, 0, 0.21 + 0.25 * p.draw)
   if (id === 'book')
     return v.set(
-      -0.115 - 0.075 * p.chant,
+      -0.115 -
+        0.075 * p.chant -
+        0.055 * Math.sin((p.phase || 0) * Math.PI * 2) * p.chant,
       0.04 + 0.23 * p.chant,
-      -0.17 * p.release,
+      -0.055 * p.release,
     )
   return v.set(
-    -0.064 * p.drop,
-    0.078 - 0.141 * p.reach - 0.265 * p.drop,
-    -0.36 + 0.18 * p.reach + 0.07 * p.drop,
+    -(0.06 + 0.075 * T.MathUtils.smoothstep(p.phase || 0, 0.38, 0.47)) * p.drop,
+    0.078 - 0.141 * p.reach - 0.27 * p.drop,
+    -0.274 + 0.094 * p.reach + 0.09 * p.drop,
   )
 }

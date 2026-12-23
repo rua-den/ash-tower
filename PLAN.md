@@ -6,7 +6,8 @@
 - Đã chỉnh cán, chắn tay và điểm xoay kiếm theo tay phải ở cả hai camera. Các mẫu vũ khí được dựng trong Three.js.
 - Đã đồng bộ hai góc nhìn cho thao tác kéo dây, niệm phép và thay băng. Cổ tay cầm kiếm gập tối đa 34 độ, cẳng tay xoay theo hướng lưỡi.
 - Thêm đạn, tên, mana, thùng tiếp tế và [Giám kho](https://ash-tower.kans-3029.chatgpt.site/?map=boss-47). Lượt cũ đã dọn kho có thể gặp boss mà không cần đánh lại năm zombie.
-- Tiếp theo, kiểm tra tầm với tay trái, thao tác ngắm và tốc độ khung hình trên điện thoại thật. Cân bằng đạn và thời gian hồi mana theo lượt chơi.
+- Dựng bốn chuyển động trên rig Ash bằng Blender 4.3.2. Hai camera dùng chung nhịp cho tư thế kiếm, kéo dây cung, nạp đạn và niệm phép. Tay trái bám điểm tiếp xúc trên dây hoặc băng đạn. Khi niệm, tay trái vẽ vòng cung và để trống tâm ngắm.
+- Test trên rig khi đứng và chạy ở 30, 60, 120 Hz, kiểm tra góc nhìn dọc và ngang. Tiếp theo, đo hiệu năng trên điện thoại thật và xem lại tư thế ngón tay khi đổi vũ khí.
 
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
