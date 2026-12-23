@@ -1,6 +1,6 @@
 # ASH TOWER · Kế hoạch phát triển
 
-Cập nhật ngày 23/12/2026, phiên bản 0.3. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
+Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
 ## Trải nghiệm đích
 
@@ -10,19 +10,24 @@ Người chơi đứng trên mái nhà nhìn tháp giữa Sài Gòn, xuống h�
 
 | Mốc | Đã có | Còn phải xác minh |
 | --- | --- | --- |
-| 0.1 | Sân thượng 3D, bối cảnh tháp, bốn zombie, thắng/thua, chơi lại | Tháp và khu phố hiện là phông cảnh |
+| 0.1 | Sân thượng 3D, bối cảnh tháp, bốn zombie, thắng/thua, chơi lại | Tháp vẫn là phông cảnh |
 | 0.2 | Rig khớp cứng, IK chân, camera tự do, điều khiển chuột và cảm ứng | Thử thao tác đa điểm trên máy thật |
 | 0.3 | Chia module, ghép vệt chém thường và xoáy, bụi né, tia trúng đòn, tro khi hạ quái | Đo WebGL 2 trên PC và điện thoại |
+| 0.4 | Dáng chạy có tăng giảm tốc, vũ khí để lại vệt và tàn lửa, cảnh báo trước cú vồ, né hoàn hảo, nhận lệnh sát cuối đòn | Hiệu năng GPU, độ trễ cảm ứng và cảm giác đánh trên thiết bị thật |
+| 0.5 | Cửa Hẻm 17, cầu thang, hẻm, tiệm, bốn vật tư, ba ô ba lô, kho và lưu cục bộ | Kiểm tra thêm các góc camera hẹp và màn hình điện thoại |
 
-Đã thử trận v0.3 bằng bộ vẽ CPU trong trình duyệt, thắng 4/4 và còn 40 HP. Sáu test tự động kiểm tra vùng đánh, giới hạn sân, tro và vòng đời hiệu ứng. Chưa xác nhận FPS thiết bị thật.
+### Kết quả kiểm tra v0.5
+
+- Chơi thử qua bộ vẽ CPU trong trình duyệt. Hạ 4 quái, mở cửa bằng E, xuống phố, nhặt ba món, tải lại tại tiệm, quay về kho, cất đồ, tải lại. Kho giữ 3/4, ba lô trống, pin vẫn còn. Đây là một lượt trên bản phát triển trước lần tinh chỉnh hiệu năng cuối.
+- 19 bài kiểm tra Node trên bản cuối. Có mô phỏng logic ra đòn, né và đi cầu thang ở 30/60/120 Hz, kiểm tra chặn tường, giới hạn đồ, lưu và khôi phục, vòng đời hạt và gom hình học.
+- Thử nghiệm CPU cuối có mẫu 2 FPS và mẫu 8 FPS khi di chuyển, 16 FPS khi thử vung kiếm. Đây là số đọc tức thời trên trình duyệt từ xa. Chưa xác minh WebGL 2 hoặc FPS điện thoại. Mục tiêu 60 FPS PC và 30 FPS điện thoại vẫn mở.
+- Kiểm tra tiếp trên máy thật bằng F, so sánh cùng một góc với V bật và tắt. Ghi model máy, trình duyệt, độ phân giải, FPS, thời gian khung hình và số lệnh vẽ trong trận bốn quái và lúc chạy qua hẻm. Thử xoay và di chuyển đồng thời trên cảm ứng.
 
 ## Các mốc đề xuất
 
-1. **0.4 · Hoàn thiện trận sân thượng.** Chỉnh hướng vệt theo gốc và mũi kiếm, thêm tín hiệu trước cú vồ và hiệu ứng né đúng lúc. Thử ở 30, 60 và 120 FPS. Kiểm tra mỗi lần vung chỉ gây sát thương một lần cho từng mục tiêu, né thoát cú vồ, Esc thả chuột và vuốt đồng thời với di chuyển không mất input. Đo thời gian khung hình và số lệnh vẽ trước và sau khi bật VFX. Mục tiêu 60 FPS trên PC và 30 FPS trên điện thoại thử nghiệm.
-2. **0.5 · Đường xuống phố.** Mở cửa sân thượng, cầu thang, một hẻm và cửa hàng. Thêm va chạm camera, vật tư, ba lô giới hạn và điểm trú. Đạt khi đi từ mái nhà xuống phố, nhặt đồ và quay lại mà camera không xuyên tường, tải lại vẫn giữ đồ.
-3. **0.6 · Cổng và tầng đầu.** Làm cổng 3D có thể tiếp cận, một tầng rừng nhiệt đới, quái phục kích và boss. Người chơi có thể rút về an toàn hoặc đánh boss lấy lõi. Mục tiêu một lượt 10–15 phút từ mái nhà đến lúc mang chiến lợi phẩm về. Thử cả chết, rút sớm và thắng.
-4. **0.7 · Hệ sinh thái.** Dùng dữ liệu địa hình, mùa và dịch bệnh hư cấu để chọn quái, hành vi, chiến lợi phẩm. Thử ba tình huống bên dưới với cùng bản đồ, sau đó kiểm tra khu vực hồi phục khi sự kiện kết thúc.
-5. **0.8 · Tiến trình leo tháp.** Chế tạo trang bị, tăng kỹ năng qua sử dụng, thức tỉnh năng lực và mở tầng kế tiếp. Thử dùng lõi nâng cấp vũ khí, lưu, tải lại và vào tầng mới. Sau đó mới thử sự kiện vỡ tầng theo chu kỳ bảy ngày trong game.
+1. **0.6 · Cổng và tầng đầu.** Làm cổng 3D có thể tiếp cận, một tầng rừng nhiệt đới, quái phục kích và boss. Người chơi có thể rút về an toàn hoặc đánh boss lấy lõi. Mục tiêu một lượt 10–15 phút từ mái nhà đến lúc mang chiến lợi phẩm về. Thử cả chết, rút sớm và thắng.
+2. **0.7 · Hệ sinh thái.** Dùng dữ liệu địa hình, mùa và dịch bệnh hư cấu để chọn quái, hành vi, chiến lợi phẩm. Thử ba tình huống bên dưới với cùng bản đồ, sau đó kiểm tra khu vực hồi phục khi sự kiện kết thúc.
+3. **0.8 · Tiến trình leo tháp.** Chế tạo trang bị, tăng kỹ năng qua sử dụng, thức tỉnh năng lực và mở tầng kế tiếp. Thử dùng lõi nâng cấp vũ khí, lưu, tải lại và vào tầng mới. Sau đó mới thử sự kiện vỡ tầng theo chu kỳ bảy ngày trong game.
 
 ## Ba tình huống cho mốc 0.7
 
@@ -34,4 +39,4 @@ Người chơi đứng trên mái nhà nhìn tháp giữa Sài Gòn, xuống h�
 
 ## Cách thử hiệu ứng mới
 
-Giữ logic sát thương riêng với hình ảnh. Đánh dấu nguồn, phiên bản, giấy phép và thay đổi cho từng phần lấy từ Eteru. Studio dùng Three.js r187 trong khi game đang dùng r169. Kiểm tra từng module với renderer hiện có trước khi cân nhắc nâng phiên bản. Ưu tiên hiệu ứng có thể tắt hoặc hạ chi tiết mà người chơi vẫn đọc được đòn đánh.
+Giữ logic sát thương riêng với hình ảnh. Đánh dấu nguồn, phiên bản, giấy phép và thay đổi cho từng phần lấy từ Eteru. Studio dùng Three.js r187 trong khi game đang dùng r169. Phần dựng cung và tàn lửa được chuyển thể riêng, giữ LICENSE và NOTICE. Kiểm tra từng module với renderer hiện có trước khi cân nhắc nâng phiên bản. Ưu tiên hiệu ứng có thể tắt hoặc hạ chi tiết mà người chơi vẫn đọc được đòn đánh.

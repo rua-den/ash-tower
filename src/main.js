@@ -1,3 +1,8 @@
+import { batchRig } from './render/batch.js'
+import { batchStatic } from './render/batch.js'
+import { route, constrain, ground, key } from './world/route.js'
+import { alley } from './world/alley.js'
+import { guide } from './world/guide.js'
 import * as T from '../vendor/three/three.js'
 import { sin, cos, hypot, min, max, atan2, clamp } from './core/math.js'
 import { software } from './render/software.js'
@@ -9,7 +14,7 @@ import { bindControls } from './input/controls.js'
 import { effects } from './vfx/effects.js'
 import { follow } from './render/camera.js'
 import { advanceZombies } from './combat/zombies.js'
-import { duration, hitPower } from './combat/rules.js'
+import { duration, hitPower, crossedContact } from './combat/rules.js'
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
   gpu = canvas.getContext('webgl2', { antialias: true }),
@@ -32,6 +37,8 @@ window.onresize = () => {
 }
 window.onresize()
 const sky = buildRoof(scene)
+if (gpu) batchStatic(scene, [sky])
+else for (const o of scene.children) o.userData.fixed = true
 const hero = actor(scene, 0, 0, -9),
   zombies = [
     actor(scene, 1, -6, -5),
@@ -41,6 +48,9 @@ const hero = actor(scene, 0, 0, -9),
   ],
   keys = {},
   menu = $('section')
+if (gpu)
+  for (const actor of [hero, ...zombies])
+    batchRig(actor.rig.bones, actor.streamers || [])
 let aim = 0,
   yaw = 0,
   pitch = 0.069,
@@ -54,10 +64,61 @@ let aim = 0,
   dodge = 0,
   dx = 0,
   dz = 0,
-  shake = 0,
-  hitApplied = 0
+  shake = 0
 
 const fx = effects(scene, hero, !gpu || matchMedia('(pointer:coarse)').matches)
+let storage
+try {
+  storage = window.localStorage
+} catch {}
+const run = route(storage),
+  street = alley(scene, run, gpu),
+  hud = guide($, run, hero, play)
+if (run.state.clear) {
+  for (const a of zombies) {
+    a.root.visible = false
+    a.hp = 0
+    a.death = 2
+  }
+  const loc = run.state.spawn || { x: 0, z: 7 }
+  hero.p.set(loc.x, ground(loc.z), loc.z)
+  constrain(hero.p, hero.p.clone(), run.state.open)
+  yaw = Math.PI
+  pitch = -0.18
+  hero.root.rotation.y = yaw
+}
+const velocity = new T.Vector3()
+const metrics = $('#metrics')
+let elapsed = 0,
+  frames = 0
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyV' && !e.repeat) {
+    fx.toggle()
+    hud.notify(fx.enabled ? 'Hiệu ứng đầy đủ' : 'Hiệu ứng tối giản')
+  }
+  if (e.code === 'KeyF' && !e.repeat) metrics.hidden = !metrics.hidden
+})
+let queued = -1,
+  wait = 0,
+  freeze = 0
+function use() {
+  if (!paused && !over) {
+    const before = run.state.open
+    hud.interact()
+    if (!before && run.state.open) {
+      yaw = Math.PI
+      pitch = -0.38
+      hero.root.rotation.y = yaw
+    }
+  }
+}
+$('#use').onpointerdown = use
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE' && !e.repeat) use()
+})
+window.addEventListener('pagehide', () => {
+  if (run.state.clear) run.save(hero.p)
+})
 bindSound($)
 const controls = bindControls({
   canvas,
@@ -91,7 +152,17 @@ $('#go').onclick = () => {
   pause('')
   controls.resume()
 }
-$('#reset').onclick = () => location.reload()
+$('#reset').onclick = () => {
+  if (
+    run.state.clear &&
+    !confirm('Chơi lại từ đầu và xóa vật tư của lượt này?')
+  )
+    return
+  try {
+    storage.removeItem(key)
+  } catch {}
+  location.reload()
+}
 window.onblur = () => {
   if (awake && !paused) pause('Tạm dừng')
 }
@@ -99,7 +170,12 @@ function turn(o, t, k) {
   o.rotation.y += atan2(sin(t - o.rotation.y), cos(t - o.rotation.y)) * k
 }
 function action(k) {
-  if (paused || over || attack > 0 || dodge > 0 || hero.stun > 0) return
+  if (paused || over) return
+  if (attack > 0 || dodge > 0 || hero.stun > 0) {
+    queued = k
+    wait = 0.155
+    return
+  }
   awake = true
   audio()
   if (k === 0) {
@@ -117,7 +193,6 @@ function action(k) {
   heavy = k === 2
   combo *= -1
   attack = duration(heavy)
-  hitApplied = 0
   play(heavy ? 360 : 580, 0.26, 0.2)
   let target = zombies
     .filter((a) => a.hp > 0 && hero.p.distanceTo(a.p) < 3.25)
@@ -129,6 +204,7 @@ function damage(a, n, from) {
   a.stun = a.z ? 0.36 : 0.16
   a.wind = 0
   shake = a.z ? 0.055 : 0.11
+  if (a.z) freeze = heavy ? 0.057 : 0.033
   play(a.z ? 135 : 93, 0.33, 0.52)
   let u = a.p.clone().sub(from.p).normalize()
   a.p.addScaledVector(u, n > 1 ? 0.84 : 0.32)
@@ -137,26 +213,37 @@ function damage(a, n, from) {
 }
 function tick(d) {
   time += d
+  const prev = hero.p.clone()
+  wait -= d
+  if (wait > 0 && queued >= 0 && !attack && !dodge && !hero.stun) {
+    const key = queued
+    queued = -1
+    action(key)
+  }
   let [x, z] = move(),
     v = hypot(x, z),
     speed = keys.ShiftLeft ? 5.7 : 3.45
   if (v > 0.1) awake = true
   if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
   if (keys.ArrowLeft || keys.ArrowRight) yaw += d * (keys.ArrowLeft ? 2 : -2)
+  const ease = 1 - Math.exp(-(v > 0.05 ? 17 : 24) * d)
+  const pace = hero.stun ? 0 : attack ? 0.35 : 1
+  velocity.x += (x * speed * pace - velocity.x) * ease
+  velocity.z += (z * speed * pace - velocity.z) * ease
   if (dodge > 0) {
-    hero.p.x += dx * d * 8
-    hero.p.z += dz * d * 8
-  } else if (v > 0.05 && !hero.stun) {
-    hero.p.x += x * d * speed
-    hero.p.z += z * d * speed
-    if (!attack) turn(hero.root, atan2(-x, -z), 1 - Math.exp(-16 * d))
+    hero.p.x += dx * min(d, dodge) * 8
+    hero.p.z += dz * min(d, dodge) * 8
+  } else {
+    hero.p.addScaledVector(velocity, d)
+    if (!attack && v > 0.05)
+      turn(hero.root, atan2(-x, -z), 1 - Math.exp(-16 * d))
   }
   hero.stun = max(0, hero.stun - d)
   hero.cd -= d
+  const before = attack
   attack = max(0, attack - d)
   dodge = max(0, dodge - d)
-  if (attack && !hitApplied && attack < (heavy ? 0.44 : 0.259)) {
-    hitApplied = 1
+  if (crossedContact(before, attack, heavy)) {
     for (let a of zombies) {
       let l = hero.p.distanceTo(a.p),
         b = atan2(hero.p.x - a.p.x, hero.p.z - a.p.z)
@@ -164,7 +251,7 @@ function tick(d) {
       if (a.hp && power) damage(a, power, hero)
     }
   }
-  pose(hero, d, v * speed)
+  pose(hero, d, velocity.length())
   advanceZombies({
     hero,
     zombies,
@@ -176,36 +263,60 @@ function tick(d) {
     pose,
     bounds,
     fx,
+    perfect() {
+      fx.burst(hero.p, 'perfect')
+      hud.notify('Né hoàn hảo', 0.65)
+      play(1240, 0.36, 0.3)
+      freeze = 0.072
+    },
   })
-  bounds(hero)
+  constrain(hero.p, prev, run.state.open)
   fx.update(d, attack, heavy, combo, dodge)
+  if (!hero.hp) {
+    over = true
+    pause('Bạn đã gục ngã')
+  }
+}
+function refreshHud(d) {
   let remaining = zombies.filter((a) => a.hp).length
   $('#hp').style.width = hero.hp + '%'
   $('#num').textContent = hero.hp
-  $('#score').textContent = 'Zombie  ' + (4 - remaining) + ' / 4'
   $('#hurt').style.opacity = max(0, +$('#hurt').style.opacity - 2 * d)
-  $('#note').textContent =
-    !controls.mouseActive && matchMedia('(pointer:fine)').matches
-      ? 'Bấm vào sân để điều khiển camera'
-      : awake
-        ? ''
-        : 'Xoay lại phía sau để tìm zombie'
-
-  if (!remaining) victory += d
-  if (!hero.hp || victory > 1.3) {
-    over = true
-    pause(hero.hp ? 'Đã dọn sạch sân thượng' : 'Bạn đã gục ngã')
+  if (!remaining && !run.state.clear) {
+    run.state.clear = true
+    run.save(hero.p)
+    hud.notify('Đã dọn sạch sân thượng • Tìm cửa Hẻm 17', 2.2)
   }
+  street.update(time)
+  hud.update(remaining, yaw, awake, controls.mouseActive)
 }
-let victory = 0
 let last = performance.now()
 function frame(t) {
-  let d = clamp((t - last) * 0.001, 0.0001, 0.055)
+  let d = clamp((t - last) * 0.001, 0.0001, 0.18)
   last = t
   if (!paused) {
-    tick(d)
-    shake = follow(cam, sky, scene, hero, yaw, pitch, shake, d)
+    let budget = d
+    while (budget > 0 && !paused) {
+      const step = min(budget, 1 / 45)
+      budget -= step
+      if (freeze > 0) freeze -= step
+      else tick(step)
+    }
+    refreshHud(d)
+    shake = follow(cam, sky, scene, hero, yaw, pitch, shake, d, street.walls)
     renderer.render(scene, cam)
+    frames++
+    if (!elapsed) elapsed = t
+    if (t - elapsed > 650) {
+      metrics.textContent =
+        Math.round((frames * 1000) / (t - elapsed)) +
+        ' FPS · ' +
+        ((t - elapsed) / frames).toFixed(1) +
+        ' ms · ' +
+        (gpu ? renderer.info.render.calls + ' draws' : 'CPU')
+      frames = 0
+      elapsed = t
+    }
   }
   requestAnimationFrame(frame)
 }

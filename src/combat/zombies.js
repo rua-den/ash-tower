@@ -10,6 +10,7 @@ export function advanceZombies({
   pose,
   bounds,
   fx,
+  perfect,
 }) {
   for (let a of zombies) {
     if (!a.hp) {
@@ -33,6 +34,7 @@ export function advanceZombies({
       if (a.wind > 0) {
         a.wind -= d
         if (a.wind <= 0) {
+          if (l < 1.67 && dodge > 0.12) perfect?.()
           if (l < 1.67 && !dodge && !hero.stun) damage(hero, 12, a)
           a.cd = 1.3
         }
@@ -50,5 +52,6 @@ export function advanceZombies({
       }
     bounds(a)
     pose(a, d, s)
+    fx.warn?.(a)
   }
 }

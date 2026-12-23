@@ -1,3 +1,4 @@
+import { windCloth } from './wardrobe.js'
 import { sin, cos, PI, min, max, atan2, clamp, mix } from '../core/math.js'
 import { swing } from '../combat/rules.js'
 export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
@@ -49,7 +50,11 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
     foot.rotation.x = -thigh.rotation.x + bend - swing * 0.4
     arm.rotation.set(
       z
-        ? 1.28 + 0.19 * side + t * 0.24 - a.wind * 2.8
+        ? 1.05 +
+            0.32 * side +
+            t * 0.32 -
+            a.wind * 2.4 +
+            (a.cd > 1.08 ? 0.78 : 0)
         : -side * w * (0.5 + run * 0.3) - 0.16 * stride + t * 0.022,
       0.02,
       side * (0.14 + 0.04 * stride),
@@ -60,14 +65,9 @@ export function pose(a, d, speed, { time, attack, heavy, combo, dodge }) {
   if (!z) {
     a.sword.rotation.set(-2.31, 0, -0.76)
     arms[1].arm.rotation.x *= 0.42
-    a.tails.forEach((o, i) => {
-      let j = i % 11
-      o.rotation.y =
-        j === 0 ? -0.82 - speed * 0.08 : -0.032 * sin(time * 5 - j * 0.55)
-      o.rotation.z =
-        0.086 * cos(time * 6 - j * 0.61 + i * 0.04) +
-        (j === 0 ? (i ? 0.01 : 0.24) : 0)
-    })
+    windCloth(a, time, a.gait)
+    arms[0].arm.rotation.x -= 0.09 * run
+    arms[0].el.rotation.x += 0.37 * run
     if (attack > 0) {
       const { p, q } = swing(attack, heavy)
       const blend = min(1, p * 8, (1 - p) * 5)

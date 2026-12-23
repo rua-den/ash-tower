@@ -9,3 +9,9 @@ export function hitPower(distance, angle, heavy) {
   if (heavy) return 2
   return Math.cos(angle) > 0.19 ? 1 : 0
 }
+
+// Crossing the contact instant once works even if a slow frame spans the whole windup.
+export function crossedContact(before, after, heavy) {
+  const threshold = heavy ? 0.44 : 0.259
+  return before >= threshold && after < threshold
+}

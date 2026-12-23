@@ -1,8 +1,12 @@
+import { response } from './response.js'
 import { r, V } from '../core/math.js'
 import { B, lit, orange, gold } from '../core/geometry.js'
 import { blade } from './blade.js'
 export function effects(scene, hero, compact) {
+  let enabled = true
   const slash = blade(hero.root, compact)
+  const react = response(scene, hero),
+    ice = lit(0x88edff)
   const pool = Array.from({ length: compact ? 76 : 158 }, () => {
     const o = B(scene, gold, 0, 0, 0, 0.025, 0.025, 0.025)
     o.visible = false
@@ -14,6 +18,8 @@ export function effects(scene, hero, compact) {
   let index = 0,
     dust = 0
   function burst(pos, kind) {
+    if (!enabled) return
+    if (kind === 'perfect' || kind === 'hit') react.pulse(pos, kind)
     const smoke = kind === 'ash',
       dash = kind === 'dash'
     const count = dash ? 3 : smoke ? (compact ? 22 : 44) : compact ? 9 : 16
@@ -21,8 +27,15 @@ export function effects(scene, hero, compact) {
       const o = pool[index++ % pool.length]
       o.visible = true
       o.position.copy(pos)
-      o.position.y = dash ? 0.09 : smoke ? 0.12 + r() * 1.44 : 1 + r() * 0.35
-      o.material = smoke && i % 3 ? ash : dash || i % 2 ? orange : gold
+      o.position.y += dash ? 0.09 : smoke ? 0.12 + r() * 1.44 : 1 + r() * 0.35
+      o.material =
+        kind === 'perfect'
+          ? ice
+          : smoke && i % 3
+            ? ash
+            : dash || i % 2
+              ? orange
+              : gold
       o.vel
         .set(r() - 0.5, r(), r() - 0.5)
         .multiplyScalar(smoke ? 2.4 : dash ? 1.3 : 6)
@@ -47,7 +60,8 @@ export function effects(scene, hero, compact) {
   })
 
   function update(d, attack, heavy, combo, dodge) {
-    slash(attack, heavy, combo)
+    slash(enabled ? attack : 0, heavy, combo)
+    react.step(d, enabled ? attack : 0, heavy)
     dust -= d
     if (dodge > 0 && dust <= 0) {
       burst(hero.p, 'dash')
@@ -72,5 +86,16 @@ export function effects(scene, hero, compact) {
       if (o.position.y > 10) o.position.y = 0
     }
   }
-  return { burst, update }
+  return {
+    burst,
+    update,
+    warn: react.warn,
+    get enabled() {
+      return enabled
+    },
+    toggle() {
+      enabled = !enabled
+      for (const o of motes) o.visible = enabled
+    },
+  }
 }

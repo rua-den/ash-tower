@@ -2,14 +2,16 @@
 
 [Chơi bản web](https://ash-tower.kans-3029.chatgpt.site) · [Kế hoạch phát triển](PLAN.md)
 
-**v0.3** mở đầu trên sân thượng. Quay lại phía sau và hạ bốn zombie. Tháp trong cảnh mở đầu là tranh nền, lối vào tháp thuộc mốc tiếp theo.
+**v0.5 · Hẻm 17**. Hạ bốn quái trên sân thượng, mở cửa xuống cầu thang và đi qua hẻm đến Tạp hóa Cô Ba. Nhặt nước, đồ hộp và hộp cứu thương rồi mang về kho trên sân thượng. Có thể quay lại lấy pin dự phòng. Đích tiếp tế là ba món, tổng cộng bốn món và ba ô ba lô.
+
+Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
 
 ## Chạy thử
 
 Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://localhost:8000/. Game dùng ES modules và bản Three.js đi kèm. Chạy `npm test` với Node.js 22 trở lên để kiểm tra logic, không cần cài thêm thư viện.
 
-- PC dùng WASD, Shift chạy, Space né. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
-- Điện thoại nên cầm ngang. Dùng cần trái, vuốt phần trống bên phải và chạm nút hành động.
+- PC dùng WASD, Shift chạy, Space né. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
+- Điện thoại nên cầm ngang. Dùng cần trái, vuốt phần trống bên phải và chạm nút hành động. Nút tương tác hiện ở giữa phía dưới khi đến gần đồ hoặc cửa.
 
 ## Tìm mã nguồn
 
@@ -20,11 +22,12 @@ Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://loca
 | src/core/ | Hình học dùng chung, toán và âm thanh |
 | src/actors/ | Bộ xương, trang bị, dáng đi và IK |
 | src/input/ | Phím, chuột, Pointer Lock và cảm ứng |
-| src/world/ | Bầu trời, sân thượng và biên di chuyển |
+| src/world/ | Bầu trời, sân thượng, hẻm, tạp hóa, đường đi, kho, ba lô, lưu và HUD |
 | src/combat/ | Tầm đánh, thời gian vung kiếm và AI zombie |
-| src/vfx/ | Vệt kiếm, tia lửa, bụi và tro |
-| src/render/ | Camera và bộ vẽ CPU dự phòng |
+| src/vfx/ | Vệt kiếm theo rig, tia lửa, cảnh báo vồ, né hoàn hảo, bụi và tro |
+| src/render/ | Camera chống xuyên tường, gom lưới và bộ vẽ CPU dự phòng |
 | assets/environment/ | Tranh nền Sài Gòn được tạo cho prototype |
+| assets/actors/ | Atlas vải, da, lụa và đá nứt tạo cho các nhân vật |
 | vendor/ | Three.js r169 và phần mã Eteru đã điều chỉnh |
 | tests/ | Kiểm thử bằng node:test |
 
@@ -33,3 +36,8 @@ Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://loca
 Hoạt ảnh và vệt kiếm dùng chung hàm swing. Sát thương do hitPower tính riêng. Khi thay VFX, kiểm tra cả hai mức chi tiết và giữ nguyên vùng đánh. Chế độ cảm ứng hoặc CPU dùng 18 đoạn mỗi dải và 76 hạt dùng lại. Chế độ đầy đủ dùng 36 đoạn và 158 hạt.
 
 [Three.js](vendor/three/LICENSE.txt) dùng MIT. Hàm dựng cung trong [arc.js](vendor/eteru/arc.js) được điều chỉnh từ [ribbonSlash.js của SunneV](https://github.com/SunneV/Eteru-ThreeJS-VFX/blob/main/src/blocks/combat/ribbonSlash.js). Xem [Apache 2.0](vendor/eteru/LICENSE) và [NOTICE](vendor/eteru/NOTICE). Game không tải trình biên tập, nhạc hay kho preset Eteru.
+
+
+Tia lửa ở đầu kiếm dùng [embers.js](vendor/eteru/embers.js) điều chỉnh từ [bladeFlight.js](https://github.com/SunneV/Eteru-ThreeJS-VFX/blob/main/src/combat/bladeFlight.js) của SunneV. Mã gốc, mã băm và các thay đổi được ghi trong mỗi tệp chuyển thể. Khi đưa lên web, giữ nguyên vendor cùng giấy phép và thông báo.
+
+WebGL 2 là đường hiển thị chính. Chế độ CPU giảm độ phân giải khi máy quay di chuyển và lưu lại cảnh tĩnh khi dừng. Tốc độ thực tế phụ thuộc thiết bị. Xem [kết quả kiểm tra](PLAN.md) trước khi đánh giá bản mobile.

@@ -8,6 +8,7 @@
   <body>
     <canvas></canvas>
     <main>
+      <div id="metrics" hidden></div>
       <div id="hurt"></div>
       <header>
         <svg width="39" height="53" viewBox="0 0 40 54" fill="#ffab60">
@@ -17,9 +18,16 @@
           />
         </svg>
         <div>
-          <small>SÀI GÒN　/　TẦNG 00</small><strong>ASH <em>TOWER</em></strong>
+          <small id="zone">SÀI GÒN　/　TẦNG 00</small
+          ><strong>ASH <em>TOWER</em></strong>
         </div>
       </header>
+      <div id="mission">
+        <b id="goal"></b>
+        <div id="slots"></div>
+      </div>
+      <div id="pointer" hidden><i>➤</i><span></span></div>
+      <button id="use" hidden></button>
       <aside>
         <button id="sound" title="Âm thanh" aria-label="Âm thanh"></button
         ><button id="pause" title="Tạm dừng" aria-label="Tạm dừng">❚❚</button>
@@ -48,8 +56,9 @@
       <h1></h1>
       <p>
         WASD di chuyển · Shift chạy · Bấm vào sân rồi rê chuột để xoay · Esc thả
-        chuột<br />J hoặc nhấp chuột để chém · K chém xoáy · Space né<br />Điện
-        thoại dùng cần trái và vuốt bên phải để xoay.
+        chuột<br />V đổi hiệu ứng · F hiện FPS · E tương tác · J hoặc nhấp chuột
+        để chém · K chém xoáy · Space né<br />Điện thoại dùng cần trái và vuốt
+        bên phải để xoay.
       </p>
       <button id="go">Tiếp tục</button><button id="reset">Chơi lại</button>
     </section>

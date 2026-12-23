@@ -1,0 +1,94 @@
+import { base, stairs, items, distance } from './route.js'
+export function guide($, route, hero, play) {
+  const { state: s } = route
+  const label = $('#goal'),
+    hint = $('#note'),
+    btn = $('#use'),
+    slots = $('#slots'),
+    marker = $('#pointer')
+  let message = '',
+    until = 0
+  const notify = (msg, seconds = 1.7) => {
+    message = msg
+    until = performance.now() + seconds * 1000
+  }
+  function interact() {
+    const o = route.nearby(hero.p)
+    const msg = route.use(hero.p)
+    if (msg) {
+      play(o === base ? 960 : 660, 0.32, 0.22)
+      if (o === base) {
+        hero.hp = 100
+        route.save(hero.p)
+      }
+      notify(s.saved ? msg : 'Chưa lưu được trên trình duyệt này')
+    }
+  }
+  function update(left, yaw, awake, mouseActive) {
+    const p = hero.p,
+      o = route.nearby(p),
+      target = route.target(p)
+    $('#zone').textContent =
+      p.z >= 36
+        ? 'HẺM 17　/　TẠP HÓA'
+        : p.z > 20
+          ? 'SÀI GÒN　/　HẺM 17'
+          : p.z > 12
+            ? 'HẺM 17　/　CẦU THANG'
+            : 'SÀI GÒN　/　SÂN THƯỢNG'
+    const success = s.stash.length >= 3
+    label.textContent = left
+      ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
+      : !s.open
+        ? 'Mở cửa xuống phố'
+        : success
+          ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
+          : target === base
+            ? 'Về kho trên sân thượng'
+            : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3'
+    slots.textContent = s.clear
+      ? 'Ba lô ' +
+        s.bag.length +
+        '/3　' +
+        s.bag.map((id) => items.find((i) => i.id === id).name).join('  ·  ')
+      : ''
+    $('#score').textContent = s.clear
+      ? 'Kho  ' + s.stash.length + ' / 4'
+      : 'Sinh lực'
+    btn.hidden = !o
+    if (o)
+      btn.textContent =
+        (matchMedia('(pointer:fine)').matches ? 'E　' : '') +
+        (o === stairs
+          ? 'Mở cửa'
+          : o === base
+            ? 'Cất đồ và nghỉ'
+            : 'Nhặt ' + o.name)
+    hint.textContent =
+      performance.now() < until
+        ? message
+        : !mouseActive && matchMedia('(pointer:fine)').matches
+          ? 'Bấm vào sân để điều khiển camera'
+          : !awake && left
+            ? 'Xoay lại phía sau để tìm quái'
+            : ''
+    marker.hidden = !target || (!!o && s.bag.length < 3) || o === base
+    if (!marker.hidden) {
+      let dest = target
+      if (target === base && p.z > 20.5) dest = { x: 0, z: 19 }
+      else if (target === base && p.z > 12) dest = { x: 0, z: 10 }
+      else if (target !== base && s.open && p.z < 12) dest = { x: 0, z: 13 }
+      else if (target !== base && s.open && p.z < 20) dest = { x: 0, z: 21 }
+      if (
+        (p.z > 21 && p.z < 35.5 && target.z > 36.5) ||
+        (p.z > 36.5 && target.z < 35.5)
+      )
+        dest = { x: 0, z: 36 }
+      const angle = -Math.PI / 2 + yaw - Math.atan2(p.x - dest.x, p.z - dest.z)
+      marker.firstElementChild.style.transform = 'rotate(' + angle + 'rad)'
+      marker.lastElementChild.textContent =
+        target.name + '  ' + Math.ceil(distance(p, target)) + ' m'
+    }
+  }
+  return { update, interact, notify }
+}

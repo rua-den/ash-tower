@@ -1,8 +1,9 @@
 import * as T from '../../vendor/three/three.js'
 export function software(c) {
-  const q = c.getContext('2d'),
+  const q = c.getContext('2d', { willReadFrequently: true, alpha: false }),
     img = new Image(),
     cache = new Map(),
+    frustum = new T.Frustum(),
     m = new T.Matrix4(),
     vp = new T.Matrix4(),
     normal = new T.Matrix3(),
@@ -10,8 +11,22 @@ export function software(c) {
     n = new T.Vector3(),
     color = new T.Color()
   img.src = 'assets/environment/saigon.png'
-  let w, h, zbuf, frame, pixels
-  function tri(a, b, d, col, tex) {
+  let w,
+    h,
+    zbuf,
+    frame,
+    pixels,
+    stamp = '',
+    staticDepth,
+    staticColor
+  let dynamic = false,
+    low = false,
+    lastMotion = 0,
+    viewX,
+    viewY
+  const fixed = [],
+    moving = []
+  function tri(a, b, d, col, tex, tint = 1) {
     let x = a[0],
       y = a[1],
       e = b[0] - x,
@@ -44,7 +59,14 @@ export function software(c) {
         if (tex) {
           let xx = (a[3] * s + b[3] * u + d[3] * v) / depth,
             yy = (a[4] * s + b[4] * u + d[4] * v) / depth
-          pixels[idx] = tex[((yy | 0) & 1023) * 1024 + ((xx | 0) & 1023)]
+          let sample = tex[((yy | 0) & 1023) * 1024 + ((xx | 0) & 1023)]
+          pixels[idx] =
+            tint === 1
+              ? sample
+              : 0xff000000 |
+                (Math.min(255, ((sample >> 16) & 255) * tint) << 16) |
+                (Math.min(255, ((sample >> 8) & 255) * tint) << 8) |
+                Math.min(255, (sample & 255) * tint)
         } else pixels[idx] = col
       }
     }
@@ -52,55 +74,95 @@ export function software(c) {
   return {
     setPixelRatio() {},
     setSize(x, y) {
-      let scale = Math.min(1, Math.sqrt(850000 / x / y))
+      viewX = x
+      viewY = y
+      let scale = Math.min(1, Math.sqrt((low ? 185000 : 580000) / x / y))
       c.style.width = x + 'px'
       c.style.height = y + 'px'
       w = c.width = Math.round(x * scale)
       h = c.height = Math.round(y * scale)
       zbuf = new Float32Array(w * h)
+      staticDepth = new Float32Array(w * h)
+      staticColor = new Uint32Array(w * h)
+      stamp = ''
     },
     render(scene, cam) {
       cam.updateMatrixWorld()
       scene.updateMatrixWorld()
       vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-      let angle = Math.atan2(
-          Math.sin(cam.rotation.y),
-          Math.cos(cam.rotation.y),
-        ),
-        f = h * 0.982
-      q.fillStyle = '#162f38'
-      q.fillRect(0, 0, w, h)
-      if (img.naturalWidth) {
-        let center = h * 0.5 + f * Math.tan(cam.rotation.x),
-          sx = w / 2 + angle * f
-        q.drawImage(img, sx - f * 1.25, center - f * 0.582, f * 2.5, f * 1.022)
-        for (let i of [-1, 1]) {
-          q.save()
-          q.translate(sx + i * f * 1.25, center - f * 0.582)
-          q.scale(i, 1)
+      const key = [
+        ...vp.elements.map((v) => Math.round(v * 10000)),
+        img.naturalWidth,
+        scene.userData.unlocked,
+      ].join(',')
+      frustum.setFromProjectionMatrix(vp)
+      const now = performance.now()
+      if (stamp && key !== stamp) lastMotion = now
+      const motion = lastMotion > 0 && now - lastMotion < 350
+      if (motion !== low) {
+        low = motion
+        this.setSize(viewX, viewY)
+      }
+      const refresh = key !== stamp
+      if (refresh) {
+        stamp = key
+        let angle = Math.atan2(
+            Math.sin(cam.rotation.y),
+            Math.cos(cam.rotation.y),
+          ),
+          f = h * 0.982
+        q.fillStyle = '#162f38'
+        q.fillRect(0, 0, w, h)
+        if (img.naturalWidth) {
+          let center = h * 0.5 + f * Math.tan(cam.rotation.x),
+            sx = w / 2 + angle * f
           q.drawImage(
             img,
-            0,
-            0,
-            img.width * 0.29,
-            img.height,
-            0,
-            0,
-            f * 2.1,
+            sx - f * 1.25,
+            center - f * 0.582,
+            f * 2.5,
             f * 1.022,
           )
-          q.restore()
+          for (let i of [-1, 1]) {
+            q.save()
+            q.translate(sx + i * f * 1.25, center - f * 0.582)
+            q.scale(i, 1)
+            q.drawImage(
+              img,
+              0,
+              0,
+              img.width * 0.29,
+              img.height,
+              0,
+              0,
+              f * 2.1,
+              f * 1.022,
+            )
+            q.restore()
+          }
+          q.fillStyle =
+            'rgba(12,32,40,' + Math.min(0.55, Math.abs(angle) * 0.25) + ')'
+          q.fillRect(0, 0, w, h)
         }
-        q.fillStyle =
-          'rgba(12,32,40,' + Math.min(0.55, Math.abs(angle) * 0.25) + ')'
-        q.fillRect(0, 0, w, h)
+        frame = q.getImageData(0, 0, w, h)
+        pixels = new Uint32Array(frame.data.buffer)
+        zbuf.fill(0)
+      } else {
+        pixels.set(staticColor)
+        zbuf.set(staticDepth)
       }
-      frame = q.getImageData(0, 0, w, h)
-      pixels = new Uint32Array(frame.data.buffer)
-      zbuf.fill(0)
-      scene.traverseVisible((o) => {
+      fixed.length = moving.length = 0
+      for (const root of scene.children) {
+        dynamic = !root.userData.fixed
+        if (!dynamic && !refresh) continue
+        root.traverseVisible((o) => {
+          if (o.isMesh) (dynamic ? moving : fixed).push(o)
+        })
+      }
+      const draw = (o) => {
         if (
           !o.isMesh ||
+          (o.frustumCulled && !frustum.intersectsObject(o)) ||
           o.material.isShaderMaterial ||
           o.material.map?.image?.width === 128
         )
@@ -108,16 +170,20 @@ export function software(c) {
         let geo = o.geometry,
           mat = o.material,
           tex
-        if (mat.map) {
-          if (!cache.has(mat))
+        let panel = mat.userData.panel
+        const image = mat.map?.image
+        if (image?.width && (image.getContext || image.complete)) {
+          if (!cache.has(mat.map)) {
+            const surface = document.createElement('canvas')
+            surface.width = surface.height = 1024
+            const ctx = surface.getContext('2d')
+            ctx.drawImage(image, 0, 0, 1024, 1024)
             cache.set(
-              mat,
-              new Uint32Array(
-                mat.map.image.getContext('2d').getImageData(0, 0, 1024, 1024)
-                  .data.buffer,
-              ),
+              mat.map,
+              new Uint32Array(ctx.getImageData(0, 0, 1024, 1024).data.buffer),
             )
-          tex = cache.get(mat)
+          }
+          tex = cache.get(mat.map)
         }
         m.multiplyMatrices(vp, o.matrixWorld)
         let M = m.elements
@@ -141,14 +207,20 @@ export function software(c) {
           v[0] = (1 + (M[0] * x + M[4] * y + M[8] * z + M[12]) / l) * w * 0.5
           v[1] = (1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / l) * h * 0.5
           if (tex) {
-            v[3] = (uv[j * 2] * 4096) / l
-            v[4] = (uv[j * 2 + 1] * 4096) / l
+            v[3] =
+              (panel != null
+                ? (panel % 2) * 512 + 18 + uv[j * 2] * 476
+                : uv[j * 2] * 1024 * mat.map.repeat.x) / l
+            v[4] =
+              (panel != null
+                ? (panel < 2 ? 0 : 512) + 18 + (1 - uv[j * 2 + 1]) * 476
+                : (1 - uv[j * 2 + 1]) * 1023.9 * mat.map.repeat.y) / l
           }
           out &=
             (v[0] < 0 ? 1 : v[0] > w ? 2 : 0) |
             (v[1] < 0 ? 4 : v[1] > h ? 8 : 0)
         }
-        if (out && !tex) return
+        if (out && M[15] > 5) return
         normal.getNormalMatrix(o.matrixWorld)
         let count = ix ? ix.length : vs.length
         for (let i = 0; i < count; i += 3) {
@@ -204,9 +276,22 @@ export function software(c) {
             (Math.min(255, color.b * 255) << 16) |
             (Math.min(255, color.g * 255) << 8) |
             Math.min(255, color.r * 255)
-          tri(a, b, d, col, tex)
+          tri(
+            a,
+            b,
+            d,
+            col,
+            tex,
+            panel == null ? 1 : Math.sqrt(lum * mat.color.r),
+          )
         }
-      })
+      }
+      if (refresh) {
+        for (const o of fixed) draw(o)
+        staticDepth.set(zbuf)
+        staticColor.set(pixels)
+      }
+      for (const o of moving) draw(o)
       q.putImageData(frame, 0, 0)
     },
   }

@@ -65,7 +65,8 @@ c=mix(c,vec3(.055,.112,.14),smoothstep(.97,1.25,y)+(1.-smoothstep(-.19,.01,y)));
   const roof = new T.MeshStandardMaterial({ map: cement, roughness: 0.74 })
   B(S, roof, 0, -0.25, 0, 24, 0.5, 24)
   for (let i of [-1, 1]) {
-    B(S, roof, 0, 0.13, i * 12, 24, 0.26, 0.26)
+    if (i < 0) B(S, roof, 0, 0.13, -12, 24, 0.26, 0.26)
+    else for (let s of [-1, 1]) B(S, roof, s * 6.9, 0.13, 12, 10.2, 0.26, 0.26)
     B(S, roof, i * 12, 0.13, 0, 0.26, 0.26, 24)
     for (let j = -11; j <= 11; j += 2) {
       B(S, 0xb88949, j, 0.004, 11.43 * i, 1.35, 0.008, 0.074)
@@ -107,6 +108,7 @@ c=mix(c,vec3(.055,.112,.14),smoothstep(.97,1.25,y)+(1.-smoothstep(-.19,.01,y)));
       d = 19 + r() * 24,
       h = -3 - r() * 9 + (cos(a) < 0.6 ? r() * 15 : 0),
       b = g(S, sin(a) * d, h, -cos(a) * d)
+    if (b.position.z > 11 && Math.abs(b.position.x) < 10) continue
     B(b, 0x27393f, 0, -10, 0, 4, 20, 4)
     B(b, iron, 0, 0, 0, 4.3, 0.2, 4.3)
     for (let j = 0; j < 6; j++)
@@ -123,6 +125,10 @@ export function bounds(a) {
       z = p.z - 10 * s,
       l = hypot(x, z)
     if (l < 1.48) {
+      if (l === 0) {
+        p.x -= s * 1.48
+        continue
+      }
       p.x = 11 * s + (x / l) * 1.48
       p.z = 10 * s + (z / l) * 1.48
     }
