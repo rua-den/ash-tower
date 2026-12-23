@@ -1,4 +1,5 @@
 import {
+  upstairs, ascend, descend, prism,
   atGate,
   inTower,
   platformExit,
@@ -95,8 +96,9 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
+    if (upstairs(p)) return state.prism ? descend : state.jadeClear ? prism : null
     if (inTower(p))
-      return state.lit ? lobbyExit : state.floorClear ? seal : null
+      return state.lit ? (state.prism ? lobbyExit : ascend) : state.floorClear ? seal : null
     if (atGate(p))
       return state.lit ? platformExit : state.gateClear ? portal : null
     if (aboard(p))
@@ -156,6 +158,11 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (upstairs(p)) {
+      if (distance(p, descend) < 2) return descend
+      return state.jadeClear && !state.prism && distance(p, prism) < 2 ? prism : null
+    }
+    if (inTower(p) && state.lit && distance(p, ascend) < 2) return ascend
     if (inTower(p))
       return distance(p, lobbyExit) < 2
         ? lobbyExit
@@ -252,7 +259,19 @@ export function route(storage) {
             : 'Ga Chân Tháp'
     } else if (o === seal) {
       state.lit = true
-      msg = 'Ấn đã sáng · Hoàn thành tầng 1'
+      if (!state.gear.includes('flare')) state.gear.push('flare')
+      state.flareDrop = null
+      state.weapon = 'flare'
+      state.stock.mana = 100
+      msg = 'Nhận Hỏa Liên Ngọc · Tương tác lần nữa để lên tầng 2'
+    } else if (o === ascend || o === descend) {
+      p.x = 0
+      p.y = -4.8
+      p.z = o === ascend ? 1683 : 1460
+      msg = o === ascend ? 'Tầng 2 · Hành Lang Ngọc' : 'Tầng 1 · Điện Chuông'
+    } else if (o === prism) {
+      state.prism = true
+      msg = 'Trụ ngọc đã sáng · Hoàn thành tầng 2'
     } else if (o === state.lanceDrop) {
       state.lanceDrop = null
       state.gear.push('lance')
@@ -326,7 +345,9 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      inTower(data.spawn) && state.departed && !state.gateClear
+      upstairs(data.spawn) && state.gateClear && !state.lit
+        ? { x: 0, z: 1443 }
+        : inTower(data.spawn) && state.departed && !state.gateClear
         ? { x: 0, z: 1203 }
         : atGate(data.spawn) && state.power && !state.departed
           ? { x: 0, z: 963 }

@@ -1,5 +1,15 @@
 import * as T from '../../vendor/three/three.js'
 import { B, Y, E, lit, black, brass, iron } from '../core/geometry.js'
+export const abbotHP = 108
+export function crown(a) {
+  a.abbot = true
+  a.hp = abbotHP
+  a.root.scale.setScalar(1.7)
+  for (let i = -3; i <= 3; i++)
+    B(a.head, i % 2 ? brass : jade, i * 0.11, 0.32, 0.12,
+      0.075, 0.65 - Math.abs(i) * 0.11, 0.08).rotation.z = -i * 0.22
+  return a
+}
 export const inspectorHP = 88
 export const flare = {
   id: 'flare',
@@ -55,8 +65,9 @@ export function bellKeeper(a, scene, boss = false) {
 // A ring sweeps across the floor. Resolve its crossing once even at low frame rates.
 export function toll(a, l, d, hero, dodge, damage, notify) {
   const wave = a.wave,
-    rage = a.boss && a.hp <= inspectorHP / 2
+    rage = a.boss && a.hp <= (a.abbot ? abbotHP : inspectorHP) / 2
   if (wave.radius) {
+    // The abbot sends a second pulse from the same origin after enrage.
     const old = wave.radius
     wave.radius += d * (rage ? 12 : a.boss ? 9 : 7)
     const p = a.warning.position,
@@ -75,7 +86,12 @@ export function toll(a, l, d, hero, dodge, damage, notify) {
         damage(hero, a.boss ? (rage ? 30 : 23) : 14, a)
     }
     if (wave.radius > (a.boss ? 23 : 15)) {
-      wave.radius = 0
+      if (a.abbot && rage && !wave.echo) {
+        wave.echo = true
+        wave.radius = 0.35
+        wave.hit = wave.cued = false
+        notify?.()
+      } else wave.radius = 0
       a.cd = rage ? 0.65 : a.boss ? 1.15 : 2.3
     }
   } else if (a.wind > 0) {
@@ -86,6 +102,7 @@ export function toll(a, l, d, hero, dodge, damage, notify) {
       wave.cued = false
     }
   } else if (l < (a.boss ? 19 : 12) && a.cd <= 0) {
+    wave.echo = false
     a.wind = rage ? 0.68 : 1.05
     a.warning.position.copy(a.p)
     a.warning.position.y += 0.1

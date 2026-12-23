@@ -1,5 +1,13 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Tầng 2 · Hành Lang Ngọc
+
+[Chủ Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=boss-chuong) · [Hành Lang Ngọc](https://ash-tower.kans-3029.chatgpt.site/?map=tang-2)
+
+- Sau bốn hộ vệ, Chủ Chuông có 108 HP. Khi còn 54 HP trở xuống, nhảy hoặc lướt qua hai đợt sóng liên tiếp.
+- Thắp ấn để nâng Hỏa Liên lên Hỏa Liên Ngọc (10 sát thương chính, 5 lan). Tương tác lần nữa để lên tầng 2. Save đã thắp ấn được hưởng nâng cấp.
+- Hạ năm quái, kích hoạt trụ ngọc và trở lại Điện Chuông. Mốc tiếp theo dự kiến là boss tầng 2.
+
 ## Tuyến 08 · Ga Chân Tháp và tầng 1
 
 [Soát Vé](https://ash-tower.kans-3029.chatgpt.site/?map=boss-toa) · [Ga Chân Tháp](https://ash-tower.kans-3029.chatgpt.site/?map=ga-thap) · [Điện Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=tang-1). Các lượt thử không ghi đè chiến dịch.
@@ -7,7 +15,7 @@
 - Dọn toa 07 rồi hạ Soát Vé. Boss có 88 HP và đánh nhanh hơn khi còn 44 HP. Nhảy hoặc lướt qua vòng đỏ khi nghe tiếng chuông cao. Kẻ Giữ Chuông ở ga và trong tháp phát vòng xanh.
 - Nhặt Hỏa Liên bằng E hoặc nút tương tác. Chọn lại bằng phím 7. Súng bắn tỏa trong 17 m, mỗi phát tốn 16 mana. Mục tiêu chính nhận 7 sát thương, các mục tiêu khác trong vùng bắn nhận 3.
 - Dùng buồng lái để khởi hành rồi tương tác lần nữa để xuống ga. Save cũ đã khởi hành có súng chờ nhặt gần buồng lái. Nếu chỉ mới dọn toa, người chơi gặp boss mà không cần đánh lại đợt quái.
-- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Tầng 1 là điểm kết thúc hiện tại.
+- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi hạ Chủ Chuông và thắp ấn ở chuông lớn.
 - Trên thiết bị cảm ứng dùng WebGL, giảm số mặt ở các chi tiết tròn nhỏ của quái. Bật Hiện FPS trong HUB để đo tốc độ trên từng thiết bị.
 
 ## Tuyến 07 · Tàu đêm

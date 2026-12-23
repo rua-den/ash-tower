@@ -529,6 +529,17 @@ test('inspector gates travel, single drop, two-way tower and floor save', () => 
   g.state.floorClear = true
   p.z = 1463
   g.use(p)
+  assert.equal(load().target(p).action, 'Lên tầng 2')
+  g.use(p)
+  assert.equal(load().state.spawn.z, 1683)
+  p.z = 1703
+  assert.equal(g.nearby(p), null)
+  g.state.jadeClear = true
+  g.use(p)
+  assert.ok(load().state.prism)
+  p.z = 1680
+  g.use(p)
+  assert.equal(p.z, 1460)
   assert.equal(load().target(p), lobbyExit)
   p.z = 1440
   g.use(p)
@@ -676,4 +687,29 @@ test('gate and lobby batch correctly; compact skins reduce triangle count with s
   })
   console.log('plaza triangles', values)
   assert.ok(values[1] < values[0])
+})
+
+test('tower saves retain boss checkpoint and gate the upper hall', () => {
+  const cleared = { ...trainSave, trainClear: true, departed: true, gateClear: true }
+  const locked = campaign({ ...cleared, guardWave: true, spawn: {x:0,z:1683}, jadeClear:true })()
+  assert.ok(locked.state.guardWave && !locked.state.floorClear && !locked.state.jadeClear)
+  assert.equal(locked.state.spawn.z,1443)
+  const old = campaign({ ...cleared, floorClear:true, lit:true })()
+  assert.ok(old.state.guardWave && old.state.gear.includes('flare'))
+  assert.equal(old.state.flareDrop,null)
+})
+test('enraged abbot sends exactly two pulses', async () => {
+  const { crown, abbotHP } = await import('../src/combat/bell.js')
+  const { actor } = await import('../src/actors/rig.js')
+  const root = new T.Group()
+  const a = crown(bellKeeper(actor(root,4,0,1460),root,true))
+  assert.equal(a.hp,abbotHP)
+  a.hp = 54
+  a.cd = a.wind = 0
+  const hero = {p:a.p.clone()}
+  hero.p.z -= 5
+  let hits = 0
+  for (let i=0;i<160;i++) toll(a,5,1/30,hero,false,()=>hits++)
+  assert.equal(hits,2)
+  assert.equal(a.wave.radius,0)
 })

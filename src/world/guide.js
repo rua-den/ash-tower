@@ -1,4 +1,4 @@
-import { atGate, inTower } from './threshold.js'
+import { upstairs, atGate, inTower } from './threshold.js'
 import { aboard, underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
@@ -41,7 +41,7 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? 'TẦNG 01　/　ĐIỆN CHUÔNG'
+              ? upstairs(p) ? 'TẦNG 02　/　HÀNH LANG NGỌC' : 'TẦNG 01　/　ĐIỆN CHUÔNG'
               : atGate(p)
                 ? 'TUYẾN 08　/　GA CHÂN THÁP'
                 : 'TUYẾN 07　/　TÀU ĐÊM'
@@ -70,11 +70,13 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? s.lit
-                ? 'Ấn đã sáng · Hoàn thành tầng 1'
+              ? upstairs(p)
+                ? s.prism ? 'Trụ đã sáng · Về tầng 1' : s.jadeClear ? 'Kích hoạt trụ ngọc' : 'Dọn hành lang · ' + (5 - left) + '/5'
+                : s.lit
+                ? s.prism ? 'Về sân ga' : 'Chạm ấn để lên tầng 2'
                 : s.floorClear
                   ? 'Thắp ấn ở chuông lớn'
-                  : awake
+                  : s.guardWave ? 'Hạ Chủ Chuông · Nhảy qua sóng kép' : awake
                     ? 'Hạ hộ vệ · ' + (4 - left) + '/4'
                     : 'Tiến vào Điện Chuông'
               : atGate(p)

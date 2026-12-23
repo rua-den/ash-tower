@@ -15,6 +15,10 @@ export const plaza = [
   ['bell', 4, 1229],
   ['spitter', 0, 1232],
 ]
+export const jadeGuard = [
+  ['runner', -2, 1692], ['runner', 2, 1692], ['charger', 0, 1696],
+  ['spitter', -4, 1699], ['bell', 4, 1700],
+]
 export const keepers = [
   ['bell', 0, 1454],
   ['charger', 3, 1456],
@@ -54,8 +58,8 @@ function pagoda(h) {
   Y(h, brass, 0, 26, 42, 0.21, 4, 0.21)
   Y(h, light, 0, 27.9, 42, 0.72, 0.75, 0.72)
 }
-export function tower(scene, gpu, state, inner = false) {
-  const z = inner ? 1440 : 1200,
+export function tower(scene, gpu, state, inner = false, upper = false) {
+  const z = upper ? 1680 : inner ? 1440 : 1200,
     len = inner ? 25 : 37,
     w = inner ? 6.7 : 8.25
   const root = g(scene),
@@ -70,7 +74,7 @@ export function tower(scene, gpu, state, inner = false) {
   wall(0, -1.6, w * 2, 0.4, iron, 4.3)
   wall(0, len + 0.4, w * 2, 0.5, vermilion, 5.5)
   B(hall, 0x334047, 0, -0.13, len / 2, w * 2, 0.26, len + 4)
-  B(hall, inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
+  B(hall, upper ? 0x155c61 : inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
   for (let j = 0; j < len; j += 2)
     B(hall, black, 0, 0.003, j, w * 2, 0.012, 0.033)
   for (const s of [-1, 1]) {
@@ -81,7 +85,7 @@ export function tower(scene, gpu, state, inner = false) {
       Y(hall, vermilion, x, 2.38, j, 0.62, 4.76, 0.62)
       for (const y of [0.22, 4.21]) Y(hall, brass, x, y, j, 0.83, 0.23, 0.83)
       B(hall, jade, x, 4.62, j, 2.1, 0.26, 1.43)
-      Y(hall, fire, x - s * 0.77, 3.87, j, 0.55, 0.88, 0.55)
+      Y(hall, upper ? mint : fire, x - s * 0.77, 3.87, j, 0.55, 0.88, 0.55)
       Y(hall, light, x - s * 0.77, 3.36, j, 0.28, 0.18, 0.28)
       if (!inner) {
         const height = 4 + ((j * 7 + s * 3 + 20) % 11)
@@ -91,9 +95,22 @@ export function tower(scene, gpu, state, inner = false) {
       }
     }
   }
-  sign(hall, inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
+  sign(hall, upper ? 'TẦNG 01' : inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
   const lamp = g(root, 0, -4.8, z + len - 0.21)
-  if (inner) {
+  if (upper) {
+    sign(hall, '02   HÀNH LANG NGỌC', 0, 4.65, len, 7, 1, '#105759')
+    for (const s of [-1, 1]) {
+      for (let j = 2; j < len; j += 4) {
+        B(hall, brass, s * 6.43, 3, j, 0.14, 2.3, 2.3).rotation.x = Math.PI / 4
+        B(hall, mint, s * 6.32, 3, j, 0.12, 2, 2).rotation.x = Math.PI / 4
+        B(hall, jade, s * 6.21, 3, j, 0.12, 1.72, 1.72).rotation.x = Math.PI / 4
+      }
+    }
+    Y(hall, black, 0, 0.7, len - 0.8, 2.2, 1.4, 2.2)
+    Y(hall, brass, 0, 1.42, len - 0.8, 2.4, 0.14, 2.4)
+    B(hall, jade, 0, 2.6, len - 0.8, 1.4, 1.4, 0.6).rotation.z = Math.PI / 4
+    B(lamp, mint, 0, 2.6, -1, 1, 1, 0.2)
+  } else if (inner) {
     B(hall, black, 0, 7, len / 2, w * 2, 0.3, len + 4)
     for (let j = 0; j < len; j += 4)
       B(hall, vermilion, 0, 5.8, j, w * 2, 0.51, 0.42)
@@ -132,7 +149,7 @@ export function tower(scene, gpu, state, inner = false) {
     hall,
     walls,
     update(t) {
-      lamp.visible = inner ? state.lit : state.gateClear
+      lamp.visible = upper ? state.prism : inner ? state.lit : state.gateClear
       if (inner) lamp.children[0].rotation.z = 0.785 + t * 0.57
     },
   }

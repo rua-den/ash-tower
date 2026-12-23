@@ -1,6 +1,6 @@
-import { tower, plaza, keepers } from './world/tower.js'
-import { atGate, inTower } from './world/threshold.js'
-import { inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
+import { tower, jadeGuard, plaza, keepers } from './world/tower.js'
+import { upstairs, atGate, inTower } from './world/threshold.js'
+import { crown, abbotHP, inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
 import { train, passengers } from './world/train.js'
 import { aboard } from './world/transit.js'
 import { lance, rammer, ramHP, pierce } from './combat/ram.js'
@@ -136,7 +136,7 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const high = ['ga-thap', 'tang-1'].includes(map),
+const high = ['ga-thap', 'tang-1', 'boss-chuong', 'tang-2'].includes(map),
   coach = high || map === 'boss-toa' || map === 'toa-07'
 const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
 const late = metro || ['ga-mua', 'boss-ga', 'ham-tau'].includes(map)
@@ -145,6 +145,8 @@ const preview = [
   'boss-toa',
   'ga-thap',
   'tang-1',
+  'boss-chuong',
+  'tang-2',
   'boss-ham',
   'toa-07',
   'boss-ga',
@@ -208,7 +210,10 @@ if (preview)
                                 trainWave: true,
                                 trainClear: true,
                                 departed: true,
-                                gateClear: preview === 'tang-1',
+                                gateClear: preview !== 'ga-thap',
+                                guardWave: preview === 'boss-chuong',
+                                floorClear: preview === 'tang-2',
+                                lit: preview === 'tang-2',
                                 weapon: 'flare',
                                 gear: [
                                   'bow',
@@ -227,7 +232,8 @@ if (preview)
               spawn: {
                 x: 0,
                 z:
-                  preview === 'tang-1'
+                  preview === 'tang-2' ? 1683 :
+                  preview === 'tang-1' || preview === 'boss-chuong'
                     ? 1443
                     : high
                       ? 1203
@@ -282,9 +288,10 @@ const depot = warehouse(depotRoot, gpu, run.state)
 const rail = () => onRail(hero.p)
 const below = () => underground(hero.p)
 const outside = () => atGate(hero.p),
+  upper = () => upstairs(hero.p),
   inner = () => inTower(hero.p)
 const riding = () => aboard(hero.p) && !outside()
-const zone = () =>
+const zone = () => upper() ? 7 :
   inner()
     ? 6
     : outside()
@@ -299,6 +306,14 @@ const zone = () =>
               ? 1
               : 0
 const levels = new Map()
+let abbot
+function summonAbbot() {
+  const z = hero.p.z > 1453 ? 1445 : 1460
+  abbot = crown(bellKeeper(actor(terminal.root, 4, 0, z), terminal.root, true))
+  abbot.p.y = abbot.home.y = -4.8
+  if (gpu) skinMob(abbot, touch)
+  pack.push(abbot)
+}
 let inspector
 function summonInspector() {
   const z = hero.p.z > 979 ? 965 : 988
@@ -348,10 +363,10 @@ function enterZone() {
     scene.add(terminal.root, terminal.hall)
   } else {
     terminal = outside()
-      ? tower(scene, gpu, run.state, inner())
+      ? tower(scene, gpu, run.state, inner(), upper())
       : (riding() ? train : below() ? tunnel : station)(scene, gpu, run.state)
-    const list = inner()
-      ? run.state.floorClear
+    const list = upper() ? (run.state.jadeClear ? [] : jadeGuard) : inner()
+      ? run.state.guardWave
         ? []
         : keepers
       : outside()
@@ -382,6 +397,7 @@ function enterZone() {
     if (id === 3 && run.state.tunnelWave && !run.state.tunnelClear) summonBull()
     if (id === 4 && run.state.trainWave && !run.state.trainClear)
       summonInspector()
+    if (id === 6 && run.state.guardWave && !run.state.floorClear) summonAbbot()
     levels.set(id, { terminal, pack })
   }
   resetPack()
@@ -469,6 +485,8 @@ function reload() {
 }
 $('#load').onclick = reload
 function syncGear() {
+  if (run.state.lit && weapons.at(-1) === flare)
+    weapons[weapons.length - 1] = { ...flare, name: 'Hỏa Liên Ngọc', damage: 10, splash: 5, color: 0x62fff0 }
   const weapon = current()
   if (hero.weapon !== weapon.id) seq.cancel()
   hero.weapon = weapon.id
@@ -752,7 +770,7 @@ function shoot(w) {
         .clone()
         .applyAxisAngle(new T.Vector3(0, 1, 0), i ? 0.31 : -0.31)
         .add(shot.origin)
-      forks[i].fire({ origin: shot.origin, end }, flare.color)
+      forks[i].fire({ origin: shot.origin, end }, w.color)
     }
     for (const mob of spread(shot, enemies(), walls()))
       damage(mob, w.splash, hero, true)
@@ -822,7 +840,7 @@ function tick(d) {
     (rail() &&
       hero.p.z >=
         (inner()
-          ? 1447
+          ? (upper() ? 1687 : 1447)
           : outside()
             ? 1207
             : riding()
@@ -947,7 +965,7 @@ function tick(d) {
         0,
         -4.8,
         inner()
-          ? 1443
+          ? (upper() ? 1683 : 1443)
           : outside()
             ? 1203
             : riding()
@@ -967,7 +985,7 @@ function tick(d) {
     run.save(hero.p)
     hud.notify(
       inner()
-        ? 'Hồi sức tại Điện Chuông'
+        ? (upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
         : outside()
           ? 'Hồi sức tại Ga Chân Tháp'
           : rail()
@@ -998,7 +1016,20 @@ function refreshHud(d) {
   if (rail()) {
     terminal.update(time)
     if (!remaining) {
-      if (outside()) {
+      if (upper()) {
+        if (!run.state.jadeClear) {
+          run.state.jadeClear = true
+          run.save(hero.p)
+          hud.notify('Kích hoạt trụ ngọc cuối hành lang', 2)
+        }
+      } else if (inner() && !run.state.guardWave) {
+        run.state.guardWave = true
+        run.save(hero.p)
+        summonAbbot()
+        engaged = true
+        remaining = 1
+        hud.notify('Chủ Chuông · Coi chừng sóng kép khi cuồng nộ', 2)
+      } else if (outside()) {
         const flag = inner() ? 'floorClear' : 'gateClear'
         if (!run.state[flag]) {
           run.state[flag] = true
@@ -1071,7 +1102,7 @@ function refreshHud(d) {
     remaining = 1
     hud.notify('Giám kho đã thức tỉnh • Né vòng đỏ', 2)
   }
-  const foe = riding()
+  const foe = zone() === 6 ? abbot : riding()
     ? inspector
     : inDepot()
       ? boss
@@ -1080,7 +1111,7 @@ function refreshHud(d) {
         : zone() === 3
           ? bull
           : null
-  const cap =
+  const cap = foe === abbot ? abbotHP :
     foe === inspector
       ? inspectorHP
       : foe === bull
@@ -1092,7 +1123,7 @@ function refreshHud(d) {
   if (foe?.hp) {
     showText(
       '#warden span',
-      (foe === inspector
+      (foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
         ? 'SOÁT VÉ'
         : foe === bull
           ? 'THIẾT NGƯU'
