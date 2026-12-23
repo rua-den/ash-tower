@@ -1,5 +1,18 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Bản tích hợp · tuyến 09, mốc 0.6–0.8
+
+Giữ nguyên chiến dịch cũ đến Điện Chuông (tầng 1). Vì vậy tầng rừng đầu tiên của kế hoạch 0.6 là **tầng 2** trong game; không thay Ga Chân Tháp hoặc ghi đè save.
+
+| Mốc | Đã tích hợp | Bằng chứng và phần còn mở |
+| --- | --- | --- |
+| 0.6 · Chuyến đi, phục kích, boss và rút lui | Chủ Chuông sau ấn, Âm Xoa rơi phải nhặt, khe ấn, Rừng Chìm, Cổ Thụ, thu lõi, cáp rút sớm và về lại trại | Có regression trạng thái và smoke trình duyệt; chưa đo một lượt chính chơi tự nhiên từ sân thượng đến mang chiến lợi phẩm về trong 10–15 phút. |
+| 0.7 · Hệ sinh thái | Ba trạng thái của cùng khu rừng: hẻm khô/chuột theo tiếng động; ngập/lối cầu an toàn; bào tử/ổ nguồn. Đổi đội hình, chiến lợi phẩm; dấu hiệu hồi phục khi dọn xong | Test phép chọn đội hình, vùng an toàn, ổ nguồn, loot, đổi ngày; còn đánh giá độ dễ đọc và cân bằng bằng người chơi thật. |
+| 0.8 · Tiến trình leo tháp | Lò rèn dùng lõi, thông thạo qua đòn trúng, Âm Xoa thức tỉnh, tầng 3, trấn trụ và vỡ tầng vào ngày thứ bảy | Test lưu/tải, chống nhận trùng, điều kiện mở tầng, vỡ tầng; còn kiểm tuổi thọ save qua nhiều tuần chơi thật. |
+| Tập chiến đấu | Phòng tập riêng trong HUB, Q đẩy lùi, L né đúng lúc rồi J phản kích | Đã thử mở từ HUB, dùng Q và quay lại không thay save; chưa nghiệm thu bằng người chơi về cảm giác combo. |
+
+Không đánh dấu đạt 60 FPS PC / 30 FPS điện thoại từ trình duyệt mô phỏng. Các mốc lịch sử và chỉ tiêu chưa nghiệm thu bên dưới vẫn được giữ. Xem [hướng dẫn chơi](README.md) và [báo cáo kiểm thử](docs/EXPEDITION_QA.md).
+
 ## Tuyến 08 · Ga Chân Tháp và tầng 1
 
 [Soát Vé](https://ash-tower.kans-3029.chatgpt.site/?map=boss-toa) · [Ga Chân Tháp](https://ash-tower.kans-3029.chatgpt.site/?map=ga-thap) · [Điện Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=tang-1). Các lượt thử không ghi đè chiến dịch.
@@ -7,7 +20,7 @@
 - Dọn toa 07 rồi hạ Soát Vé. Boss có 88 HP và đánh nhanh hơn khi còn 44 HP. Nhảy hoặc lướt qua vòng đỏ khi nghe tiếng chuông cao. Kẻ Giữ Chuông ở ga và trong tháp phát vòng xanh.
 - Nhặt Hỏa Liên bằng E hoặc nút tương tác. Chọn lại bằng phím 7. Súng bắn tỏa trong 17 m, mỗi phát tốn 16 mana. Mục tiêu chính nhận 7 sát thương, các mục tiêu khác trong vùng bắn nhận 3.
 - Dùng buồng lái để khởi hành rồi tương tác lần nữa để xuống ga. Save cũ đã khởi hành có súng chờ nhặt gần buồng lái. Nếu chỉ mới dọn toa, người chơi gặp boss mà không cần đánh lại đợt quái.
-- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Tầng 1 là điểm kết thúc hiện tại.
+- Hạ sáu quái ở sân ga để mở cổng tháp. Vào Điện Chuông, đánh bốn hộ vệ rồi thắp ấn ở chuông lớn. Tầng 1 là điểm kết của tuyến 08, trước bản mở rộng bên trên.
 - Trên thiết bị cảm ứng dùng WebGL, giảm số mặt ở các chi tiết tròn nhỏ của quái. Bật Hiện FPS trong HUB để đo tốc độ trên từng thiết bị.
 
 ## Tuyến 07 · Tàu đêm

@@ -1090,3 +1090,5 @@ h2 {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 164px);
   }
 }
+
+#practice{display:inline-block;color:#9eeac2;padding:.7rem .25rem;text-underline-offset:.2em} #expeditionLog{font-size:.76rem;color:#c5d3cd;line-height:1.45;margin:.3rem 0} #expeditionLog:empty{display:none}

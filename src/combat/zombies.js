@@ -12,6 +12,7 @@ export function advanceZombies({
   zombies,
   d,
   awake,
+  alert,
   dodge,
   damage,
   turn,
@@ -55,7 +56,7 @@ export function advanceZombies({
     u.normalize()
     a.stun = max(0, a.stun - d)
     a.cd -= d
-    if (awake && !a.stun) {
+    if (awake && !a.stun && (!alert || alert(a, l))) {
       if (!a.rush || (!a.wind && !a.rush.left))
         turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
       if (a.wave) {
@@ -67,7 +68,7 @@ export function advanceZombies({
         const winding = a.wind > 0
         s = spit(a, l, d, hero, dodge, damage)
         if (!winding && a.wind > 0) poison?.()
-        a.p.addScaledVector(u, s * d)
+        if (a.kind !== 'nest') a.p.addScaledVector(u, s * d)
         a.mark.visible = a.wind > 0
       } else if (a.boss) {
         s =

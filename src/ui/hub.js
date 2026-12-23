@@ -120,6 +120,24 @@ export function hub($, storage, prefs, run, hero, preview, change) {
           return el
         }),
       )
+      const x = s.expedition
+      $('#expeditionLog').textContent = s.gear.includes('chime')
+        ? 'Ngày ' +
+          x.day +
+          ' · Lõi ' +
+          x.cores +
+          ' · Luyện Âm Xoa ' +
+          x.mastery +
+          '/12 · ' +
+          ['Hổ phách', 'Ngọc triều', 'Sợi nguyệt']
+            .map((v, i) => v + ' ' + x.trophies[i])
+            .join(' / ')
+        : ''
+      $('#practice').href = preview === 'phong-tap' ? './' : '?map=phong-tap'
+      $('#practice').textContent =
+        preview === 'phong-tap'
+          ? 'Kết thúc tập · Về chiến dịch ↗'
+          : 'Phòng tập · Né và phản kích ↗'
       const stages = [
         s.clear,
         s.open,
@@ -140,6 +158,12 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         s.gateClear,
         s.floorClear,
         s.lit,
+        s.expedition.cantor,
+        s.gear.includes('chime'),
+        s.expedition.cores > 0 || s.expedition.forged,
+        s.expedition.forged,
+        s.expedition.awakened,
+        s.expedition.sealed,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),

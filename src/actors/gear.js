@@ -20,7 +20,16 @@ function rod(parent, color, a, b, r) {
 export function gearModel(id) {
   const m = new T.Group()
   m.name = id
-  if (id === 'flare') {
+  if (id === 'chime') {
+    Y(m, iron, 0, 0, 0, 0.08, 0.25, 0.08)
+    rod(m, brass, [0, 0.095, 0.08], [0, 0.095, -0.36], 0.085)
+    for (const s of [-1, 1]) {
+      rod(m, jade, [0, 0.095, -0.25], [s * 0.12, 0.095, -0.4], 0.06)
+      rod(m, brass, [s * 0.12, 0.095, -0.4], [s * 0.12, 0.095, -0.66], 0.045)
+      E(m, jade, s * 0.12, 0.095, -0.69, 0.039, 0.039, 0.069)
+    }
+    E(m, jade, 0, 0.095, -0.19, 0.075, 0.068, 0.09)
+  } else if (id === 'flare') {
     const coal = lit(0xff4d29)
     B(m, black, 0, 0, 0, 0.067, 0.2, 0.075).rotation.x = 0.19
     B(m, 0x772826, 0, 0.11, 0.18, 0.097, 0.123, 0.42)
@@ -197,6 +206,7 @@ const up = new T.Vector3(0, 1, 0),
 export function articulate(socket, id, pose, stock) {
   if (
     !pose ||
+    id === 'chime' ||
     id === 'flare' ||
     id === 'lance' ||
     id === 'sword' ||

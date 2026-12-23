@@ -1,4 +1,11 @@
 import {
+  restore,
+  currentTarget,
+  closeActions,
+  useExp,
+  legalSpawn,
+} from './expedition.js'
+import {
   atGate,
   inTower,
   platformExit,
@@ -81,6 +88,7 @@ export function route(storage) {
   if (data.guardsClear === undefined && state.depotClear)
     state.depotClear = false
   restoreTransit(state, data)
+  restore(state, data)
   const available = () =>
     items.filter((i) => !bag.includes(i.id) && !stash.includes(i.id))
   function save(p) {
@@ -95,6 +103,9 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
+    const extended = currentTarget(state, p)
+    if (extended) return extended
+    if (p.z >= 1560) return null
     if (inTower(p))
       return state.lit ? lobbyExit : state.floorClear ? seal : null
     if (atGate(p))
@@ -155,6 +166,9 @@ export function route(storage) {
     if (!state.clear) return null
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
+    const ext = closeActions(state, p).find((o) => distance(p, o) < 1.85)
+    if (ext) return ext
+    if (p.z >= 1560) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
     if (inTower(p))
       return distance(p, lobbyExit) < 2
@@ -220,7 +234,11 @@ export function route(storage) {
   function use(p) {
     const o = nearby(p)
     if (!o) return ''
-    let msg
+    let msg = useExp(state, p, o)
+    if (msg) {
+      save(p)
+      return msg
+    }
     if (o === state.drop) msg = takeCore(state)
     else if (o === state.flareDrop) {
       state.flareDrop = null
@@ -339,6 +357,7 @@ export function route(storage) {
                 : !state.signal && inside(data.spawn)
                   ? { x: 0, z: 45 }
                   : data.spawn
+  if (state.spawn) state.spawn = legalSpawn(state, state.spawn)
   function equip(id, p) {
     if (!state.gear.includes(id)) return false
     state.weapon = id
