@@ -198,7 +198,7 @@ test('v0.5 saves extend to the harbor without losing inventory or skipping comba
   assert.ok(again.use(beacon))
   const end = route(db)
   assert.equal(end.state.signal, true)
-  assert.equal(end.target(beacon), base)
+  assert.equal(end.target(beacon).name, 'Kho 47')
   assert.equal(end.nearby(beacon), null)
   assert.deepEqual(end.state.stash, ['water', 'tin', 'kit'])
   assert.deepEqual(end.available(), [items[3]])

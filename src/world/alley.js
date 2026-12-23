@@ -19,7 +19,17 @@ const { PI } = Math
 const mint = lit(0x7df6d5),
   warm = lit(0xffb456),
   light = lit(0xfff4d5)
-function sign(parent, text, x, y, z, w, h, bg = '#114540', fg = '#ffe6b1') {
+export function sign(
+  parent,
+  text,
+  x,
+  y,
+  z,
+  w,
+  h,
+  bg = '#114540',
+  fg = '#ffe6b1',
+) {
   const map = tex(512, (q, n) => {
     q.fillStyle = bg
     q.fillRect(0, 0, n, n)

@@ -123,14 +123,16 @@ export function hub($, storage, prefs, run, hero, preview, change) {
       const stages = [
         s.clear,
         s.open,
-        preview === 'ben-den' || s.stash.length >= 3,
+        !!preview || s.stash.length >= 3,
         s.pierClear,
         s.signal,
+        s.depotClear,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),
       ].entries()) {
-        el.hidden = preview === 'ben-den' && i < 3
+        el.hidden =
+          preview === 'kho-47' ? i < 5 : preview === 'ben-den' && i < 3
         el.classList.toggle('done', stages[i])
         el.classList.toggle('current', i === stages.indexOf(false))
       }

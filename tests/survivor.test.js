@@ -238,3 +238,17 @@ test('a running double slash preserves alternating leg motion through contact', 
   assert.equal(contacts, 2)
   assert.ok(high - low > 0.28)
 })
+
+test('sword stays aligned to knuckles in idle, sprint and alternating slashes', () => {
+  const a = { ...survivor(model), weapon: 'sword', stun: 0, gait: 0 }
+  for (let i = 0; i < 180; i++) {
+    a.animate(a, 1 / 60, i > 15 ? 5.7 : 0, {
+      attack: i >= 60 ? 0.43 - (i % 26) / 60 : 0,
+      heavy: false,
+      combo: i % 52 < 26 ? 1 : -1,
+      dodge: 0,
+    })
+    const axis = new Vector3(0, 1, 0).applyQuaternion(a.sword.quaternion)
+    assert.ok(axis.distanceTo(new Vector3(0, 0, -1)) < 1e-5)
+  }
+})

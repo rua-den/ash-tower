@@ -1,3 +1,6 @@
+import { inside, arsenal, depotBounds } from './world/depot.js'
+import { warehouse } from './world/warehouse.js'
+import { rack } from './actors/gear.js'
 import {
   jumpState,
   aimShot,
@@ -110,7 +113,7 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const preview = ['ben-den', 'surround'].includes(map) ? map : null
+const preview = ['ben-den', 'surround', 'kho-47'].includes(map) ? map : null
 if (preview === 'surround') {
   hero.p.set(0, 0, 0)
   zombies.forEach((mob, i) => {
@@ -124,7 +127,15 @@ if (preview)
     getItem: () =>
       preview === 'surround'
         ? null
-        : JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
+        : preview === 'kho-47'
+          ? JSON.stringify({
+              clear: true,
+              open: true,
+              pierClear: true,
+              signal: true,
+              spawn: { x: 0, z: 243 },
+            })
+          : JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
     setItem() {},
     removeItem() {},
   }
@@ -141,7 +152,7 @@ if (run.state.clear) {
   hero.p.set(loc.x, ground(loc.z), loc.z)
   constrain(hero.p, hero.p.clone(), run.state.open)
   yaw = Math.PI
-  pitch = -0.18
+  pitch = inside(hero.p) ? -0.04 : -0.18
   hero.root.rotation.y = yaw
 }
 const dockEnemies = run.state.pierClear
@@ -157,7 +168,74 @@ const dockEnemies = run.state.pierClear
       if (gpu) skinMob(mob)
       return mob
     })
-const enemies = () => (hero.p.z > 43 ? dockEnemies : zombies)
+const depot = warehouse(scene, gpu, run.state)
+const select = rack(hero.sword)
+const current = () => arsenal.find((w) => w.id === run.state.weapon)
+const inDepot = () => inside(hero.p)
+const limitMob = (mob) => depotBounds(mob.p)
+const enemyBounds = () =>
+  inDepot() ? limitMob : hero.p.z > 43 ? dockBounds : bounds
+let guards = null
+function resetGuards() {
+  guards.forEach((mob, i) => {
+    if (mob.hp) {
+      mob.p.set((i - 2) * 2, -4.8, 258 + i * 2)
+      mob.wind = 0
+      mob.push = null
+    }
+  })
+}
+function spawnGuards() {
+  if (guards) {
+    resetGuards()
+    return
+  }
+  guards = run.state.depotClear
+    ? []
+    : [
+        [-4, 257],
+        [2, 259],
+        [6, 265],
+        [-4, 268],
+        [0, 270],
+      ].map(([x, z], i) => {
+        const mob = actor(scene, 1 + (i % 4), x, z)
+        mob.p.y = ground(z)
+        if (gpu) skinMob(mob)
+        return mob
+      })
+}
+if (inDepot()) spawnGuards()
+const enemies = () =>
+  inDepot() ? guards : hero.p.z > 43 ? dockEnemies : zombies
+const walls = () => (inDepot() ? depot.walls : street.walls)
+function syncGear() {
+  const weapon = current()
+  hero.weapon = weapon.id
+  select(weapon.id)
+  $('#equip').hidden = run.state.gear.length === 1
+  $('#equip').textContent =
+    arsenal.indexOf(weapon) + 1 + ' · ' + weapon.name + ' ⇄'
+  $('#hit span').textContent = weapon.label
+  $('#hit').setAttribute('aria-label', weapon.label)
+  $('#hit svg').style.color = weapon.color
+    ? '#' + weapon.color.toString(16).padStart(6, '0')
+    : ''
+}
+syncGear()
+function equip(id) {
+  if (attack || casting || paused || over) return
+  if (run.equip(id, hero.p)) syncGear()
+  else hud.notify('Chưa nhặt vũ khí này')
+}
+$('#equip').onclick = () => {
+  const list = run.state.gear
+  equip(list[(list.indexOf(hero.weapon) + 1) % list.length])
+}
+let fireCD = 0,
+  trigger = 0,
+  engaged = false
+
 function dockBounds(a) {
   a.p.x = clamp(a.p.x, -7.44, 7.44)
   a.p.z = clamp(a.p.z, 44.35, 58.54)
@@ -176,6 +254,8 @@ let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
   if (paused) return
+  if (!e.repeat && /^Digit[1-4]$/.test(e.code))
+    equip(arsenal[Number(e.code[5]) - 1].id)
   if (e.code === 'KeyV' && !e.repeat) {
     fx.toggle()
     hud.notify(fx.enabled ? 'Hiệu ứng đầy đủ' : 'Hiệu ứng tối giản')
@@ -187,7 +267,20 @@ let queued = -1,
   freeze = 0
 function use() {
   if (!paused && !over && !jump.airborne) {
+    const before = inDepot()
     hud.interact()
+    syncGear()
+    if (before !== inDepot()) {
+      if (inDepot()) spawnGuards()
+      velocity.set(0, 0, 0)
+      yaw = inDepot() ? Math.PI : 0
+      pitch = inDepot() ? -0.04 : -0.12
+      hero.root.rotation.y = yaw
+      look.reset(yaw, pitch)
+      engaged = false
+      cam.userData.blocked = 0
+      for (const mob of guards || []) mob.root.visible = inDepot() && mob.hp > 0
+    }
   }
 }
 $('#use').onpointerdown = use
@@ -277,6 +370,7 @@ function action(k) {
     }
     return
   }
+  if (k === 1 && hero.weapon !== 'sword' && fireCD > 0) return
   if (k === 4 && boltCD > 0) return
   if (k === 3 && cooldown > 0) return
   if (attack > 0 || dodge > 0 || hero.stun > 0 || casting > 0) {
@@ -286,13 +380,29 @@ function action(k) {
   }
   awake = true
   audio()
-  if (k === 4) {
-    const shot = aimShot(cam, hero, enemies(), street.walls)
-    boltCD = boltRecharge
-    recoil = 0.31
-    beam.fire(shot)
+  if (k === 2 && hero.weapon !== 'sword') equip('sword')
+  if (k === 4 || (k === 1 && hero.weapon !== 'sword')) {
+    const w = k === 4 ? null : current()
+    const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
+    if (w) {
+      fireCD = w.delay
+      trigger = 0.14
+    } else boltCD = boltRecharge
+    recoil = w?.id === 'ak' ? 0.14 : 0.31
+    if (inDepot()) engaged = true
+    beam.fire(shot, w?.color)
     if (shot.target) {
-      damage(shot.target, 2, hero, true)
+      damage(shot.target, w?.damage ?? 2, hero, true)
+      if (w?.id === 'book') {
+        fx.burst(shot.target.p, 'perfect')
+        for (const mob of enemies())
+          if (
+            mob !== shot.target &&
+            mob.hp &&
+            mob.p.distanceTo(shot.target.p) < 3.2
+          )
+            damage(mob, 2, hero, true)
+      }
       $('#reticle').animate(
         [
           {
@@ -304,14 +414,18 @@ function action(k) {
         170,
       )
     }
-    play(740, 0.25, 0.18)
+    play(
+      w?.id === 'ak' ? 85 : w?.id === 'bow' ? 420 : 740,
+      w?.id === 'ak' ? 0.07 : 0.25,
+      0.18,
+    )
     return
   }
   if (k === 3) {
     cooldown = recharge
     casting = 0.42
     origin.copy(hero.p)
-    repel(hero, enemies(), hero.p.z > 43 ? dockBounds : bounds)
+    repel(hero, enemies(), enemyBounds())
     play(340, 0.41, 0.34)
     return
   }
@@ -353,10 +467,25 @@ function damage(a, n, from, ranged = false) {
 }
 function tick(d) {
   time += d
+  fireCD = max(0, fireCD - d)
+  trigger = max(0, trigger - d)
+  hero.kick = trigger / 0.14
+  hero.pitch = pitch
+  if (inDepot() && hero.p.z >= 251) engaged = true
+  if (
+    controls.firing &&
+    hero.weapon === 'ak' &&
+    !fireCD &&
+    !attack &&
+    !dodge &&
+    !casting &&
+    !hero.stun
+  )
+    action(1)
   jump.step(d, hero)
   boltCD = max(0, boltCD - d)
   recoil = max(0, recoil - d)
-  hero.shot = Math.sin((Math.PI * recoil) / 0.31)
+  hero.shot = hero.weapon === 'sword' ? Math.sin((Math.PI * recoil) / 0.31) : 0
   beam.update(d)
   cooldown = max(0, cooldown - d)
   casting = max(0, casting - d)
@@ -412,12 +541,12 @@ function tick(d) {
     hero,
     zombies: enemies(),
     d,
-    awake: awake && hero.p.z < 61,
+    awake: inDepot() ? engaged : awake && hero.p.z < 61,
     dodge,
     damage,
     turn,
     pose: queuePose,
-    bounds: hero.p.z > 43 ? dockBounds : bounds,
+    bounds: enemyBounds(),
     fx,
     perfect() {
       fx.burst(hero.p, 'perfect')
@@ -430,10 +559,17 @@ function tick(d) {
   fx.update(d, prefs.first ? 0 : attack, heavy, combo, dodge)
   if (!hero.hp && hero.p.z > 43) {
     hero.hp = 100
-    hero.p.set(0, -4.8, 40)
+    if (inDepot()) {
+      hero.p.set(0, -4.8, 243)
+      resetGuards()
+      engaged = false
+    } else hero.p.set(0, -4.8, 40)
     velocity.set(0, 0, 0)
     run.save(hero.p)
-    hud.notify('Đã hồi sức ở Tạp hóa Cô Ba', 2)
+    hud.notify(
+      inDepot() ? 'Hồi sức tại Kho 47' : 'Đã hồi sức ở Tạp hóa Cô Ba',
+      2,
+    )
   }
   if (!hero.hp) {
     over = true
@@ -446,6 +582,18 @@ function showText(selector, value) {
 }
 function refreshHud(d) {
   let remaining = enemies().filter((a) => a.hp).length
+  depot.update(time, inDepot())
+  if (inDepot() && !remaining && !run.state.depotClear) {
+    run.state.depotClear = true
+    run.save(hero.p)
+    hud.notify('Kho 47 an toàn • Về Bến Đèn', 2)
+  }
+  showText(
+    '#hit i',
+    hero.weapon !== 'sword' && hero.weapon !== 'ak' && fireCD
+      ? fireCD.toFixed(1)
+      : '',
+  )
   if (hero.p.z > 43 && !run.state.pierClear && !remaining) {
     run.state.pierClear = true
     run.save(hero.p)
@@ -466,7 +614,7 @@ function refreshHud(d) {
     mob.root.visible =
       run.state.open && hero.p.z > 29 && (mob.hp > 0 || mob.death <= 0.38)
   street.update(time)
-  hud.update(remaining, yaw, awake, controls.mouseActive)
+  hud.update(remaining, yaw, inDepot() ? engaged : awake, controls.mouseActive)
 }
 let starting = true,
   last = performance.now()
@@ -486,18 +634,7 @@ function frame(t) {
     }
     flushPoses()
     refreshHud(d)
-    shake = follow(
-      cam,
-      sky,
-      scene,
-      hero,
-      yaw,
-      pitch,
-      shake,
-      d,
-      street.walls,
-      prefs,
-    )
+    shake = follow(cam, sky, scene, hero, yaw, pitch, shake, d, walls(), prefs)
     if (prefs.first)
       viewModel.update(cam.aspect, time, attack, combo, heavy, dodge, hero.cast)
     let draws = 0

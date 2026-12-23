@@ -1,3 +1,4 @@
+import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
 export function guide($, route, hero, play, surround = false) {
   const fine = matchMedia('(pointer:fine)')
@@ -34,42 +35,56 @@ export function guide($, route, hero, play, surround = false) {
       target = route.target(p)
     write(
       $('#zone'),
-      p.z > 68
-        ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
-        : p.z > 59
-          ? 'BẾN ĐÈN　/　CẦU GỖ'
-          : p.z > 43
-            ? 'SÀI GÒN　/　BẾN ĐÈN'
-            : p.z >= 36
-              ? 'HẺM 17　/　TẠP HÓA'
-              : p.z > 20
-                ? 'SÀI GÒN　/　HẺM 17'
-                : p.z > 12
-                  ? 'HẺM 17　/　CẦU THANG'
-                  : 'SÀI GÒN　/　SÂN THƯỢNG',
+      inside(p)
+        ? 'BẾN ĐÈN　/　KHO 47'
+        : p.z > 68
+          ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
+          : p.z > 59
+            ? 'BẾN ĐÈN　/　CẦU GỖ'
+            : p.z > 43
+              ? 'SÀI GÒN　/　BẾN ĐÈN'
+              : p.z >= 36
+                ? 'HẺM 17　/　TẠP HÓA'
+                : p.z > 20
+                  ? 'SÀI GÒN　/　HẺM 17'
+                  : p.z > 12
+                    ? 'HẺM 17　/　CẦU THANG'
+                    : 'SÀI GÒN　/　SÂN THƯỢNG',
     )
     const success = s.stash.length >= 3
     write(
       label,
-      p.z > 43
-        ? s.signal
-          ? 'Đèn đã sáng  ·  Về kho'
-          : s.pierClear
-            ? 'Qua cầu bật đèn dẫn đường'
-            : p.z > 59
-              ? 'Quay lại dọn bến'
-              : 'Dọn bến  ·  ' + (3 - left) + '/3'
-        : target === pier
-          ? 'Qua cửa sau Tạp hóa Cô Ba'
-          : left
-            ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
-            : !s.open
-              ? 'Mở cửa xuống phố'
-              : success
-                ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
-                : target === base
-                  ? 'Về kho trên sân thượng'
-                  : 'Tìm vật tư  ·  ' + (s.stash.length + s.bag.length) + '/3',
+      inside(p)
+        ? s.depotClear
+          ? 'Kho an toàn · Về bến'
+          : !awake && p.z < 251
+            ? s.gear.length === 4
+              ? 'Vượt vạch xanh hoặc khai hỏa'
+              : 'Lấy vũ khí · Vượt vạch xanh'
+            : 'Dọn kho · ' + (5 - left) + '/5'
+        : target === gate
+          ? 'Đến cửa Kho 47'
+          : p.z > 43
+            ? s.signal
+              ? 'Đèn đã sáng  ·  Về kho'
+              : s.pierClear
+                ? 'Qua cầu bật đèn dẫn đường'
+                : p.z > 59
+                  ? 'Quay lại dọn bến'
+                  : 'Dọn bến  ·  ' + (3 - left) + '/3'
+            : target === pier
+              ? 'Qua cửa sau Tạp hóa Cô Ba'
+              : left
+                ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
+                : !s.open
+                  ? 'Mở cửa xuống phố'
+                  : success
+                    ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
+                    : target === base
+                      ? 'Về kho trên sân thượng'
+                      : 'Tìm vật tư  ·  ' +
+                        (s.stash.length + s.bag.length) +
+                        '/3',
     )
     write(
       slots,
@@ -80,18 +95,26 @@ export function guide($, route, hero, play, surround = false) {
             s.bag.map((id) => items.find((i) => i.id === id).name).join('  ·  ')
         : '',
     )
-    write($('#score'), s.clear ? 'Kho  ' + s.stash.length + ' / 4' : 'Sinh lực')
+    write(
+      $('#score'),
+      inside(p)
+        ? 'Vũ khí  ' + s.gear.length + ' / 4'
+        : s.clear
+          ? 'Kho  ' + s.stash.length + ' / 4'
+          : 'Sinh lực',
+    )
     btn.hidden = !o
     if (o)
       btn.textContent =
         (fine.matches ? 'E　' : '') +
-        (o === beacon
-          ? 'Bật đèn'
-          : o === stairs
-            ? 'Mở cửa'
-            : o === base
-              ? 'Cất đồ và nghỉ'
-              : 'Nhặt ' + o.name)
+        (o.action ??
+          (o === beacon
+            ? 'Bật đèn'
+            : o === stairs
+              ? 'Mở cửa'
+              : o === base
+                ? 'Cất đồ và nghỉ'
+                : 'Nhặt ' + o.name))
     write(
       hint,
       performance.now() < until
@@ -104,7 +127,8 @@ export function guide($, route, hero, play, surround = false) {
               : 'Xoay lại phía sau để tìm quái'
             : '',
     )
-    marker.hidden = !target || (!!o && s.bag.length < 3) || o === base
+    marker.hidden =
+      !target || (!!o && (inside(p) || s.bag.length < 3)) || o === base
     if (!marker.hidden) {
       let dest = target
       if (target === base && p.z > 20.5) dest = { x: 0, z: 19 }

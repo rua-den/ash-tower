@@ -484,12 +484,17 @@ export function equipment(a) {
     o.frustumCulled = false
     a.streamers.push(o)
   }
-  Y(sword, black, 0, 0, 0, 0.049, 0.384, 0.049)
-  for (let j = 0; j < 6; j++)
-    Y(sword, brass, 0, -0.173 + j * 0.055, 0, 0.052, 0.009, 0.052)
-  B(sword, brass, 0, 0.158, 0, 0.276, 0.033, 0.063)
+  // Grip centre sits inside the curled fingers. The guard clears the
+  // index knuckle by a finger width, leaving a longer tail below the fist.
+  Y(sword, black, 0, -0.052, 0, 0.038, 0.264, 0.038)
+  Y(sword, brass, 0, -0.185, 0, 0.057, 0.024, 0.057)
+  Y(sword, black, 0, -0.206, 0, 0.043, 0.018, 0.043)
+  Y(sword, brass, 0, 0.119, 0, 0.041, 0.085, 0.041)
+  for (let j = 0; j < 9; j++)
+    Y(sword, brass, 0, -0.162 + j * 0.027, 0, 0.04, 0.004, 0.04)
+  B(sword, brass, 0, 0.084, 0, 0.229, 0.025, 0.063)
   for (const s of [-1, 1])
-    spike(sword, trim, [s * 0.066, 0.157, 0], [s * 0.163, 0.247, 0], 0.026)
+    spike(sword, trim, [s * 0.066, 0.085, 0], [s * 0.14, 0.158, 0], 0.026)
   form(
     sword,
     steel,

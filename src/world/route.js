@@ -1,3 +1,12 @@
+import {
+  gate,
+  exit,
+  arsenal,
+  inside,
+  inventory,
+  depotTarget,
+  depotBounds,
+} from './depot.js'
 import { clamp } from '../core/math.js'
 import { bounds } from './roof.js'
 export const ground = (z) => -clamp((z - 12) / 8, 0, 1) * 4.8
@@ -40,6 +49,7 @@ export function route(storage) {
       data.open === true,
     saved: true,
   }
+  inventory(state, data)
   const available = () =>
     items.filter((i) => !bag.includes(i.id) && !stash.includes(i.id))
   function save(p) {
@@ -54,7 +64,9 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
+    if (inside(p)) return depotTarget(p, state)
     if (p.z > 43) {
+      if (state.signal && !state.depotClear) return gate
       if (!state.pierClear) return p.z > 59 ? pier : null
       return state.signal ? base : beacon
     }
@@ -71,6 +83,16 @@ export function route(storage) {
     if (!state.clear) return null
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
+    if (state.signal && distance(p, gate) < 1.9) return gate
+    if (inside(p)) {
+      if (distance(p, exit) < 1.85) return exit
+      return (
+        arsenal
+          .slice(1)
+          .find((w) => !state.gear.includes(w.id) && distance(p, w) < 1.72) ??
+        null
+      )
+    }
     if (state.pierClear && !state.signal && distance(p, beacon) < 2.35)
       return beacon
     if (bag.length && distance(p, base) < 2.25) return base
@@ -80,7 +102,17 @@ export function route(storage) {
     const o = nearby(p)
     if (!o) return ''
     let msg
-    if (o === beacon) {
+    if (o === gate || o === exit) {
+      p.x = o === gate ? 0 : 4
+      p.z = o === gate ? 243 : 72.7
+      p.y = ground(p.z)
+      msg =
+        o === gate ? 'Kho 47 • Nhặt vũ khí trước khi tiến vào' : 'Đã về Bến Đèn'
+    } else if (arsenal.includes(o)) {
+      state.gear.push(o.id)
+      state.weapon = o.id
+      msg = 'Đã trang bị ' + o.name
+    } else if (o === beacon) {
       state.signal = true
       msg = 'Đã bật đèn dẫn đường • Bến an toàn'
     } else if (o === stairs) {
@@ -102,11 +134,22 @@ export function route(storage) {
     Number.isFinite(data.spawn?.x) &&
     Number.isFinite(data.spawn?.z)
   )
-    state.spawn = data.spawn
-  return { state, save, nearby, target, use, available }
+    state.spawn =
+      !state.signal && inside(data.spawn) ? { x: 0, z: 45 } : data.spawn
+  function equip(id, p) {
+    if (!state.gear.includes(id)) return false
+    state.weapon = id
+    save(p)
+    return true
+  }
+  return { state, save, nearby, target, use, available, equip }
 }
 // Walkable floor, landing and shop walls. Hero positions stay in one continuous space.
 export function constrain(p, prev, open) {
+  if (open && inside(p)) {
+    depotBounds(p)
+    return
+  }
   if (!open) {
     p.y = 0
     bounds({ p })

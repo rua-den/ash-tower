@@ -1,5 +1,18 @@
 # ASH TOWER · Sài Gòn
 
+**[Chơi riêng Kho 47](https://ash-tower.kans-3029.chatgpt.site/?map=kho-47)** · Lượt thử không ghi vào chiến dịch. Trong chiến dịch, bật tín hiệu ở Bến Đèn rồi theo chỉ dẫn đến cửa Kho 47. Ba giá đồ ở ngay đầu kho. Vượt vạch xanh hoặc bắn để đánh thức năm zombie.
+
+Nhấn **E** hoặc chạm **Nhặt** để cầm ngay món mới. Đổi bằng phím **1–4** hoặc chạm tên vũ khí. Nhấn **J** hoặc chuột trái để đánh. **K** rút kiếm chém xoáy. Trang bị được lưu riêng với ba lô.
+
+| Phím | Vũ khí | Cách dùng |
+| --- | --- | --- |
+| 1 | Kiếm | Chém luân phiên hai bên |
+| 2 | Sách phép | Ấn lửa đánh lan trong bán kính 3,2 m khi trúng địch, tầm 18 m |
+| 3 | Cung | Một phát gây 3 sát thương, tầm 32 m |
+| 4 | AK047 | Giữ để bắn liên tục, tầm 24 m |
+
+Bản thử tính trúng đích ngay theo tâm ngắm. Tên và đạn chưa giới hạn số lượng.
+
 [Chơi bản web](https://ash-tower.kans-3029.chatgpt.site) · [Kế hoạch phát triển](PLAN.md)
 
 **[Chơi riêng Bến Đèn](https://ash-tower.kans-3029.chatgpt.site/?map=ben-den)** · Link này mở lượt thử tạm thời. Tải lại để bắt đầu lại bến. Tiến độ ở link chính vẫn giữ nguyên.

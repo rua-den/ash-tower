@@ -1003,3 +1003,33 @@ h2 {
     max-width: 80vw;
   }
 }
+
+#equip {
+  position: absolute;
+  right: 3%;
+  bottom: max(120px, calc(6% + 78px));
+  border-radius: 6px;
+  padding: 0 14px;
+  background: #0b1b21eb;
+  color: #ffcd8c;
+  font: 700 12px Arial;
+  border: 1px solid #cda35eaa;
+  letter-spacing: 0.5px;
+}
+.first #equip {
+  bottom: calc(4% + 86px);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #equip,
+  .first #equip {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 110px);
+    right: 12px;
+    height: 36px;
+  }
+}
+@media (max-width: 560px) {
+  #equip,
+  .first #equip {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 164px);
+  }
+}

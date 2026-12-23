@@ -1,3 +1,4 @@
+import { rack } from '../actors/gear.js'
 import * as T from '../../vendor/three/three.js'
 import { swing } from '../combat/rules.js'
 
@@ -66,6 +67,14 @@ export function hands(hero) {
   })
   const sword = new T.Group()
   for (const part of hero.sword.children) sword.add(part.clone())
+  const select = rack(sword)
+  const handBind = new T.Quaternion()
+    .setFromEuler(new T.Euler(-0.84, -0.026, -0.12, 'YXZ'))
+    .invert()
+  handBind.multiply(
+    new T.Quaternion().setFromEuler(new T.Euler(1.96, 0.32, -0.39, 'YXZ')),
+  )
+  const support = new T.Vector3()
   sword.scale.setScalar(0.72)
   scene.add(sword, new T.HemisphereLight(0xffefdf, 0x8ba3ae, 2.2))
   const key = new T.DirectionalLight(0xffd196, 2.5)
@@ -140,6 +149,44 @@ export function hands(hero) {
       -0.12 - 0.26 * across,
       'YXZ',
     )
+    const id = hero.weapon || 'sword'
+    select(id)
+    if (id === 'sword') {
+      right.quaternion.copy(sword.quaternion).multiply(handBind)
+      // Keep the guard and glove at the same model scale.
+      sword.scale.setScalar(size)
+    } else {
+      const kick = hero.kick || 0
+      const bow = id === 'bow',
+        book = id === 'book'
+      right.position.set(
+        (book ? 0.075 : bow ? 0.102 : 0.135) * width,
+        -0.173 + air + breath + kick * 0.014,
+        (book ? -0.48 : bow ? -0.63 : -0.395) + kick * 0.04,
+      )
+      sword.position.copy(right.position)
+      sword.scale.setScalar(size * (book ? 0.93 : bow ? 0.82 : 0.77))
+      sword.rotation.set(
+        (book ? 0.47 : 0.02) + kick * 0.08,
+        (book ? 0 : 0.115) * width,
+        bow ? -0.21 : 0,
+        'YXZ',
+      )
+      support.set(
+        book ? -0.19 : bow ? 0.024 : 0,
+        book ? 0 : bow ? 0 : 0.078,
+        book ? 0 : bow ? 0.35 - 0.14 * kick : -0.36,
+      )
+      left.position
+        .copy(
+          support
+            .multiplyScalar(sword.scale.x)
+            .applyQuaternion(sword.quaternion),
+        )
+        .add(sword.position)
+      left.rotation.set(1.93, -0.58, 0.38, 'YXZ')
+      right.rotation.set(1.89, 0.26, -0.44, 'YXZ')
+    }
   }
   return { scene, camera, update }
 }

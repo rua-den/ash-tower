@@ -1,5 +1,11 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Kho 47 · Mở rộng sau Bến Đèn
+
+- Đã thêm kho tiếp tế, đường về bến, năm zombie và ba món nhặt được. Lượt chính lưu trang bị và trạng thái dọn kho. [Lượt thử riêng](https://ash-tower.kans-3029.chatgpt.site/?map=kho-47) không ghi đè tiến độ.
+- Đã chỉnh cán, chắn tay và điểm xoay kiếm theo tay phải ở cả hai camera. Các mẫu vũ khí được dựng trong Three.js.
+- Tiếp theo, thử động tác kéo dây cung, thay băng AK047 và cân bằng vật tư trên tuyến cũ. Kiểm tra ngón tay, ngắm bắn và độ ổn định khung hình trên điện thoại thật trước khi chốt.
+
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
 ## Sau P2 · Ngắm bắn, nhảy và chạy chém

@@ -15,6 +15,10 @@ export function survivor(gltf) {
     arm = bone('UpperArmR'),
     elbow = bone('ForearmR'),
     sword = bone('Sword')
+  const grip = new T.Quaternion().setFromAxisAngle(
+    new T.Vector3(1, 0, 0),
+    -Math.PI / 2,
+  )
   const mixer = new T.AnimationMixer(body)
   const actions = ['Idle', 'Walk', 'Run', 'Sprint'].map((name) =>
     mixer.clipAction(T.AnimationClip.findByName(gltf.animations, name)).play(),
@@ -295,6 +299,32 @@ export function survivor(gltf) {
       pose(freeElbow, 0.18, 0, 0, shot)
       ch.rotation.y += 0.32 * shot
       ch.rotation.x += 0.08 * shot
+    }
+    if (a.weapon && a.weapon !== 'sword') {
+      const book = a.weapon === 'book',
+        bow = a.weapon === 'bow'
+      const kick = a.kick || 0
+      pose(arm, (bow ? 1.32 : book ? 0.68 : 0.45) - kick * 0.12, 0.32, 0.07, 1)
+      pose(elbow, bow ? 0.24 : 1.32, 0.1, -0.25, 1)
+      pose(left, book ? 0.55 : bow ? 0.52 : 1.22, -0.4, -0.04, 1)
+      pose(freeElbow, book ? 1.36 : bow ? 1.58 : 0.45, -0.16, 0.31, 1)
+      wrist.quaternion.identity()
+      frame
+        .copy(hips.quaternion)
+        .multiply(ch.quaternion)
+        .multiply(arm.quaternion)
+        .multiply(elbow.quaternion)
+      target.setFromEuler(
+        angles.set((a.pitch || 0) + kick * 0.08, 0, bow ? -0.2 : 0),
+      )
+      sword.quaternion.copy(frame.invert()).multiply(target)
+    } else {
+      // Transfer the blade rotation to the wrist. Preserve blade world
+      // orientation while locking the grip along the row of knuckles.
+      wrist.quaternion
+        .multiply(sword.quaternion)
+        .multiply(target.copy(grip).invert())
+      sword.quaternion.copy(grip)
     }
   }
   return { body, ch, sword, rig, animate }

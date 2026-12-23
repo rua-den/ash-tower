@@ -51,11 +51,12 @@
         ><span><kbd>Shift</kbd>Chạy nhanh</span
         ><span><kbd>C</kbd>Góc nhìn</span>
       </nav>
+      <button id="equip" hidden aria-label="Đổi vũ khí"></button>
       <div id="skills">
         <button id="hit" aria-label="Chém">
           <svg viewBox="0 0 32 32">
             <path d="m5 27 7-7m-5-3 8 8m-5-5L23 5l5-1-1 5-14 14" /></svg
-          ><span>Chém</span><kbd>J</kbd>
+          ><span>Chém</span><kbd>J</kbd><i></i>
         </button>
         <button id="spin" aria-label="Chém xoáy">
           <svg viewBox="0 0 32 32">
@@ -118,6 +119,13 @@
           <a id="trip" href="?map=ben-den">Thử riêng Bến Đèn</a>
         </div>
         <div id="moves" hidden>
+          <div class="move">
+            <kbd>1–4</kbd>
+            <div>
+              <b>Đổi vũ khí</b>Nhặt bằng E ở Kho 47. J dùng vũ khí, giữ để bắn
+              AK047. K rút kiếm chém xoáy.
+            </div>
+          </div>
           <div class="move">
             <kbd>J</kbd>
             <div>
@@ -224,6 +232,7 @@
           <li>Tiếp tế cho kho</li>
           <li>Dọn Bến Đèn</li>
           <li>Bật đèn tín hiệu</li>
+          <li>Dọn Kho 47</li>
         </ol>
         <div id="hubMode"></div>
       </div>

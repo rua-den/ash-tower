@@ -33,7 +33,7 @@ export function jumpState() {
 
 // Aim down the center of the current camera. Trace again from the hand
 // so the shoulder camera cannot shoot around a wall.
-export function aimShot(cam, hero, mobs, walls) {
+export function aimShot(cam, hero, mobs, walls, range = 16) {
   const direction = cam.getWorldDirection(new T.Vector3())
   const ray = new T.Ray(cam.position.clone(), direction)
   const origin = hero.p.clone()
@@ -105,7 +105,8 @@ export function swordBeam(scene) {
   scene.add(group)
   let remaining = 0
   return {
-    fire({ origin, end }) {
+    fire({ origin, end }, color = 0x76eaff) {
+      group.children[0].material.color.setHex(color)
       const line = end.clone().sub(origin)
       group.position.lerpVectors(origin, end, 0.5)
       group.scale.set(1, line.length(), 1)
