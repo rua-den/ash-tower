@@ -50,3 +50,9 @@ Bản v0.5 đã tích hợp [Survivor GLB](assets/models/survivor.glb) với 18 
 ## Cách thử hiệu ứng mới
 
 Giữ logic sát thương riêng với hình ảnh. Đánh dấu nguồn, phiên bản, giấy phép và thay đổi cho từng phần lấy từ Eteru. Studio dùng Three.js r187 trong khi game đang dùng r169. Phần dựng cung và tàn lửa được chuyển thể riêng, giữ LICENSE và NOTICE. Kiểm tra từng module với renderer hiện có trước khi cân nhắc nâng phiên bản. Ưu tiên hiệu ứng có thể tắt hoặc hạ chi tiết mà người chơi vẫn đọc được đòn đánh.
+
+### Chuyển động Survivor v1
+
+[Kiểm tra sáu pha chạy từ bên hông](docs/art/hero/run-cycle.png) dùng tư thế từ bộ trộn trong game, chỉ hiển thị cơ thể và trang phục. Đẩy hết cần hoặc đi bằng WASD sẽ chạy, giữ Shift để tăng nhịp. Đẩy nhẹ cần để đi bộ.
+
+Chém thường luân phiên từ phải xuống trái và từ trái lên phải. Bấm thêm một lần trong đòn đầu để nối đòn. Chém xoáy có nhịp riêng. Cả hai dùng quỹ đạo thực của kiếm theo cách lấy mẫu trong [ribbonSlash của Eteru](https://github.com/SunneV/Eteru-ThreeJS-VFX/blob/main/src/blocks/combat/ribbonSlash.js). Giữ nguyên tầm đánh, sát thương và thời điểm tính trúng.

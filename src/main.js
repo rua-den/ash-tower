@@ -179,7 +179,7 @@ function action(k) {
   if (paused || over) return
   if (attack > 0 || dodge > 0 || hero.stun > 0) {
     queued = k
-    wait = 0.155
+    wait = k === 1 && attack && !heavy ? attack + 0.08 : 0.155
     return
   }
   awake = true
@@ -197,7 +197,7 @@ function action(k) {
     return
   }
   heavy = k === 2
-  combo *= -1
+  if (!heavy) combo *= -1
   attack = duration(heavy)
   play(heavy ? 360 : 580, 0.26, 0.2)
   let target = zombies

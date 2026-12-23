@@ -26,7 +26,7 @@ export function software(c) {
     viewY
   const fixed = [],
     moving = []
-  function tri(a, b, d, col, tex, tint = 1) {
+  function tri(a, b, d, col, tex, tint = 1, alpha = 1) {
     let x = a[0],
       y = a[1],
       e = b[0] - x,
@@ -55,6 +55,17 @@ export function software(c) {
         let s = 1 - u - v,
           depth = a[2] * s + b[2] * u + d[2] * v
         if (depth <= zbuf[idx]) continue
+        // Blend the non-depth-writing slash over the rooftop on CPU as well.
+        if (alpha < 1) {
+          const dst = pixels[idx],
+            inv = 1 - alpha
+          pixels[idx] =
+            0xff000000 |
+            (((col & 255) * alpha + (dst & 255) * inv) | 0) |
+            ((((col >> 8) & 255) * alpha + ((dst >> 8) & 255) * inv) << 8) |
+            ((((col >> 16) & 255) * alpha + ((dst >> 16) & 255) * inv) << 16)
+          continue
+        }
         zbuf[idx] = depth
         if (tex) {
           let xx = (a[3] * s + b[3] * u + d[3] * v) / depth,
@@ -296,6 +307,7 @@ export function software(c) {
             col,
             tex,
             panel == null ? 1 : Math.sqrt(lum * mat.color.r),
+            mat.transparent && !mat.depthWrite && !tex ? mat.opacity : 1,
           )
         }
       }

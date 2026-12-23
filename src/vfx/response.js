@@ -3,7 +3,7 @@ import * as T from '../../vendor/three/three.js'
 import { mesh, lit } from '../core/geometry.js'
 // Sample the actual weapon sockets in world space, so trails stay behind the hand during movement.
 export function response(scene, hero) {
-  const n = 14,
+  const n = 20,
     geo = new T.BufferGeometry(),
     pos = new T.BufferAttribute(new Float32Array(n * 6), 3)
   geo.setAttribute('position', pos)
@@ -14,13 +14,31 @@ export function response(scene, hero) {
     color: 0xffb537,
     side: T.DoubleSide,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.31,
     blending: T.AdditiveBlending,
     depthWrite: false,
   })
   const trace = mesh(scene, geo, mat, 0, 0, 0)
   trace.visible = false
   trace.frustumCulled = false
+  const edgeGeo = geo.clone()
+  const edgePos = edgeGeo.attributes.position
+  const edge = mesh(
+    scene,
+    edgeGeo,
+    new T.MeshBasicMaterial({
+      color: 0xffedbb,
+      side: T.DoubleSide,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    }),
+    0,
+    0,
+    0,
+  )
+  edge.frustumCulled = false
+  edge.visible = false
   const ring = new T.RingGeometry(0.955, 1, 32),
     blue = lit(0x95f5ff),
     amber = lit(0xffb363),
@@ -51,7 +69,14 @@ export function response(scene, hero) {
     o.velocity.copy(velocity)
     o.life = life
     o.strength = speed
+    alignSpark(o)
   })
+  // A newly spawned octahedron must never render at its unit default size.
+  function alignSpark(o) {
+    o.quaternion.setFromUnitVectors(up, dir.copy(o.velocity).normalize())
+    const w = 0.014 * o.strength * Math.min(1, o.life * 10)
+    o.scale.set(w, Math.min(0.21, 0.018 + 0.023 * o.velocity.length()), w)
+  }
   function updateSparks(d) {
     for (const o of embers)
       if (o.visible) {
@@ -62,9 +87,7 @@ export function response(scene, hero) {
         }
         o.position.addScaledVector(o.velocity, d)
         o.velocity.y -= 9.81 * d
-        o.quaternion.setFromUnitVectors(up, dir.copy(o.velocity).normalize())
-        const w = 0.014 * o.strength * Math.min(1, o.life * 10)
-        o.scale.set(w, 0.018 + 0.023 * o.velocity.length(), w)
+        alignSpark(o)
       }
   }
   function pulse(point, type) {
@@ -112,11 +135,20 @@ export function response(scene, hero) {
       (history.length > n || time - history.at(-1).t > 0.128)
     )
       history.pop()
-    trace.visible = history.length >= 2
+    edge.visible = trace.visible = history.length >= 2
     if (!trace.visible) return
     for (let i = 0; i < n; i++) {
       const { near, far, t } = history[Math.min(i, history.length - 1)]
-      const width = Math.max(0, 1 - (time - t) / 0.128)
+      const fade = T.MathUtils.smoothstep(1 - (time - t) / 0.128, 0, 1)
+      const width = fade * (heavy ? 0.56 : 0.38)
+      const rim = fade * (heavy ? 0.058 : 0.034)
+      edgePos.setXYZ(
+        i * 2,
+        far.x + (near.x - far.x) * rim,
+        far.y + (near.y - far.y) * rim,
+        far.z + (near.z - far.z) * rim,
+      )
+      edgePos.setXYZ(i * 2 + 1, far.x, far.y, far.z)
       pos.setXYZ(
         i * 2,
         far.x + (near.x - far.x) * width,
@@ -125,6 +157,8 @@ export function response(scene, hero) {
       )
       pos.setXYZ(i * 2 + 1, far.x, far.y, far.z)
     }
+    edgePos.needsUpdate = true
+    edgeGeo.computeVertexNormals()
     pos.needsUpdate = true
     geo.computeVertexNormals()
   }

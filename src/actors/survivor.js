@@ -21,14 +21,27 @@ export function survivor(gltf) {
   )
   const base = rig.bones.map((b) => b.quaternion.clone())
   const pos = hips.position.clone()
-  let cycle = 0
+  const { smoothstep, lerp } = T.MathUtils
+  const target = new T.Quaternion(),
+    frame = new T.Quaternion(),
+    angles = new T.Euler(0, 0, 0, 'YXZ')
+  const left = bone('UpperArmL'),
+    freeElbow = bone('ForearmL'),
+    wrist = bone('HandR')
+  function pose(joint, x, y, z, weight) {
+    joint.quaternion.slerp(target.setFromEuler(angles.set(x, y, z)), weight)
+  }
+  let cycle = 0,
+    follow = 0,
+    lastSide = 0
   function animate(a, dt, speed, { attack, heavy, combo, dodge }) {
     a.gait = T.MathUtils.damp(a.gait, speed, 12, dt)
-    const stride = T.MathUtils.smoothstep(a.gait, 0, 2.35)
-    const run = T.MathUtils.smoothstep(a.gait, 2.65, 5.6)
-    cycle =
-      (cycle + dt * T.MathUtils.clamp(a.gait / (2.05 + run * 0.93), 0, 2.15)) %
-      1
+    const stride = smoothstep(a.gait, 0, 1.35)
+    const run = smoothstep(a.gait, 1.25, 3.3)
+    const sprint = smoothstep(a.gait, 3.45, 5.7)
+    // Length per cycle comes from the planted section of each Blender path.
+    const metres = lerp(1.07, 2.5, run)
+    cycle = (cycle + dt * Math.min(2.28, a.gait / metres)) % 1
     a.phase = cycle * Math.PI * 2
     rig.bones.forEach((b, i) => b.quaternion.copy(base[i]))
     hips.position.copy(pos)
@@ -42,37 +55,67 @@ export function survivor(gltf) {
     mixer.update(dt)
     rig.bones.forEach((b, i) => base[i].copy(b.quaternion))
     pos.copy(hips.position)
-    let blend = 0
-    if (attack > 0) {
-      const { p, q } = swing(attack, heavy)
-      blend = T.MathUtils.smoothstep(Math.min(p * 7, (1 - p) * 4), 0, 1)
-      if (heavy) hips.rotation.y += q * Math.PI * 2
-      const twist = heavy
-        ? 0.26 * Math.sin(p * Math.PI * 2)
-        : combo * (q - 0.5) * 2.96 * blend
-      ch.rotation.y += twist * 0.72
-      hips.rotation.y += twist * 0.28
-      arm.rotation.x = T.MathUtils.lerp(
-        arm.rotation.x,
-        1.5 + 0.23 * Math.sin(q * Math.PI),
-        blend,
-      )
-      elbow.rotation.x = T.MathUtils.lerp(elbow.rotation.x, 0.06, blend)
+    const { p, q } = swing(attack, heavy)
+    // Carry the finishing guard into a reverse cut instead of snapping back
+    // to the idle stance between taps. Spin has a separate recovery.
+    if (attack > 0 && !heavy && p > 0.55) {
+      lastSide = combo
+      follow = 0.35
     }
-    sword.rotation.set(
-      T.MathUtils.lerp(-2.31, -Math.PI, blend),
-      0,
-      T.MathUtils.lerp(-0.76, 0.03, blend),
-    )
+    if ((heavy && attack > 0) || dodge > 0) follow = 0
+    follow = Math.max(0, follow - dt)
+    const carry = smoothstep(follow, 0, 0.23)
+    const cut =
+      attack > 0 ? smoothstep(p, 0, 0.19) * (1 - smoothstep(p, 0.7, 1)) : 0
+    const weight = lerp(carry, 1, cut)
+    const spin = heavy && attack > 0 ? q * 2 * Math.PI : 0
+    const sweep = heavy ? 0.24 * Math.sin(p * 2 * Math.PI) : combo * (q * 2 - 1)
+    const side = lerp(lastSide, sweep, cut)
+    const height = heavy ? 0 : side * 0.42
+    const drive = weight * Math.sin(q * Math.PI)
+    // Shoulders lead the cut. Open the elbow through contact, keep the
+    // free arm out of the blade path and settle into the supporting leg.
+    hips.rotation.y += spin - 0.37 * side * weight
+    hips.position.y -= weight * 0.074 + drive * 0.026
+    hips.position.z -= drive * 0.079
+    hips.position.x += side * 0.046 * weight
+    pose(ch, -0.14 - 0.12 * drive, -0.57 * side, 0.17 * side, weight)
+    pose(bone('Neck'), 0.12, 0.55 * side, -0.14 * side, weight)
+    pose(arm, 1.39 + height, -0.48 * side, 0.17 + 0.24 * side, weight)
+    pose(elbow, 0.12 + 0.46 * side * side, 0, -0.12, weight)
+    pose(wrist, 0.06, -0.12 * side, 0.13 * side, weight)
+    pose(left, -0.4 + 0.26 * side, 0.4, -0.49 - 0.25 * drive, weight)
+    pose(freeElbow, 1.07 - 0.39 * drive, 0, 0.23, weight)
     const duck = Math.sin((dodge / 0.32) * Math.PI)
+    // Low outside guard standing, point trailing clear of the legs in a run.
+    // Resolve the desired blade direction in the hand's frame.
+    const guard = 0.78 + 1.69 * run + 0.19 * sprint
+    const yaw = lerp(guard, 1.57 * side - 0.11, weight)
+    const elevation = lerp(
+      -0.43 + 0.09 * run + 0.07 * duck,
+      0.48 * side - 0.12,
+      weight,
+    )
     ch.rotation.x +=
       0.31 * Math.sin(Math.min(1, a.stun / 0.16) * Math.PI) - 0.72 * duck
     hips.position.y -= 0.13 * duck
     for (const k of ['L', 'R']) {
-      bone('Thigh' + k).rotation.x += 0.52 * duck
-      bone('Shin' + k).rotation.x -= 1.04 * duck
-      bone('Foot' + k).rotation.x += 0.52 * duck
+      const step = (k === 'L' ? 0.23 : -0.23) * weight
+      const crouch = 0.52 * duck + 0.25 * weight + 0.082 * drive
+      bone('Thigh' + k).rotation.x += crouch + step
+      bone('Shin' + k).rotation.x -= 2 * crouch
+      bone('Foot' + k).rotation.x += crouch - step
     }
+    frame
+      .copy(hips.quaternion)
+      .multiply(ch.quaternion)
+      .multiply(arm.quaternion)
+      .multiply(elbow.quaternion)
+      .multiply(wrist.quaternion)
+    target.setFromEuler(
+      angles.set(elevation - Math.PI / 2, spin - yaw, 0.28 * side * weight),
+    )
+    sword.quaternion.copy(frame.invert()).multiply(target)
   }
   return { body, ch, sword, rig, animate }
 }

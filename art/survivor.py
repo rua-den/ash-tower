@@ -34,7 +34,7 @@ for s,k in [(-1,'L'),(1,'R')]:
     joint('UpperArm'+k,'Spine',s*86,192)
     joint('Forearm'+k,'UpperArm'+k,s*102,303)
     joint('Hand'+k,'Forearm'+k,s*116,405,-13)
-joint('Sword','HandR',116,441,-19)
+joint('Sword','HandR',109,443,-19)
 B.ops.object.mode_set(mode='OBJECT')
 verts=[]; faces=[]; uvs=[]; weights=[]
 def clamp(t,a,b): return max(a,min(t,b))
@@ -122,6 +122,10 @@ for s,k in [(-1,'L'),(1,'R')]:
     loft(armchain,rows([(392,116,12,14,-13),(397,116,13,15,-13),(409,116,12,14,-13),(418,116,13,17,-15),(434,115,14,21,-18),(446,114,12,19,-19),(452,113,10,17,-19)]),patch(154,405,8,39),14)
     for j in range(4):
         z=-33+j*9
+        if k=='R':
+            # Bend the gloved fingers around the hilt, leaving the thumb above.
+            loft('HandR',rows([(437,118,8,6,z),(448,117,9,6,z),(455,110,8,5,z),(451,102,6,5,z),(442,101,5,4,z)]),patch(154,427,5,18),10)
+            continue
         loft('Hand'+k,rows([(441,115,9,6,z),(453,114,8,5,z),(460,109,6,4,z),(468,103,5,4,z),(474-j*2,101,3,3,z)]),lambda x,y,d,u,v,t,b:(155+u*4,435+t*18) if y<460 else (162+u*3,466),8)
     loft('Hand'+k,rows([(417,110,7,7,-29),(433,102,6,6,-34),(451,99,5,5,-31),(458,99,3,4,-29)]),patch(156,426,4,18),8)
     leg=['Hips',('Thigh'+k,421,43),('Shin'+k,622,43),('Foot'+k,801,25)]
@@ -159,13 +163,13 @@ tree.links.new(tex.outputs[0],p.inputs[0])
 mesh.materials.append(mat)
 # In-place cycles, Y-up local axes. Each stride has two alternating contacts.
 rig.animation_data_create()
-for name,frames,stride,run in [('Idle',80,0,0),('Walk',24,1,0),('Run',18,1,1)]:
+for name,frames,stride,run in [('Idle',80,0,0),('Walk',32,1,0),('Run',24,1,1)]:
     action=B.data.actions.new(name)
     action.use_fake_user=True
     rig.animation_data.action=action
     for f in range(frames+1):
         phase=2*pi*f/frames
-        w=sin(phase)*stride
+        w=cos(phase-.35)*stride
         breath=sin(phase)*(1-stride)
         def rot(b,x=0,y=0,z=0):
             pb=rig.pose.bones[b]
@@ -173,25 +177,50 @@ for name,frames,stride,run in [('Idle',80,0,0),('Walk',24,1,0),('Run',18,1,1)]:
             pb.rotation_euler=(x,y,z)
             pb.keyframe_insert(data_path='rotation_euler',frame=f)
         hip=rig.pose.bones['Hips']
-        h=.915+.004*breath-.046*w*w-.026*run
-        hip.location=(.022*w,h-.9196,0)
+        # Contact, compression, toe-off and flight. The centre of mass
+        # reaches its lowest point while weight is on the supporting leg.
+        load=cos(phase*2-1.45)
+        h=.915+.004*breath-stride*(.036+.017*load)+run*(-.017-.023*load)
+        hip.location=(.025*sin(phase+.68)*stride,h-.9196,0)
         hip.keyframe_insert(data_path='location',frame=f)
-        rot('Hips',0,-.079*w,.025*w)
-        rot('Spine',-.019+.018*breath-.1*stride-.18*run,.24*w,-.056*w)
-        rot('Neck',.08*stride+.092*run,-.14*w,.024*w)
-        rot('Head',.017*breath,.049*breath,-.018*breath)
+        rot('Hips',0,-(.086+.046*run)*w,.035*sin(phase)*stride)
+        rot('Spine',-.019+.018*breath-.087*stride-.165*run-.032*load*run,(.22+.14*run)*w,-.064*w)
+        rot('Neck',.074*stride+.13*run,-.19*w,.027*w)
+        rot('Head',.017*breath,.049*breath-.036*w,-.018*breath)
         for s,k in [(-1,'L'),(1,'R')]:
-            lift=max(0,cos(phase)*s)*stride
-            reach=(.286+.123*run)*w*s
-            drop=h-.084-(.137+.136*run)*lift
+            t=(f/frames+(0 if s>0 else .5))%1
+            # Foot path in metres relative to pelvis, positive reach is forward.
+            # Hermite interpolation preserves backward velocity through contact.
+            keys=([(0,.31,.102,.11),(.115,.02,.084,0),(.21,-.216,.094,-.06),
+                  (.30,-.40,.188,-.63),(.42,-.44,.394,-1.04),(.54,-.28,.493,-1.15),
+                  (.69,.08,.376,-.81),(.81,.333,.245,-.32),(.91,.418,.15,.07),(1,.31,.102,.11)]
+                  if run else [(0,.264,.108,.23),(.1,.166,.084,0),(.3,-.047,.084,0),
+                  (.47,-.228,.09,-.04),(.57,-.303,.154,-.42),(.68,-.18,.212,-.56),
+                  (.80,.062,.174,-.28),(.93,.271,.132,.12),(1,.264,.108,.23)])
+            i=next(i for i in range(len(keys)-1) if keys[i+1][0]>=t)
+            def sample(j):
+                def tangent(i):
+                    if i==0 or i==len(keys)-1:
+                        return (-2.5 if run else -1.07) if j==1 else (-.31 if j==2 else -.5)
+                    return (keys[i+1][j]-keys[i-1][j])/(keys[i+1][0]-keys[i-1][0])
+                dt=keys[i+1][0]-keys[i][0]
+                u=(t-keys[i][0])/dt
+                a=u*u*(3-2*u)
+                return keys[i][j]*(1-a)+keys[i+1][j]*a+dt*u*(1-u)*((1-u)*tangent(i)-u*tangent(i+1))
+            reach=sample(1)*stride
+            drop=h-(sample(2) if stride else .084)
             bend=acos(clamp((reach**2+drop**2)/(.418**2*2)-1,-1,1))
             thigh=atan2(reach,drop)+bend*.5
-            rot('Thigh'+k,thigh)
+            rot('Thigh'+k,thigh,.035*s*stride,-s*.032*stride)
             rot('Shin'+k,-bend)
-            rot('Foot'+k,bend-thigh-lift*.38)
-            rot('UpperArm'+k,(-s*w*(.48+.26*run)-.16*stride)*(.45 if s==1 else 1)+breath*.025,0,s*(.044+.06*stride))
-            rot('Forearm'+k,.08+.31*stride+(.63 if s<0 else .23)*run)
-            rot('Hand'+k,.05*breath)
+            rot('Foot'+k,bend-thigh+sample(3)*stride)
+            if s<0:
+                rot('UpperArmL',w*(.44+.34*run)-.15*stride+.021*breath,0,-.08-.13*stride)
+                rot('ForearmL',.16+.38*stride+.69*run+.16*w)
+            else:
+                rot('UpperArmR',-.18-.33*w-.22*run,-.10,.16+.09*stride)
+                rot('ForearmR',.65+.23*stride+.15*run-.08*w)
+            rot('Hand'+k,.035*breath)
 rig.animation_data.action=B.data.actions['Idle']
 scene.frame_start=0;scene.frame_end=80
 scene.frame_set(0)

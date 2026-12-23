@@ -4,7 +4,8 @@ import { B, lit, orange, gold } from '../core/geometry.js'
 import { blade } from './blade.js'
 export function effects(scene, hero, compact) {
   let enabled = true
-  const slash = blade(hero.root, compact)
+  // Only the legacy rig needs a synthetic arc. Survivor samples the sword itself.
+  const slash = hero.animate ? null : blade(hero.root, compact)
   const react = response(scene, hero),
     ice = lit(0x88edff)
   const pool = Array.from({ length: compact ? 76 : 158 }, () => {
@@ -60,7 +61,7 @@ export function effects(scene, hero, compact) {
   })
 
   function update(d, attack, heavy, combo, dodge) {
-    slash(enabled ? attack : 0, heavy, combo)
+    slash?.(enabled ? attack : 0, heavy, combo)
     react.step(d, enabled ? attack : 0, heavy)
     dust -= d
     if (dodge > 0 && dust <= 0) {

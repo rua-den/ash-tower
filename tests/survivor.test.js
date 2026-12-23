@@ -71,3 +71,44 @@ for (const fps of [30, 60, 120])
     assert.ok(reach > 1.6)
     assert.ok(Math.abs(foot.getWorldPosition(v).y - 0.084) < 0.02)
   })
+
+test('normal joystick speed has two distinct foot strikes, airborne recovery and a trailing guard', () => {
+  const a = { ...survivor(model), stun: 0, gait: 0 }
+  const feet = ['FootL', 'FootR'].map((name) => a.rig.getBoneByName(name))
+  const points = [new Vector3(), new Vector3()]
+  const lifted = [false, false]
+  let flight = false
+  for (let i = 0; i < 150; i++) {
+    a.animate(a, 1 / 60, 3.45, { attack: 0, heavy: false, combo: 1, dodge: 0 })
+    if (i < 60) continue
+    feet.forEach((f, j) => f.getWorldPosition(points[j]))
+    for (const j of [0, 1])
+      if (points[j].y > 0.38 && points[1 - j].y < 0.11) lifted[j] = true
+    if (points.every((v) => v.y > 0.15)) flight = true
+    const tip = a.sword.localToWorld(new Vector3(0, 1.355, 0))
+    assert.ok(tip.x > 0.6 && tip.z > 0.5 && tip.y > 0.18)
+  }
+  assert.ok(flight && lifted.every(Boolean))
+})
+test('normal cuts pass through the front in opposite directions and stay linked', () => {
+  const a = { ...survivor(model), stun: 0, gait: 0 }
+  let previous
+  for (const combo of [-1, 1]) {
+    const tips = []
+    for (let i = 0; i <= 50; i++) {
+      a.animate(a, 0.43 / 50, 0, {
+        attack: 0.43 * (1 - i / 50),
+        heavy: false,
+        combo,
+        dodge: 0,
+      })
+      const tip = a.sword.localToWorld(new Vector3(0, 1.355, 0))
+      if (i === 0 && previous) assert.ok(previous.distanceTo(tip) < 0.1)
+      tips.push(tip)
+      previous = tip
+    }
+    assert.ok(tips[10].x * combo < -1.2 && tips[34].x * combo > 1.2)
+    assert.ok((tips[34].y - tips[10].y) * combo > 1)
+    assert.ok(tips[20].z < -1.7 && Math.abs(tips[20].x) < 0.4)
+  }
+})

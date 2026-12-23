@@ -67,3 +67,24 @@ for (const compact of [true, false])
         .every((o) => !o.visible),
     )
   })
+
+test('sword sparks start at particle scale on the first rendered frame', () => {
+  const scene = new T.Scene(),
+    root = new T.Group(),
+    sword = new T.Bone()
+  root.add(sword)
+  scene.add(root)
+  const fx = effects(
+    scene,
+    { root, sword, p: root.position, animate: true },
+    true,
+  )
+  fx.update(1 / 60, 0.3, false, -1, 0)
+  sword.rotation.z = 0.24
+  fx.update(1 / 60, 0.28, false, -1, 0)
+  const sparks = scene.children.filter(
+    (o) => o.visible && o.geometry?.type === 'OctahedronGeometry',
+  )
+  assert.ok(sparks.length > 0)
+  assert.ok(sparks.every((o) => o.scale.x < 0.02 && o.scale.y <= 0.21))
+})
