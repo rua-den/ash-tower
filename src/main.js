@@ -1,3 +1,9 @@
+import {
+  jumpState,
+  aimShot,
+  swordBeam,
+  recharge as boltRecharge,
+} from './combat/air.js'
 import { hub, preferences } from './ui/hub.js'
 import { hands } from './render/hands.js'
 import { repel, recharge, pulseEffect } from './combat/pulse.js'
@@ -90,6 +96,10 @@ const fx = effects(
 const viewModel = hands(hero)
 const wave = pulseEffect(scene),
   origin = new T.Vector3()
+const jump = jumpState(),
+  beam = swordBeam(scene)
+let boltCD = 0,
+  recoil = 0
 let cooldown = 0,
   casting = 0
 let storage
@@ -176,7 +186,7 @@ let queued = -1,
   wait = 0,
   freeze = 0
 function use() {
-  if (!paused && !over) {
+  if (!paused && !over && !jump.airborne) {
     hud.interact()
   }
 }
@@ -259,6 +269,15 @@ function turn(o, t, k) {
 }
 function action(k) {
   if (paused || over) return
+  if (k === 5) {
+    if (!hero.stun && !dodge && jump.launch()) {
+      awake = true
+      audio()
+      play(175, 0.11, 0.12)
+    }
+    return
+  }
+  if (k === 4 && boltCD > 0) return
   if (k === 3 && cooldown > 0) return
   if (attack > 0 || dodge > 0 || hero.stun > 0 || casting > 0) {
     queued = k
@@ -267,6 +286,27 @@ function action(k) {
   }
   awake = true
   audio()
+  if (k === 4) {
+    const shot = aimShot(cam, hero, enemies(), street.walls)
+    boltCD = boltRecharge
+    recoil = 0.31
+    beam.fire(shot)
+    if (shot.target) {
+      damage(shot.target, 2, hero, true)
+      $('#reticle').animate(
+        [
+          {
+            transform: 'translate(-50%,-50%) scale(1.7)',
+            filter: 'drop-shadow(0 0 4px #5ff)',
+          },
+          { transform: 'translate(-50%,-50%) scale(1)' },
+        ],
+        170,
+      )
+    }
+    play(740, 0.25, 0.18)
+    return
+  }
   if (k === 3) {
     cooldown = recharge
     casting = 0.42
@@ -299,12 +339,12 @@ function action(k) {
       ? atan2(hero.p.x - target.p.x, hero.p.z - target.p.z)
       : yaw
 }
-function damage(a, n, from) {
+function damage(a, n, from, ranged = false) {
   a.hp = max(0, a.hp - n)
   a.stun = a.z ? 0.36 : 0.16
   a.wind = 0
   shake = a.z ? 0.055 : 0.11
-  if (a.z) freeze = heavy ? 0.057 : 0.033
+  if (a.z && !ranged) freeze = heavy ? 0.057 : 0.033
   play(a.z ? 135 : 93, 0.33, 0.52)
   let u = a.p.clone().sub(from.p).normalize()
   a.p.addScaledVector(u, n > 1 ? 0.84 : 0.32)
@@ -313,6 +353,11 @@ function damage(a, n, from) {
 }
 function tick(d) {
   time += d
+  jump.step(d, hero)
+  boltCD = max(0, boltCD - d)
+  recoil = max(0, recoil - d)
+  hero.shot = Math.sin((Math.PI * recoil) / 0.31)
+  beam.update(d)
   cooldown = max(0, cooldown - d)
   casting = max(0, casting - d)
   hero.cast = casting / 0.42
@@ -330,10 +375,11 @@ function tick(d) {
     speed = keys.ShiftLeft || keys.ShiftRight || controls.sprint ? 5.7 : 3.45
   if (v > 0.1) awake = true
   if (prefs.first) hero.root.rotation.y = yaw
-  else if (attack) turn(hero.root, aim, 1 - Math.exp(-26 * d))
+  else if (attack || recoil)
+    turn(hero.root, attack ? aim : yaw, 1 - Math.exp(-22 * d))
 
   const ease = 1 - Math.exp(-(v > 0.05 ? 13 : 17) * d)
-  const pace = hero.stun ? 0 : attack ? 0.35 : 1
+  const pace = hero.stun ? 0 : attack ? (heavy ? 0.4 : 0.89) : 1
   velocity.x += (x * speed * pace - velocity.x) * ease
   velocity.z += (z * speed * pace - velocity.z) * ease
   if (dodge > 0) {
@@ -341,7 +387,7 @@ function tick(d) {
     hero.p.z += dz * min(d, dodge) * 8
   } else {
     hero.p.addScaledVector(velocity, d)
-    if (!prefs.first && !attack && v > 0.05)
+    if (!prefs.first && !attack && !recoil && v > 0.05)
       turn(hero.root, atan2(-velocity.x, -velocity.z), 1 - Math.exp(-14 * d))
   }
   hero.stun = max(0, hero.stun - d)
@@ -405,6 +451,7 @@ function refreshHud(d) {
     run.save(hero.p)
     hud.notify('Bến đã sạch • Qua cầu bật đèn', 2.2)
   }
+  showText('#bolt i', boltCD ? boltCD.toFixed(1) : '')
   showText('#pulse i', cooldown ? cooldown.toFixed(1) : '')
   showText('#dash i', hero.cd > 0 ? hero.cd.toFixed(1) : '')
   $('#hp').style.width = hero.hp + '%'

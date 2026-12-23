@@ -10,6 +10,12 @@
 
 Game tự lưu khi dọn sân, mở cửa, nhặt và cất đồ trên trình duyệt hiện tại. Tạm dừng rồi chọn Chơi lại để xóa lượt đã lưu. Nếu trình duyệt chặn lưu, lượt hiện tại vẫn chơi được. Tháp vẫn là tranh nền.
 
+## Nhảy và Kiếm khí
+
+- **Space** nhảy. Chạy rồi nhảy để giữ đà, bấm J chém hoặc R bắn trên không. Gần đỉnh cú nhảy có thể tránh đòn vồ. Dùng L để né khi chạy trên trình duyệt.
+- **R** bắn Kiếm khí theo tâm ngắm, trúng mục tiêu đầu tiên trong 16 m, gây 2 sát thương và hồi sau 2,4 giây. Tâm ngắm nảy khi trúng. Có nút riêng trên màn hình cảm ứng.
+- **C** chuyển góc nhìn. Khi chém thường lúc chạy, chân tiếp tục theo nhịp di chuyển và thân trên vung kiếm. Tốc độ mục tiêu bằng 89% lúc chạy tự do.
+
 ## P2 · Camera và hiệu năng
 
 [Thử vòng vây bốn zombie](https://ash-tower.kans-3029.chatgpt.site/?map=surround). Xoay camera trước khi di chuyển hoặc tấn công để quan sát. Bấm C để đổi góc, K để chém xoáy, Q để thoát vây, F để xem FPS. Tải lại để thử lại. Link này không ghi tiến độ chiến dịch.
@@ -31,7 +37,7 @@ Bấm Esc hoặc chạm HUB để tạm dừng, xem mục tiêu, ba lô, kho và
 
 Từ thư mục gốc, chạy `python3 -m http.server 8000` và mở http://localhost:8000/. Game dùng ES modules và bản Three.js đi kèm. Chạy `npm test` với Node.js 22 trở lên để kiểm tra logic, không cần cài thêm thư viện.
 
-- PC dùng WASD, Shift chạy, Space né. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
+- PC dùng WASD, Shift chạy, Space nhảy, L hoặc Ctrl né, R bắn Kiếm khí. Bấm vào sân một lần rồi rê chuột để xoay. Esc tạm dừng. E mở cửa, nhặt đồ hoặc cất đồ. F hiện FPS và thời gian khung hình. V chuyển mức hiệu ứng, vẫn giữ cảnh báo vồ. Chuột trái hoặc J chém thường, chuột phải hoặc K chém xoáy.
 - Điện thoại nên cầm ngang. Đẩy nhẹ cần trái để đi bộ, đẩy tiếp để chạy và kéo sát mép ngoài để nước rút, vuốt phần trống bên phải và chạm nút hành động. Nút tương tác hiện ở giữa phía dưới khi đến gần đồ hoặc cửa.
 
 ## Tìm mã nguồn

@@ -9,7 +9,7 @@
     <canvas></canvas>
     <main>
       <div id="metrics" hidden></div>
-      <div id="reticle" hidden></div>
+      <div id="reticle"><i></i></div>
       <div id="hurt"></div>
       <header>
         <svg width="39" height="53" viewBox="0 0 40 54" fill="#ffab60">
@@ -67,7 +67,7 @@
         <button id="dash" aria-label="Né">
           <svg viewBox="0 0 32 32">
             <path d="m7 6 10 10L7 26m10-20 10 10-10 10M4 16h5" /></svg
-          ><span>Né</span><kbd>Space</kbd><i></i>
+          ><span>Né</span><kbd>L</kbd><i></i>
         </button>
         <button id="pulse" aria-label="Sóng lực">
           <svg viewBox="0 0 32 32">
@@ -75,6 +75,20 @@
               d="M16 3 20 13 29 16 20 20 16 29 12 20 3 16 12 13ZM6 9 9 6m14 0 3 3m0 14-3 3M6 23l3 3"
             /></svg
           ><span>Sóng lực</span><kbd>Q</kbd><i></i>
+        </button>
+        <button id="bolt" aria-label="Kiếm khí">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M3 25 17 11l-1-5 13-3-4 13-4-1L7 29m0-10-4-1 7-7m4 16 7-7"
+            />
+          </svg>
+          <span>Kiếm khí</span><kbd>R</kbd><i></i>
+        </button>
+        <button id="jump" aria-label="Nhảy">
+          <svg viewBox="0 0 32 32">
+            <path d="M6 15 16 5l10 10M16 5v17M6 26h20" />
+          </svg>
+          <span>Nhảy</span><kbd>Space</kbd>
         </button>
       </div>
       <div id="note"></div>
@@ -118,7 +132,7 @@
             </div>
           </div>
           <div class="move">
-            <kbd>Space</kbd>
+            <kbd>L</kbd>
             <div>
               <b>Né</b>Lướt theo hướng di chuyển. Né đúng lúc quái vồ để tránh
               đòn.
@@ -129,6 +143,20 @@
             <div>
               <b>Sóng lực · Hồi 6 giây</b>Đẩy lùi và làm choáng quái trong bán
               kính 4 m. Dùng khi bị vây.
+            </div>
+          </div>
+          <div class="move">
+            <kbd>R</kbd>
+            <div>
+              <b>Kiếm khí · Hồi 2,4 giây</b>Ngắm bằng tâm giữa màn hình. Bắn
+              trúng một mục tiêu trong 16 m, gây 2 sát thương.
+            </div>
+          </div>
+          <div class="move">
+            <kbd>Space</kbd>
+            <div>
+              <b>Nhảy</b>Nhảy theo hướng chạy, có thể chém hoặc bắn khi đang ở
+              trên không.
             </div>
           </div>
         </div>

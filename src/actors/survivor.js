@@ -43,6 +43,7 @@ export function survivor(gltf) {
       .map((t) => {
         const [name, prop] = t.name.split('.')
         return {
+          lower: /^(Hips|Thigh|Shin|Foot)/.test(name),
           joint: bone(name),
           position: prop === 'position',
           sample: t.createInterpolant(),
@@ -51,13 +52,16 @@ export function survivor(gltf) {
     layers.set(clip.name, { tracks, duration: clip.duration })
   }
   const offset = new T.Vector3()
-  function layer(name, progress, amount) {
+  function layer(name, progress, amount, moving = 0) {
     const clip = layers.get(name)
     if (!clip || amount <= 0) return
     for (const t of clip.tracks) {
       const value = t.sample.evaluate(progress * clip.duration)
-      if (t.position) hips.position.lerp(offset.fromArray(value), amount)
-      else t.joint.quaternion.slerp(target.fromArray(value), amount)
+      // Keep the supporting foot planted during a running cut. Pass the
+      // missing pelvic twist into the spine to preserve the blade arc.
+      const w = t.lower ? amount * (1 - moving) : amount
+      if (t.position) hips.position.lerp(offset.fromArray(value), w)
+      else t.joint.quaternion.slerp(target.fromArray(value), w)
     }
   }
   let brake = 1,
@@ -256,7 +260,41 @@ export function survivor(gltf) {
     sword.quaternion.copy(frame.invert()).multiply(target)
     if (baked && blend > 0) {
       const direction = attack > 0 ? combo : lastSide
-      layer(direction < 0 ? 'SlashL' : 'SlashR', attack > 0 ? p : 1, blend)
+      const moving = smoothstep(a.gait, 0.3, 2.05)
+      layer(
+        direction < 0 ? 'SlashL' : 'SlashR',
+        attack > 0 ? p : 1,
+        blend,
+        moving,
+      )
+      ch.rotation.y -= 0.34 * side * moving * blend
+      ch.rotation.z += 0.054 * pump * blend
+      left.rotation.x += 0.24 * pump * blend
+      freeElbow.rotation.x -= 0.11 * pump * blend
+    }
+    const air = a.tuck || 0,
+      land = a.land || 0,
+      shot = a.shot || 0
+    if (air || land) {
+      const lead = Math.cos(a.phase)
+      for (const k of ['L', 'R']) {
+        const front = k === 'L' ? -lead : lead
+        pose(bone('Thigh' + k), 0.67 + 0.41 * front, 0, 0, air)
+        pose(bone('Shin' + k), -1.18 + 0.24 * front, 0, 0, air)
+        pose(bone('Foot' + k), 0.1 - 0.18 * front, 0, 0, air)
+        bone('Thigh' + k).rotation.x += 0.29 * land
+        bone('Shin' + k).rotation.x -= 0.58 * land
+        bone('Foot' + k).rotation.x += 0.29 * land
+      }
+      hips.position.y -= 0.096 * land
+      ch.rotation.x -= 0.14 * land + 0.1 * air
+      left.rotation.z -= 0.4 * air * (1 - blend)
+    }
+    if (shot) {
+      pose(left, 1.46, 0.1, -0.11, shot)
+      pose(freeElbow, 0.18, 0, 0, shot)
+      ch.rotation.y += 0.32 * shot
+      ch.rotation.x += 0.08 * shot
     }
   }
   return { body, ch, sword, rig, animate }

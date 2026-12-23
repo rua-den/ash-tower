@@ -42,14 +42,24 @@ export function bindControls({
     }
     if (isPaused()) return
     keys[e.code] = true
+    if (e.code === 'Space') e.preventDefault()
     if (e.repeat) return
     audio()
     if (e.code === 'KeyC') toggleView()
-    if (['KeyJ', 'KeyK', 'Space', 'KeyQ'].includes(e.code))
-      action({ KeyJ: 1, KeyK: 2, KeyQ: 3, Space: 0 }[e.code])
+    const id = {
+      KeyJ: 1,
+      KeyK: 2,
+      KeyQ: 3,
+      KeyL: 0,
+      ControlLeft: 0,
+      ControlRight: 0,
+      KeyR: 4,
+      Space: 5,
+    }[e.code]
+    if (id != null) action(id)
   }
   window.onkeyup = (e) => (keys[e.code] = false)
-  for (let [i, n] of ['dash', 'hit', 'spin', 'pulse'].entries())
+  for (let [i, n] of ['dash', 'hit', 'spin', 'pulse', 'bolt', 'jump'].entries())
     $('#' + n).onpointerdown = () => action(i)
 
   function captureMouse() {

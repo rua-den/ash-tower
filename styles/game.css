@@ -797,3 +797,209 @@ h2 {
     flex: 1;
   }
 }
+
+/* Keep the aiming area clear and controls anchored to the safe edges. */
+#reticle {
+  z-index: 3;
+  width: 4px;
+  height: 4px;
+  border: 0;
+  box-shadow: 0 0 2px 1px #041018;
+}
+#reticle::before,
+#reticle::after,
+#reticle i::before,
+#reticle i::after {
+  content: '';
+  position: absolute;
+  background: #fffbe7;
+  border-radius: 1px;
+  box-shadow: 0 1px 2px #00151f;
+}
+#reticle::before,
+#reticle::after {
+  top: 1px;
+  width: 6px;
+  height: 2px;
+}
+#reticle::before {
+  right: 10px;
+}
+#reticle::after {
+  left: 10px;
+}
+#reticle i::before,
+#reticle i::after {
+  left: 1px;
+  width: 2px;
+  height: 6px;
+}
+#reticle i::before {
+  bottom: 10px;
+}
+#reticle i::after {
+  top: 10px;
+}
+#skills #bolt {
+  color: #b0eaff;
+  background: linear-gradient(145deg, #235376e8, #10202a);
+  border-color: #7ccfee;
+}
+#skills #jump {
+  color: #ffdaa0;
+}
+.first header strong,
+.first header svg,
+.first nav {
+  display: none;
+}
+.first header {
+  top: 4%;
+  left: 3%;
+}
+.first #zone {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+.first #mission {
+  left: 3%;
+  top: calc(4% + 20px);
+}
+.first #goal {
+  background: #07151ecc;
+  border-left: 2px solid var(--gold);
+  font-size: 12px;
+}
+.first #note {
+  bottom: 19%;
+  font-size: 12px;
+}
+.first aside {
+  top: 4%;
+  right: 3%;
+}
+.first footer {
+  left: 3%;
+  bottom: 4%;
+}
+.first #life {
+  width: clamp(90px, 15vw, 190px);
+}
+.first #num {
+  font-size: 19px;
+}
+@media (pointer: fine) and (min-width: 761px) {
+  #skills {
+    bottom: max(44px, 6%);
+    right: 3%;
+    gap: 8px;
+  }
+  #skills button {
+    width: 60px;
+    height: 58px;
+    border-radius: 9px;
+  }
+  .first #skills {
+    bottom: 4%;
+    gap: 5px;
+    padding: 8px 8px 6px;
+    background: #081316aa;
+    border-radius: 12px;
+  }
+  .first #skills button {
+    background: #10232b9c;
+    border: 1px solid #c3dae833;
+    width: 53px;
+    height: 49px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  .first #skills svg {
+    width: 22px;
+  }
+  .first #skills kbd {
+    top: -13px;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    border-color: #bbd3dc4a;
+    background: #0a161ded;
+  }
+  #note {
+    bottom: max(129px, 18%);
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #skills {
+    grid-template-columns: repeat(3, 50px);
+    gap: 5px;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  #skills button {
+    border-radius: 15px;
+    width: 50px;
+    height: 49px;
+    padding: 3px;
+    font-size: 10px;
+  }
+  #skills svg {
+    width: 21px;
+  }
+  #pad {
+    bottom: 46px;
+    left: max(15px, env(safe-area-inset-left));
+  }
+  footer,
+  .first footer {
+    bottom: 10px;
+    left: 16px;
+    gap: 5px;
+  }
+  #life,
+  .first #life {
+    width: clamp(66px, 22vw, 136px);
+    margin-top: 4px;
+  }
+  #note,
+  .first #note {
+    bottom: 30%;
+    max-width: 43vw;
+    font-size: 10px;
+  }
+  #use {
+    bottom: 36%;
+  }
+  #pointer {
+    white-space: nowrap;
+  }
+  .first #metrics {
+    font-size: 10px;
+    top: calc(4% + 45px);
+  }
+}
+@media (max-width: 560px) {
+  #skills {
+    grid-template-columns: repeat(2, 49px);
+  }
+  #skills button {
+    width: 49px;
+  }
+  .first #mission {
+    top: calc(4% + 50px);
+  }
+  .first #metrics,
+  #metrics {
+    top: calc(4% + 92px);
+  }
+  #pointer,
+  .first #pointer {
+    top: 28%;
+  }
+  #note,
+  .first #note {
+    bottom: 32%;
+    max-width: 80vw;
+  }
+}

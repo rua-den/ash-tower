@@ -211,3 +211,30 @@ for (const fps of [30, 60, 120])
       assert.ok(sample(1) * sample(-1) < 0)
     },
   )
+
+test('a running double slash preserves alternating leg motion through contact', () => {
+  const a = { ...survivor(model), stun: 0, gait: 3.45 }
+  let low = 2,
+    high = 0,
+    contacts = 0
+  for (let i = 0; i < 52; i++) {
+    a.animate(a, 1 / 60, 3.45, {
+      attack: 0.43 - (i % 26) / 60,
+      combo: i < 26 ? -1 : 1,
+      heavy: false,
+      dodge: 0,
+    })
+    const y = a.rig.getBoneByName('FootR').getWorldPosition(new Vector3()).y
+    if (a.cut.weight > 0.9) {
+      low = Math.min(low, y)
+      high = Math.max(high, y)
+    }
+    if (
+      i % 26 === 10 &&
+      a.sword.localToWorld(new Vector3(0, 1.355, 0)).z < -1.6
+    )
+      contacts++
+  }
+  assert.equal(contacts, 2)
+  assert.ok(high - low > 0.28)
+})

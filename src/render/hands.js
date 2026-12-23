@@ -24,7 +24,13 @@ export function forearm(mesh, side) {
     for (const j of face) {
       vertices.push(...v.fromBufferAttribute(a.position, j).toArray())
       normal.push(...v.fromBufferAttribute(a.normal, j).toArray())
-      uv.push(a.uv.getX(j), a.uv.getY(j))
+      // Keep glove UVs on the leather swatch. Interpolating from glove
+      // to skin across the white reference background caused bright seams.
+      const x = a.uv.getX(j) * 1672,
+        y = a.uv.getY(j) * 941
+      if (x >= 144 && x <= 169 && y > 404 && y <= 468) {
+        uv.push((151 + (x - 144) * 0.26) / 1672, (406 + (y - 404) * 0.69) / 941)
+      } else uv.push(a.uv.getX(j), a.uv.getY(j))
     }
   }
   const geo = new T.BufferGeometry()
@@ -71,7 +77,12 @@ export function hands(hero) {
       camera.aspect = aspect
       camera.updateProjectionMatrix()
     }
-    const width = Math.min(1, aspect / 1.12)
+    // Fit the hand silhouettes inside the lower corners even in portrait.
+    const width = Math.min(1.45, aspect / 0.97)
+    const size = Math.min(1, 0.54 + 0.5 * aspect)
+    left.scale.setScalar(size)
+    right.scale.setScalar(size)
+    sword.scale.setScalar(0.72 * size)
     const { p, q } = swing(attack, heavy)
     const cut =
       hero.cut?.weight ??
@@ -87,25 +98,46 @@ export function hands(hero) {
     const breath =
       0.004 * Math.sin(time * 2.6) + 0.012 * stride * Math.sin(hero.phase * 2)
     const drop = 0.095 * Math.sin((dodge / 0.32) * Math.PI)
-    const cast = Math.sin(Math.PI * pulse)
+    const cast = Math.max(Math.sin(Math.PI * pulse), hero.shot || 0)
+    const air = (hero.tuck || 0) * 0.042 - (hero.land || 0) * 0.031
+    const swingArm = Math.sin(hero.phase - 0.38) * stride * (1 - cut)
     const sway = 0.025 * stride * Math.sin(hero.phase)
     left.position.set(
-      (-0.229 + 0.092 * cast) * width,
-      -0.206 + breath - drop + 0.13 * cast - 0.05 * cut,
-      -0.459 - sway - 0.15 * cast,
+      (-0.206 + 0.091 * cast + 0.016 * swingArm) * width,
+      -0.19 +
+        breath +
+        air -
+        drop +
+        0.108 * cast -
+        0.056 * cut +
+        0.028 * swingArm,
+      -0.48 - sway - 0.103 * cast - 0.035 * swingArm,
     )
-    left.rotation.set(1.03 + 0.32 * cast, 0.22, 0.33, 'YXZ')
+    left.rotation.set(1.92 + 0.16 * swingArm + 0.18 * cast, -0.22, 0.3, 'YXZ')
     right.position.set(
-      (0.228 * (1 - cut) + 0.192 * across) * width,
-      -0.194 + breath - drop + 0.089 * cut + 0.082 * across - 0.04 * cast,
+      (0.203 * (1 - cut) + 0.136 * across + 0.022 * cut - 0.011 * swingArm) *
+        width,
+      -0.185 +
+        breath +
+        air -
+        drop +
+        0.045 * cut +
+        0.062 * across -
+        0.029 * cast -
+        0.019 * swingArm,
       -0.486 + sway - 0.14 * cut,
     )
-    right.rotation.set(1.12 + 0.18 * cut, -0.12, -0.48 + 0.37 * across, 'YXZ')
+    right.rotation.set(
+      1.96 - 0.09 * swingArm + 0.28 * cut,
+      0.32,
+      -0.39 + 0.12 * across,
+      'YXZ',
+    )
     sword.position.copy(right.position)
     sword.rotation.set(
-      -0.89 - 0.49 * cut + 0.21 * across,
-      -0.045 - 0.77 * across,
-      -0.17 - 0.31 * across,
+      -0.84 - 0.45 * cut + 0.19 * across - 0.084 * swingArm,
+      -0.026 - 0.68 * across + 0.055 * swingArm,
+      -0.12 - 0.26 * across,
       'YXZ',
     )
   }

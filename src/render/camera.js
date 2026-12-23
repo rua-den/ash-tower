@@ -65,9 +65,10 @@ export function follow(
     !tau || Math.abs(delta) > 1.1
       ? hero.p.y
       : hero.p.y - delta * Math.exp(-d / tau)
+  const lift = (hero.lift || 0) * (settings.first ? 0.78 : 1)
   if (settings.first) {
     cam.position.copy(hero.p)
-    cam.position.y = state.floor + 1.64
+    cam.position.y = state.floor + 1.64 + lift
     state.blocked = 0
     cam.userData.range = undefined
   } else {
@@ -75,7 +76,7 @@ export function follow(
       side = cam.aspect < 1 ? 0.35 : 0.78
     offset.set(side, -Math.tan(pitch) * dist, dist).applyAxisAngle(up, yaw)
     anchor.copy(hero.p)
-    anchor.y = state.floor + 1.5
+    anchor.y = state.floor + 1.5 + lift
     goal.copy(offset).add(anchor)
     goal.y = Math.max(ground(goal.z) + 0.36, goal.y)
     const desired = goal.distanceTo(anchor)

@@ -44,7 +44,8 @@ export function advanceZombies({
         a.wind -= d
         if (a.wind <= 0) {
           if (l < 1.67 && dodge > 0.12) perfect?.()
-          if (l < 1.67 && !dodge && !hero.stun) damage(hero, 12, a)
+          if (l < 1.67 && !dodge && !hero.stun && !(hero.lift > 0.86))
+            damage(hero, 12, a)
           a.cd = 1.3
         }
       } else if (l > 1.13) {

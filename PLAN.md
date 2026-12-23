@@ -2,6 +2,13 @@
 
 Cập nhật ngày 23/12/2026, phiên bản 0.5. [Bản chơi thử](https://ash-tower.kans-3029.chatgpt.site) · [Cách chạy và sơ đồ source](README.md)
 
+## Sau P2 · Ngắm bắn, nhảy và chạy chém
+
+- Đã chỉnh HUD góc thứ nhất, đưa tay xuống hai góc, sửa vệt trắng trên găng và cắt hình sát camera trong bộ vẽ CPU. Hai góc dùng chung tâm ngắm và nút Kiếm khí.
+- Nhảy khoảng 1,1 m trong 0,66 giây, có thể tấn công khi đang trên không. Giữ giới hạn sàn và tường của tuyến hiện tại. Cú nhảy không mở đường vượt lan can hoặc leo lên thùng.
+- Dùng lại GLB P1. Phối động tác chém trên thân trên với nhịp chạy của chân, thêm co gối và tiếp đất bằng JavaScript. Kiếm khí kiểm tra vật cản từ camera và vị trí phát chiêu.
+- 64 bài kiểm tra Node qua. Đã thử chuyển góc, nhảy, chém và bắn trên Chrome, kiểm tra lại vệt trắng ở găng trái. Chưa kiểm tra trên điện thoại thật. Tiếp theo thử kích thước nút dọc và ngang trên máy thật trước khi mở phòng luyện tập.
+
 ## P2 · Camera và hiệu năng khi bị vây
 
 - [Thử nhanh trên sân thượng](https://ash-tower.kans-3029.chatgpt.site/?map=surround). Bốn zombie bắt đầu ở bốn hướng. Thử đổi góc bằng C, chém xoáy bằng K và đẩy quái bằng Q. Lượt thử không ghi vào save chiến dịch.

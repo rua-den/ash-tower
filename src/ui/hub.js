@@ -59,7 +59,7 @@ export function hub($, storage, prefs, run, hero, preview, change) {
     }
     $('#perspective').textContent = prefs.first ? '1P' : '3P'
     $('#view').textContent = prefs.first ? 'Thứ nhất' : 'Sau vai'
-    $('#reticle').hidden = !prefs.first
+    $('main').classList.toggle('first', prefs.first)
     if (save) {
       try {
         storage.setItem(settingsKey, JSON.stringify(prefs))

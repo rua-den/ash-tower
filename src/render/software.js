@@ -35,18 +35,19 @@ export function software(c) {
     moving = [],
     clipped = [],
     edges = [new Float32Array(5), new Float32Array(5)]
+  const near = 0.04
   function clipEdge(p, t) {
     const l = 1 / p[2],
       j = 1 / t[2]
-    if (l >= 0.1) clipped.push(p)
-    if (l >= 0.1 === j >= 0.1) return
-    const s = (0.1 - l) / (j - l)
+    if (l >= near) clipped.push(p)
+    if (l >= near === j >= near) return
+    const s = (near - l) / (j - l)
     const v = edges[edge++]
-    v[2] = 10
+    v[2] = 1 / near
     for (let k = 0; k < 5; k++) {
       if (k === 2) continue
       const off = k === 0 ? w * 0.5 : k === 1 ? h * 0.5 : 0
-      v[k] = off + ((p[k] - off) * l * (1 - s) + (t[k] - off) * j * s) * 10
+      v[k] = off + ((p[k] - off) * l * (1 - s) + (t[k] - off) * j * s) / near
     }
     clipped.push(v)
   }
@@ -295,7 +296,7 @@ export function software(c) {
         }
         m.multiplyMatrices(vp, o.matrixWorld)
         let M = m.elements
-        if (!tex && M[15] < -0.01) return
+
         let pos = o.isSkinnedMesh
             ? skinPositions(o)
             : geo.attributes.position.array,
@@ -314,6 +315,7 @@ export function software(c) {
             z = pos[i + 2],
             v = vs[j],
             l = M[3] * x + M[7] * y + M[11] * z + M[15]
+          if (l === 0) l = 0.000001
           if (l <= 0) behind = true
           v[2] = 1 / l
           v[0] = (1 + (M[0] * x + M[4] * y + M[8] * z + M[12]) / l) * w * 0.5
@@ -344,9 +346,14 @@ export function software(c) {
             a = vs[ai],
             b = vs[bi],
             d = vs[di]
-          if (a[2] <= 0 || b[2] <= 0 || d[2] <= 0) {
-            if (!tex && !((a[2] > 0 || b[2] > 0 || d[2] > 0) && M[15] > 1))
-              continue
+          if (
+            a[2] <= 0 ||
+            b[2] <= 0 ||
+            d[2] <= 0 ||
+            a[2] > 1 / near ||
+            b[2] > 1 / near ||
+            d[2] > 1 / near
+          ) {
             if (a[2] <= 0 && b[2] <= 0 && d[2] <= 0) continue
             edge = clipped.length = 0
             clipEdge(a, b)
