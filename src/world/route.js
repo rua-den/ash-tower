@@ -1,3 +1,13 @@
+import {
+  onRail,
+  stationBounds,
+  restoreTransit,
+  takeCore,
+  coreDrop,
+  platform,
+  back,
+  relay,
+} from './transit.js'
 import { supplies } from '../combat/loadout.js'
 import {
   gate,
@@ -58,6 +68,7 @@ export function route(storage) {
   // Saves before the boss update marked the depot clear after wave one.
   if (data.guardsClear === undefined && state.depotClear)
     state.depotClear = false
+  restoreTransit(state, data)
   const available = () =>
     items.filter((i) => !bag.includes(i.id) && !stash.includes(i.id))
   function save(p) {
@@ -72,9 +83,14 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
-    if (inside(p)) return depotTarget(p, state)
+    if (onRail(p)) return state.pumped ? back : state.railClear ? relay : null
+    if (inside(p))
+      return (
+        state.drop ??
+        (state.core && !state.pumped ? platform : depotTarget(p, state))
+      )
     if (p.z > 43) {
-      if (state.signal && !state.depotClear) return gate
+      if (state.signal && !state.pumped) return gate
       if (!state.pierClear) return p.z > 59 ? pier : null
       return state.signal ? base : beacon
     }
@@ -92,7 +108,15 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (onRail(p))
+      return distance(p, back) < 1.7
+        ? back
+        : state.railClear && !state.pumped && distance(p, relay) < 2
+          ? relay
+          : null
     if (inside(p)) {
+      if (state.drop && distance(p, state.drop) < 2) return state.drop
+      if (state.core && distance(p, platform) < 1.78) return platform
       if (distance(p, crate) < 1.75) return crate
       if (distance(p, exit) < 1.85) return exit
       return (
@@ -111,7 +135,16 @@ export function route(storage) {
     const o = nearby(p)
     if (!o) return ''
     let msg
-    if (o === crate) {
+    if (o === state.drop) msg = takeCore(state)
+    else if (o === platform || o === back) {
+      p.x = 0
+      p.z = o === platform ? 483 : 268
+      p.y = ground(p.z)
+      msg = o === platform ? 'Ga Mưa · Tránh vòng độc màu xanh' : 'Đã về Kho 47'
+    } else if (o === relay) {
+      state.pumped = true
+      msg = 'Máy bơm hoạt động · Ga Mưa an toàn'
+    } else if (o === crate) {
       state.stock.reserve = 90
       state.stock.arrows = 18
       msg = 'Đã tiếp tế • 90 viên dự trữ · 18 tên'
@@ -148,17 +181,28 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      !state.signal && inside(data.spawn) ? { x: 0, z: 45 } : data.spawn
+      onRail(data.spawn) && !state.core
+        ? { x: 0, z: state.signal ? 243 : 7 }
+        : !state.signal && inside(data.spawn)
+          ? { x: 0, z: 45 }
+          : data.spawn
   function equip(id, p) {
     if (!state.gear.includes(id)) return false
     state.weapon = id
     save(p)
     return true
   }
-  return { state, save, nearby, target, use, available, equip }
+  function defeatWarden(p, where) {
+    if (!state.guardsClear || state.depotClear) return
+    state.depotClear = true
+    state.drop = coreDrop(where)
+    save(p)
+  }
+  return { state, save, nearby, target, use, available, equip, defeatWarden }
 }
 // Walkable floor, landing and shop walls. Hero positions stay in one continuous space.
 export function constrain(p, prev, open) {
+  if (open && onRail(p)) return stationBounds(p)
   if (open && inside(p)) {
     depotBounds(p)
     return

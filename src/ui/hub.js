@@ -127,12 +127,19 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         s.pierClear,
         s.signal,
         s.depotClear,
+        s.core,
+        s.railClear,
+        s.pumped,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),
       ].entries()) {
         el.hidden =
-          preview === 'kho-47' ? i < 5 : preview === 'ben-den' && i < 3
+          preview === 'ga-mua'
+            ? i < 7
+            : preview === 'kho-47' || preview === 'boss-47'
+              ? i < 5
+              : preview === 'ben-den' && i < 3
         el.classList.toggle('done', stages[i])
         el.classList.toggle('current', i === stages.indexOf(false))
       }
@@ -140,9 +147,13 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         ? 'Chưa lưu được tiến độ'
         : preview
           ? 'Lượt thử riêng · Tải lại để chơi lại'
-          : s.signal
-            ? 'Đèn tín hiệu đang sáng'
-            : 'Tiến độ lưu trên thiết bị này'
+          : s.pumped
+            ? 'Máy bơm Ga Mưa đang chạy'
+            : s.core
+              ? 'Đã có Lõi Giám kho'
+              : s.signal
+                ? 'Đèn tín hiệu đang sáng'
+                : 'Tiến độ lưu trên thiết bị này'
       $('#trip').href = preview ? './' : '?map=ben-den'
       $('#trip').textContent = preview
         ? 'Về chiến dịch  ↗'

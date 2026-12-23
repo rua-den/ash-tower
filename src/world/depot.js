@@ -44,7 +44,7 @@ export const arsenal = [
     z: 246,
   },
 ]
-export const inside = (p) => p.z > 200
+export const inside = (p) => p.z > 200 && p.z < 400
 export function depotBounds(p) {
   p.z = clamp(p.z, 239.5, 272)
   p.x = clamp(p.x, -9, 9)

@@ -1,5 +1,13 @@
 # ASH TOWER · Sài Gòn
 
+## Tuyến 05 · Ga Mưa
+
+[Thử Giám kho](https://ash-tower.kans-3029.chatgpt.site/?map=boss-47) · [Vào thẳng Ga Mưa](https://ash-tower.kans-3029.chatgpt.site/?map=ga-mua). Hai lượt thử này không ghi vào chiến dịch.
+
+- Hạ Giám kho, đến gần lõi màu cam rồi nhấn E hoặc chạm nút tương tác. Lõi mở cửa cuối kho, hồi đầy mana và thêm tối đa 30 viên đạn dự trữ cùng 6 mũi tên. Save đã hạ boss trước bản cập nhật có lõi ở cuối kho.
+- Hạ ba quái chạy nhanh và hai quái phun độc. Khi thấy vòng xanh, rời khỏi vòng trong 0,9 giây hoặc nhảy né. Bật máy bơm cuối ga để hoàn thành tuyến.
+- Điện thoại dùng độ phân giải động với trần 0,98 triệu điểm ảnh. Game gộp các phần cố định của vũ khí và tách cảnh thành phố khi vào kho hoặc ga. Bật **Hiện FPS** trong cài đặt để đo trên máy thật.
+
 **[Chơi riêng Kho 47](https://ash-tower.kans-3029.chatgpt.site/?map=kho-47)** · Lượt thử không ghi vào chiến dịch. Trong chiến dịch, bật tín hiệu ở Bến Đèn rồi theo chỉ dẫn đến cửa Kho 47. Ba giá đồ ở ngay đầu kho. Vượt vạch xanh hoặc bắn để đánh thức năm zombie.
 
 Nhấn **E** hoặc chạm **Nhặt** để cầm ngay món mới. Đổi bằng phím **1–4** hoặc chạm tên vũ khí. Nhấn **J** hoặc chuột trái để đánh. **K** rút kiếm chém xoáy. Trang bị được lưu riêng với ba lô.

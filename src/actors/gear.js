@@ -1,3 +1,4 @@
+import { compactGear } from '../render/mobile.js'
 import * as T from '../../vendor/three/three.js'
 import { B, E, Y, g, lit, black, brass, iron } from '../core/geometry.js'
 const amber = lit(0xffc878),
@@ -105,9 +106,11 @@ export function gearModel(id) {
   }
   return m
 }
-export function rack(socket) {
+export function rack(socket, gpu = false) {
+  if (gpu) compactGear(socket)
   const original = [...socket.children]
   const models = ['book', 'bow', 'ak'].map((id) => gearModel(id))
+  if (gpu) models.forEach(compactGear)
   socket.add(...models)
   let selected
   return (id) => {

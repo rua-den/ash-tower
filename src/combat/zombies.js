@@ -1,3 +1,4 @@
+import { spit } from './rail.js'
 import { slam } from './warden.js'
 import { min, max, atan2 } from '../core/math.js'
 import { V } from '../core/math.js'
@@ -14,9 +15,11 @@ export function advanceZombies({
   pose,
   bounds,
   fx,
+  poison,
   perfect,
 }) {
   for (let a of zombies) {
+    if (a.mark) a.mark.visible = false
     if (!a.hp) {
       if (a.boss) a.warning.visible = false
       a.death += d
@@ -42,7 +45,13 @@ export function advanceZombies({
     a.cd -= d
     if (awake && !a.stun) {
       turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
-      if (a.boss) {
+      if (a.mark) {
+        const winding = a.wind > 0
+        s = spit(a, l, d, hero, dodge, damage)
+        if (!winding && a.wind > 0) poison?.()
+        a.p.addScaledVector(u, s * d)
+        a.mark.visible = a.wind > 0
+      } else if (a.boss) {
         s = slam(a, l, d, hero, dodge, damage, perfect)
         a.p.addScaledVector(u, s * d)
       } else if (a.wind > 0) {
@@ -54,9 +63,9 @@ export function advanceZombies({
           a.cd = 1.3
         }
       } else if (l > 1.13) {
-        s = 1.01 + a.z * 0.104
+        s = a.kind === 'runner' ? (l > 4 ? 3.8 : 2.55) : 1.01 + a.z * 0.104
         a.p.addScaledVector(u, s * d)
-      } else if (a.cd <= 0) a.wind = 0.5
+      } else if (a.cd <= 0) a.wind = a.kind === 'runner' ? 0.34 : 0.5
     }
     if (l < 0.84) a.p.addScaledVector(u, l - 0.84)
     for (let b of zombies)
@@ -68,6 +77,6 @@ export function advanceZombies({
     bounds(a)
     pose(a, d, s)
     if (a.boss) a.warning.visible = a.wind > 0
-    else fx.warn?.(a)
+    else if (!a.mark) fx.warn?.(a)
   }
 }

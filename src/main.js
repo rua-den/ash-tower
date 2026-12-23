@@ -1,3 +1,7 @@
+import { station } from './world/station.js'
+import { onRail, stationBounds } from './world/transit.js'
+import { squad, mutant } from './combat/rail.js'
+import { pixelRatio } from './render/mobile.js'
 import { inside, arsenal, depotBounds } from './world/depot.js'
 import { warehouse } from './world/warehouse.js'
 import { sequence } from './combat/loadout.js'
@@ -32,7 +36,8 @@ import { advanceZombies } from './combat/zombies.js'
 import { duration, hitPower, crossedContact } from './combat/rules.js'
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
-  gpu = canvas.getContext('webgl2', { antialias: true }),
+  touch = matchMedia('(pointer:coarse)').matches,
+  gpu = canvas.getContext('webgl2', { antialias: !touch }),
   renderer = gpu
     ? new T.WebGLRenderer({ canvas: canvas, context: gpu })
     : software(canvas),
@@ -43,11 +48,7 @@ let quality = 1,
   fast = 0
 function setResolution() {
   const base = gpu
-    ? min(
-        devicePixelRatio,
-        1.65,
-        Math.sqrt(2000000 / (innerWidth * innerHeight)),
-      )
+    ? pixelRatio(innerWidth, innerHeight, devicePixelRatio, touch)
     : 1
   renderer.setPixelRatio(base * quality)
 }
@@ -61,6 +62,7 @@ window.onresize()
 const sky = buildRoof(scene)
 if (gpu) batchStatic(scene, [sky])
 else for (const o of scene.children) o.userData.fixed = true
+const city = scene.children.filter((o) => o !== sky && !o.isLight)
 const gltf = await new GLTFLoader()
   .loadAsync('assets/models/survivor.glb?v=p1')
   .catch((error) => {
@@ -98,7 +100,7 @@ const fx = effects(
   !gpu || matchMedia('(pointer:coarse)').matches,
   !!gpu,
 )
-const viewModel = hands(hero)
+const viewModel = hands(hero, !!gpu)
 const wave = pulseEffect(scene),
   origin = new T.Vector3()
 const jump = jumpState(),
@@ -115,7 +117,9 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const preview = ['ben-den', 'surround', 'kho-47', 'boss-47'].includes(map)
+const preview = ['ben-den', 'surround', 'kho-47', 'boss-47', 'ga-mua'].includes(
+  map,
+)
   ? map
   : null
 if (preview === 'surround') {
@@ -131,28 +135,31 @@ if (preview)
     getItem: () =>
       preview === 'surround'
         ? null
-        : preview === 'kho-47' || preview === 'boss-47'
+        : preview === 'kho-47' || preview === 'boss-47' || preview === 'ga-mua'
           ? JSON.stringify({
               clear: true,
               open: true,
               pierClear: true,
               signal: true,
-              ...(preview === 'boss-47'
+              ...(preview === 'boss-47' || preview === 'ga-mua'
                 ? {
                     guardsClear: true,
                     gear: ['bow', 'book', 'ak'],
                     weapon: 'ak',
                   }
                 : {}),
-              spawn: { x: 0, z: 243 },
+              ...(preview === 'ga-mua' ? { core: true, depotClear: true } : {}),
+              spawn: { x: 0, z: preview === 'ga-mua' ? 483 : 243 },
             })
           : JSON.stringify({ clear: true, open: true, spawn: { x: 0, z: 45 } }),
     setItem() {},
     removeItem() {},
   }
+const startStreet = scene.children.length
 const run = route(storage),
   street = alley(scene, run, gpu),
   hud = guide($, run, hero, play, preview === 'surround')
+city.push(...scene.children.slice(startStreet), ...zombies.map((a) => a.root))
 if (run.state.clear) {
   for (const a of zombies) {
     a.root.visible = false
@@ -163,7 +170,7 @@ if (run.state.clear) {
   hero.p.set(loc.x, ground(loc.z), loc.z)
   constrain(hero.p, hero.p.clone(), run.state.open)
   yaw = Math.PI
-  pitch = inside(hero.p) ? -0.04 : -0.18
+  pitch = inside(hero.p) || onRail(hero.p) ? -0.04 : -0.18
   hero.root.rotation.y = yaw
 }
 const dockEnemies = run.state.pierClear
@@ -179,13 +186,55 @@ const dockEnemies = run.state.pierClear
       if (gpu) skinMob(mob)
       return mob
     })
+city.push(...dockEnemies.map((a) => a.root))
 const depot = warehouse(scene, gpu, run.state)
-const select = rack(hero.sword)
+const rail = () => onRail(hero.p)
+const zone = () => (rail() ? 2 : inside(hero.p) ? 1 : 0)
+let terminal,
+  pack = []
+function resetPack() {
+  for (const mob of pack) {
+    if (mob.hp) mob.p.copy(mob.home)
+    mob.wind = 0
+    mob.push = null
+    if (mob.mark) mob.mark.visible = false
+  }
+}
+function enterZone() {
+  if (zone()) scene.remove(...city)
+  else scene.add(...city)
+  if (rail() && !terminal) {
+    terminal = station(scene, gpu, run.state)
+    if (!run.state.railClear)
+      pack = squad.map(([kind, x, z], i) => {
+        const mob = actor(terminal.root, (i % 4) + 1, x, z)
+        mob.p.y = ground(z)
+        mutant(mob, kind, terminal.root)
+        if (gpu) skinMob(mob)
+        return mob
+      })
+  }
+  if (terminal) {
+    if (rail()) {
+      scene.add(terminal.root, terminal.hall)
+      resetPack()
+    } else scene.remove(terminal.root, terminal.hall)
+  }
+}
+if (zone()) enterZone()
+const select = rack(hero.sword, !!gpu)
 const current = () => arsenal.find((w) => w.id === run.state.weapon)
 const inDepot = () => inside(hero.p)
 const limitMob = (mob) => depotBounds(mob.p)
+const railLimit = (mob) => stationBounds(mob.p)
 const enemyBounds = () =>
-  inDepot() ? limitMob : hero.p.z > 43 ? dockBounds : bounds
+  rail()
+    ? railLimit
+    : inDepot()
+      ? limitMob
+      : hero.p.z > 43
+        ? dockBounds
+        : bounds
 let guards = null,
   boss
 function summon() {
@@ -228,8 +277,9 @@ function spawnGuards() {
 }
 if (inDepot()) spawnGuards()
 const enemies = () =>
-  inDepot() ? guards : hero.p.z > 43 ? dockEnemies : zombies
-const walls = () => (inDepot() ? depot.walls : street.walls)
+  rail() ? pack : inDepot() ? guards : hero.p.z > 43 ? dockEnemies : zombies
+const walls = () =>
+  rail() ? terminal.walls : inDepot() ? depot.walls : street.walls
 const stock = run.state.stock,
   seq = sequence(stock)
 hero.motion = seq.pose
@@ -297,6 +347,10 @@ const panel = hub($, device, prefs, run, hero, preview, () => {
   look.reset(yaw, pitch)
 })
 const metrics = $('#metrics')
+const fpsToggle = $('#showFps')
+fpsToggle.onchange = () => {
+  metrics.hidden = !fpsToggle.checked
+}
 let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
@@ -308,22 +362,26 @@ window.addEventListener('keydown', (e) => {
     fx.toggle()
     hud.notify(fx.enabled ? 'Hiệu ứng đầy đủ' : 'Hiệu ứng tối giản')
   }
-  if (e.code === 'KeyF' && !e.repeat) metrics.hidden = !metrics.hidden
+  if (e.code === 'KeyF' && !e.repeat) {
+    fpsToggle.checked = !fpsToggle.checked
+    fpsToggle.onchange()
+  }
 })
 let queued = -1,
   wait = 0,
   freeze = 0
 function use() {
   if (!paused && !over && !jump.airborne) {
-    const before = inDepot()
+    const before = zone()
     hud.interact()
     syncGear()
-    if (before !== inDepot()) {
+    if (before !== zone()) {
+      enterZone()
       seq.cancel()
       if (inDepot()) spawnGuards()
       velocity.set(0, 0, 0)
-      yaw = inDepot() ? Math.PI : 0
-      pitch = inDepot() ? -0.04 : -0.12
+      yaw = zone() > before ? Math.PI : 0
+      pitch = zone() ? -0.04 : -0.12
       hero.root.rotation.y = yaw
       look.reset(yaw, pitch)
       engaged = false
@@ -492,7 +550,7 @@ function shoot(w) {
     trigger = 0.14
   } else boltCD = boltRecharge
   recoil = w?.id === 'ak' ? 0.14 : 0.31
-  if (inDepot()) engaged = true
+  if (zone()) engaged = true
   beam.fire(shot, w?.color)
   if (shot.target) {
     damage(shot.target, w?.damage ?? 2, hero, true)
@@ -547,7 +605,8 @@ function tick(d) {
   trigger = max(0, trigger - d)
   hero.kick = trigger / 0.14
   hero.pitch = pitch
-  if (inDepot() && hero.p.z >= 251) engaged = true
+  if ((inDepot() && hero.p.z >= 251) || (rail() && hero.p.z >= 487))
+    engaged = true
   if (
     controls.firing &&
     !seq.kind &&
@@ -620,10 +679,13 @@ function tick(d) {
     hero,
     zombies: enemies(),
     d,
-    awake: inDepot() ? engaged : awake && hero.p.z < 61,
+    awake: zone() ? engaged : awake && hero.p.z < 61,
     dodge,
     damage,
     turn,
+    poison() {
+      hud.notify('Vòng độc · Né ngay!', 0.9)
+    },
     pose: queuePose,
     bounds: enemyBounds(),
     fx,
@@ -639,7 +701,11 @@ function tick(d) {
   if (!hero.hp && hero.p.z > 43) {
     seq.cancel()
     hero.hp = 100
-    if (inDepot()) {
+    if (rail()) {
+      hero.p.set(0, -4.8, 483)
+      resetPack()
+      engaged = false
+    } else if (inDepot()) {
       hero.p.set(0, -4.8, 243)
       resetGuards()
       engaged = false
@@ -647,7 +713,11 @@ function tick(d) {
     velocity.set(0, 0, 0)
     run.save(hero.p)
     hud.notify(
-      inDepot() ? 'Hồi sức tại Kho 47' : 'Đã hồi sức ở Tạp hóa Cô Ba',
+      rail()
+        ? 'Hồi sức tại Ga Mưa'
+        : inDepot()
+          ? 'Hồi sức tại Kho 47'
+          : 'Đã hồi sức ở Tạp hóa Cô Ba',
       2,
     )
   }
@@ -662,7 +732,15 @@ function showText(selector, value) {
 }
 function refreshHud(d) {
   let remaining = enemies().filter((a) => a.hp).length
-  depot.update(time, inDepot())
+  depot.update(time, inDepot(), rail())
+  if (rail()) {
+    terminal.update(time)
+    if (!remaining && !run.state.railClear) {
+      run.state.railClear = true
+      run.save(hero.p)
+      hud.notify('Sân ga đã sạch · Bật máy bơm', 2)
+    }
+  }
   articulate(hero.sword, hero.weapon, seq.pose, stock)
   const w = current()
   const supply =
@@ -702,9 +780,8 @@ function refreshHud(d) {
     $('#warden div').style.width = (100 * boss.hp) / maxHealth + '%'
   }
   if (inDepot() && !remaining && !run.state.depotClear) {
-    run.state.depotClear = true
-    run.save(hero.p)
-    hud.notify('Kho 47 an toàn • Về Bến Đèn', 2)
+    run.defeatWarden(hero.p, boss?.p)
+    hud.notify('Giám kho rơi lõi · Nhấn E để nhặt', 2)
   }
   showText(
     '#hit i',
@@ -729,8 +806,8 @@ function refreshHud(d) {
   for (const mob of dockEnemies)
     mob.root.visible =
       run.state.open && hero.p.z > 29 && (mob.hp > 0 || mob.death <= 0.38)
-  street.update(time)
-  hud.update(remaining, yaw, inDepot() ? engaged : awake, controls.mouseActive)
+  if (!zone()) street.update(time)
+  hud.update(remaining, yaw, zone() ? engaged : awake, controls.mouseActive)
 }
 let starting = true,
   last = performance.now()

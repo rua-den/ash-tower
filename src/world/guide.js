@@ -1,3 +1,4 @@
+import { onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
 export function guide($, route, hero, play, surround = false) {
@@ -35,58 +36,72 @@ export function guide($, route, hero, play, surround = false) {
       target = route.target(p)
     write(
       $('#zone'),
-      inside(p)
-        ? 'BẾN ĐÈN　/　KHO 47'
-        : p.z > 68
-          ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
-          : p.z > 59
-            ? 'BẾN ĐÈN　/　CẦU GỖ'
-            : p.z > 43
-              ? 'SÀI GÒN　/　BẾN ĐÈN'
-              : p.z >= 36
-                ? 'HẺM 17　/　TẠP HÓA'
-                : p.z > 20
-                  ? 'SÀI GÒN　/　HẺM 17'
-                  : p.z > 12
-                    ? 'HẺM 17　/　CẦU THANG'
-                    : 'SÀI GÒN　/　SÂN THƯỢNG',
+      onRail(p)
+        ? 'TUYẾN 05　/　GA MƯA'
+        : inside(p)
+          ? 'BẾN ĐÈN　/　KHO 47'
+          : p.z > 68
+            ? 'BẾN ĐÈN　/　TRẠM TÍN HIỆU'
+            : p.z > 59
+              ? 'BẾN ĐÈN　/　CẦU GỖ'
+              : p.z > 43
+                ? 'SÀI GÒN　/　BẾN ĐÈN'
+                : p.z >= 36
+                  ? 'HẺM 17　/　TẠP HÓA'
+                  : p.z > 20
+                    ? 'SÀI GÒN　/　HẺM 17'
+                    : p.z > 12
+                      ? 'HẺM 17　/　CẦU THANG'
+                      : 'SÀI GÒN　/　SÂN THƯỢNG',
     )
     const success = s.stash.length >= 3
     write(
       label,
-      inside(p)
-        ? s.depotClear
-          ? 'Kho an toàn · Về bến'
-          : s.guardsClear
-            ? 'Hạ Giám kho · Né vòng đỏ'
-            : !awake && p.z < 251
-              ? s.gear.length === 4
-                ? 'Vượt vạch xanh hoặc khai hỏa'
-                : 'Lấy vũ khí · Vượt vạch xanh'
-              : 'Dọn kho · ' + (5 - left) + '/5'
-        : target === gate
-          ? 'Đến cửa Kho 47'
-          : p.z > 43
-            ? s.signal
-              ? 'Đèn đã sáng  ·  Về kho'
-              : s.pierClear
-                ? 'Qua cầu bật đèn dẫn đường'
-                : p.z > 59
-                  ? 'Quay lại dọn bến'
-                  : 'Dọn bến  ·  ' + (3 - left) + '/3'
-            : target === pier
-              ? 'Qua cửa sau Tạp hóa Cô Ba'
-              : left
-                ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
-                : !s.open
-                  ? 'Mở cửa xuống phố'
-                  : success
-                    ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
-                    : target === base
-                      ? 'Về kho trên sân thượng'
-                      : 'Tìm vật tư  ·  ' +
-                        (s.stash.length + s.bag.length) +
-                        '/3',
+      onRail(p)
+        ? s.pumped
+          ? 'Ga an toàn · Về kho'
+          : s.railClear
+            ? 'Bật máy bơm cuối ga'
+            : !awake
+              ? 'Vượt vạch vàng hoặc khai hỏa'
+              : 'Dọn sân ga · ' + (5 - left) + '/5'
+        : inside(p)
+          ? s.drop
+            ? 'Nhặt Lõi Giám kho'
+            : s.core && !s.pumped
+              ? 'Qua cửa cuối kho tới Ga Mưa'
+              : s.depotClear
+                ? 'Kho an toàn · Về bến'
+                : s.guardsClear
+                  ? 'Hạ Giám kho · Né vòng đỏ'
+                  : !awake && p.z < 251
+                    ? s.gear.length === 4
+                      ? 'Vượt vạch xanh hoặc khai hỏa'
+                      : 'Lấy vũ khí · Vượt vạch xanh'
+                    : 'Dọn kho · ' + (5 - left) + '/5'
+          : target === gate
+            ? 'Đến cửa Kho 47'
+            : p.z > 43
+              ? s.signal
+                ? 'Đèn đã sáng  ·  Về kho'
+                : s.pierClear
+                  ? 'Qua cầu bật đèn dẫn đường'
+                  : p.z > 59
+                    ? 'Quay lại dọn bến'
+                    : 'Dọn bến  ·  ' + (3 - left) + '/3'
+              : target === pier
+                ? 'Qua cửa sau Tạp hóa Cô Ba'
+                : left
+                  ? 'Dọn sân thượng  ·  ' + (4 - left) + '/4'
+                  : !s.open
+                    ? 'Mở cửa xuống phố'
+                    : success
+                      ? 'Đã tiếp tế  ·  Kho ' + s.stash.length + '/4'
+                      : target === base
+                        ? 'Về kho trên sân thượng'
+                        : 'Tìm vật tư  ·  ' +
+                          (s.stash.length + s.bag.length) +
+                          '/3',
     )
     write(
       slots,
@@ -99,7 +114,7 @@ export function guide($, route, hero, play, surround = false) {
     )
     write(
       $('#score'),
-      inside(p)
+      inside(p) || onRail(p)
         ? 'Vũ khí  ' + s.gear.length + ' / 4'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'

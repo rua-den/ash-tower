@@ -52,7 +52,7 @@ export function forearm(mesh, side) {
   if (side === 'L') v.y -= 0.08
   return geo.translate(-v.x, -v.y, -v.z)
 }
-export function hands(hero) {
+export function hands(hero, gpu = false) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(64, 1, 0.02, 6)
   const source = hero.body.getObjectByName('SurvivorV1')
@@ -68,7 +68,7 @@ export function hands(hero) {
   })
   const sword = new T.Group()
   for (const part of hero.sword.children) sword.add(part.clone())
-  const select = rack(sword)
+  const select = rack(sword, gpu)
   // The curled fingers run along bind -Z. Rotate that axis onto the
   // handle (+Y), then roll about the shaft to point the elbow outwards.
   const handBind = new T.Quaternion().setFromEuler(

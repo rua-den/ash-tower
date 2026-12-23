@@ -16,6 +16,7 @@ export function warehouse(scene, gpu, state) {
   const hall = g(scene, 0, -4.8, 240)
   hall.userData.fixed = true
   const walls = []
+  hall.updateWorldMatrix(true, false)
   function wall(x, y, z, w, h, d, c) {
     const o = B(hall, c, x, y, z, w, h, d)
     walls.push(new T.Box3().setFromObject(o).expandByScalar(0.13))
@@ -86,11 +87,26 @@ export function warehouse(scene, gpu, state) {
   for (const x of [-0.47, 0.47]) B(box, brass, x, 0.39, 0, 0.084, 0.81, 0.91)
   B(box, lime, 0, 0.43, -0.45, 0.52, 0.083, 0.03)
   sign(box, 'TIẾP ĐẠN', 0, 1.19, 0, 1.74, 0.45, '#16473f')
+  const loot = g(scene),
+    core = new T.Mesh(new T.OctahedronGeometry(0.24), amber)
+  loot.add(core)
+  Y(loot, lime, 0, 0.04, 0, 0.97, 0.034, 0.97)
+  sign(loot, 'LÕI GIÁM KHO', 0, 1.49, 0, 2.1, 0.51, '#75451d')
+  const door = g(scene, 0, -4.8, 272.4)
+  sign(door, 'GA MƯA  →', 0, 2.1, 0, 3.64, 0.78)
+  for (const x of [-2, 2]) B(door, lime, x, 1.41, 0, 0.1, 2.82, 0.12)
   if (gpu) batchStatic(hall)
   return {
     walls,
-    update(t, active) {
-      entry.visible = state.signal && !active
+    update(t, active, rail = false) {
+      entry.visible = state.signal && !active && !rail
+      door.visible = active && state.core
+      loot.visible = active && !!state.drop
+      if (loot.visible) {
+        loot.position.set(state.drop.x, -4.8, state.drop.z)
+        core.position.y = 0.85 + 0.093 * Math.sin(3 * t)
+        core.rotation.set(0.35, t * 1.9, 0.24)
+      }
       hall.visible = active
       box.visible = active
       for (const { item, stand, w } of drops) {
