@@ -26,7 +26,7 @@ export function activePose(hero) {
     ? hero.motion
     : ready[
         hero.weapon === 'flare' ||
-        hero.weapon === 'lance' ||
+        hero.weapon === 'shard' || hero.weapon === 'lance' ||
         hero.weapon === 'arc'
           ? 'ak'
           : hero.weapon

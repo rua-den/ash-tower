@@ -1,4 +1,5 @@
 import {
+  summit, climb, down, astrolabe, shardDrop,
   upstairs, ascend, descend, prism,
   atGate,
   inTower,
@@ -96,7 +97,8 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
-    if (upstairs(p)) return state.prism ? descend : state.jadeClear ? prism : null
+    if (summit(p)) return state.aligned ? down : state.starClear ? astrolabe : null
+    if (upstairs(p)) return state.shardDrop ?? (state.prism ? (state.aligned ? descend : climb) : state.jadeClear ? prism : null)
     if (inTower(p))
       return state.lit ? (state.prism ? lobbyExit : ascend) : state.floorClear ? seal : null
     if (atGate(p))
@@ -158,7 +160,13 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (summit(p)) {
+      if (distance(p, down) < 2) return down
+      return state.starClear && !state.aligned && distance(p, astrolabe) < 2 ? astrolabe : null
+    }
     if (upstairs(p)) {
+      if (state.shardDrop && distance(p, state.shardDrop) < 1.9) return state.shardDrop
+      if (state.prism && distance(p, climb) < 2) return climb
       if (distance(p, descend) < 2) return descend
       return state.jadeClear && !state.prism && distance(p, prism) < 2 ? prism : null
     }
@@ -271,7 +279,21 @@ export function route(storage) {
       msg = o === ascend ? 'Tầng 2 · Hành Lang Ngọc' : 'Tầng 1 · Điện Chuông'
     } else if (o === prism) {
       state.prism = true
-      msg = 'Trụ ngọc đã sáng · Hoàn thành tầng 2'
+      msg = 'Trụ đã sáng · Tương tác lần nữa để lên tầng 3'
+    } else if (o === state.shardDrop) {
+      state.shardDrop = null
+      state.gear.push('shard')
+      state.weapon = 'shard'
+      state.stock.mana = 100
+      msg = 'Tinh Tú · Trúng cùng mục tiêu 3 lần để gây 14 sát thương'
+    } else if (o === climb || o === down) {
+      p.x = 0
+      p.y = -4.8
+      p.z = o === climb ? 1923 : 1700
+      msg = o === climb ? 'Tầng 3 · Đài Tinh Tú' : 'Tầng 2 · Hành Lang Ngọc'
+    } else if (o === astrolabe) {
+      state.aligned = true
+      msg = 'Tinh bàn đã thẳng hàng · Hoàn thành tầng 3'
     } else if (o === state.lanceDrop) {
       state.lanceDrop = null
       state.gear.push('lance')
@@ -345,7 +367,9 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      upstairs(data.spawn) && state.gateClear && !state.lit
+      summit(data.spawn) && state.lit && !state.prism
+        ? { x: 0, z: 1683 }
+        : upstairs(data.spawn) && state.gateClear && !state.lit
         ? { x: 0, z: 1443 }
         : inTower(data.spawn) && state.departed && !state.gateClear
         ? { x: 0, z: 1203 }
@@ -390,7 +414,14 @@ export function route(storage) {
     state.flareDrop = flareDrop(where)
     save(p)
   }
+  function defeatJade(p, where) {
+    if (!state.jadeWave || state.jadeClear) return
+    state.jadeClear = true
+    state.shardDrop = shardDrop(where)
+    save(p)
+  }
   return {
+    defeatJade,
     defeatInspector,
     defeatBull,
     defeatConductor,

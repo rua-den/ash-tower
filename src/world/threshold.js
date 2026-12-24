@@ -1,6 +1,17 @@
 import { clamp } from '../core/math.js'
 export const atGate = (p) => p.z >= 1080
 export const inTower = (p) => p.z >= 1320
+export const summit = p => p.z >= 1800
+export const climb = {x: 0, z: 1703, name: 'Đài Tinh Tú', action: 'Lên tầng 3'}
+export const down = {x: 0, z: 1920, name: 'Hành Lang Ngọc', action: 'Xuống tầng 2'}
+export const astrolabe = {x: 0, z: 1943, name: 'Tinh bàn', action: 'Xoay tinh bàn'}
+export function shardDrop(p) {
+  return {
+    x: Number.isFinite(p?.x) ? clamp(p.x, -5, 5) : 0,
+    z: Number.isFinite(p?.z) ? clamp(p.z, 1684, 1699) : 1699,
+    name: 'Tinh Tú', action: 'Nhặt Tinh Tú'
+  }
+}
 export const upstairs = p => p.z >= 1560
 export const ascend = { x: 0, z: 1463, name: 'Hành Lang Ngọc', action: 'Lên tầng 2' }
 export const descend = { x: 0, z: 1680, name: 'Điện Chuông', action: 'Xuống tầng 1' }
@@ -52,12 +63,22 @@ export function restoreTower(s, data) {
   s.lit = s.floorClear && data.lit === true
   if (s.lit && !s.gear.includes('flare')) s.gear.push('flare')
   if (s.lit) s.flareDrop = null
-  s.jadeClear = s.lit && data.jadeClear === true
+  // Old saves with a lit pillar can ascend immediately. An unlit hall still needs its boss.
+  s.jadeWave = s.lit && (data.jadeWave === true || data.jadeClear === true)
+  s.jadeClear = s.jadeWave && data.jadeClear === true &&
+    (data.jadeWave === true || data.prism === true)
+  if (s.jadeClear && Array.isArray(data.gear) && data.gear.includes('shard')) {
+    s.gear.push('shard')
+    if (data.weapon === 'shard') s.weapon = 'shard'
+  }
+  s.shardDrop = s.jadeClear && !s.gear.includes('shard') ? shardDrop(data.shardDrop) : null
   s.prism = s.jadeClear && data.prism === true
+  s.starClear = s.prism && data.starClear === true
+  s.aligned = s.starClear && data.aligned === true
 }
 export function towerBounds(p) {
   const inner = inTower(p)
   p.x = clamp(p.x, inner ? -5.6 : -7, inner ? 5.6 : 7)
-  p.z = upstairs(p) ? clamp(p.z, 1679.6, 1704) : clamp(p.z, inner ? 1439.6 : 1199.6, inner ? 1464 : 1236)
+  p.z = summit(p) ? clamp(p.z, 1919.6, 1944) : upstairs(p) ? clamp(p.z, 1679.6, 1704) : clamp(p.z, inner ? 1439.6 : 1199.6, inner ? 1464 : 1236)
   p.y = -4.8
 }

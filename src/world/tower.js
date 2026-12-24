@@ -1,3 +1,5 @@
+import { gearModel } from '../actors/gear.js'
+import { compactGear } from '../render/mobile.js'
 import * as T from '../../vendor/three/three.js'
 import { g, B, Y, lit, black, iron, brass } from '../core/geometry.js'
 import { sign } from './alley.js'
@@ -14,6 +16,10 @@ export const plaza = [
   ['runner', -2, 1225],
   ['bell', 4, 1229],
   ['spitter', 0, 1232],
+]
+export const starGuard = [
+  ['wisp', -3, 1932], ['runner', 3, 1933], ['wisp', 2, 1936],
+  ['bell', -4, 1938], ['spitter', 4, 1941], ['wisp', 0, 1942],
 ]
 export const jadeGuard = [
   ['runner', -2, 1692], ['runner', 2, 1692], ['charger', 0, 1696],
@@ -58,8 +64,8 @@ function pagoda(h) {
   Y(h, brass, 0, 26, 42, 0.21, 4, 0.21)
   Y(h, light, 0, 27.9, 42, 0.72, 0.75, 0.72)
 }
-export function tower(scene, gpu, state, inner = false, upper = false) {
-  const z = upper ? 1680 : inner ? 1440 : 1200,
+export function tower(scene, gpu, state, inner = false, upper = false, sky = false) {
+  const z = sky ? 1920 : upper ? 1680 : inner ? 1440 : 1200,
     len = inner ? 25 : 37,
     w = inner ? 6.7 : 8.25
   const root = g(scene),
@@ -74,11 +80,11 @@ export function tower(scene, gpu, state, inner = false, upper = false) {
   wall(0, -1.6, w * 2, 0.4, iron, 4.3)
   wall(0, len + 0.4, w * 2, 0.5, vermilion, 5.5)
   B(hall, 0x334047, 0, -0.13, len / 2, w * 2, 0.26, len + 4)
-  B(hall, upper ? 0x155c61 : inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
+  B(hall, sky ? 0x26274f : upper ? 0x155c61 : inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
   for (let j = 0; j < len; j += 2)
     B(hall, black, 0, 0.003, j, w * 2, 0.012, 0.033)
   for (const s of [-1, 1]) {
-    wall(s * w, len / 2, 0.34, len + 4, inner ? jade : iron, inner ? 7 : 1.1)
+    wall(s * w, len / 2, 0.34, len + 4, inner ? jade : iron, sky ? 1.1 : inner ? 7 : 1.1)
     B(hall, brass, s * 1.8, 0.036, len / 2, 0.071, 0.028, len + 3)
     for (let j = 0; j < len; j += 4) {
       const x = s * (w - 0.5)
@@ -95,9 +101,36 @@ export function tower(scene, gpu, state, inner = false, upper = false) {
       }
     }
   }
-  sign(hall, upper ? 'TẦNG 01' : inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
+  sign(hall, sky ? 'TẦNG 02' : upper ? 'TẦNG 01' : inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
   const lamp = g(root, 0, -4.8, z + len - 0.21)
-  if (upper) {
+  let drop, gun
+  if (sky) {
+    const blue = lit(0x97eaff)
+    sign(hall, '03   ĐÀI TINH TÚ', 0, 4.8, len, 6.8, 1, '#253465')
+    for (const side of [-1,1]) {
+      for (let j=0; j<12; j++) {
+        const h = 3 + (j*7)%11
+        B(hall, 0x192441, side*14, h/2-3, j*2.4, 5, h, 2.2)
+        B(hall, blue, side*11.45, h-3.5, j*2.4, 0.1, 0.09, 1.8)
+      }
+      for (let j=1;j<len;j+=3)
+        B(hall, blue, side*1.5, 0.04, j, 0.21, 0.02, 0.21).rotation.y = Math.PI/4
+    }
+    Y(hall, brass, 0, 0.52, len-0.85, 2.3, 1.04, 2.3)
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8
+      B(hall, i%4 ? brass : blue, 1.58*Math.sin(a), 2.65+1.58*Math.cos(a), len-0.85,
+        0.64, i%4 ? 0.09 : 0.22, 0.18).rotation.z = -a
+    }
+    for (let i=0;i<4;i++)
+      B(lamp, blue, 0, 2.65, -0.8, 0.14, i%2 ? 1.65 : 2.55, 0.14).rotation.z = i*Math.PI/4
+  } else if (upper) {
+    drop = g(root)
+    gun = gearModel('shard')
+    if (gpu) compactGear(gun)
+    drop.add(gun)
+    Y(drop, mint, 0, 0.06, 0, 1.25, 0.044, 1.25)
+    sign(drop, 'TINH TÚ', 0, 1.6, 0, 1.85, 0.52, '#135570')
     sign(hall, '02   HÀNH LANG NGỌC', 0, 4.65, len, 7, 1, '#105759')
     for (const s of [-1, 1]) {
       for (let j = 2; j < len; j += 4) {
@@ -149,8 +182,16 @@ export function tower(scene, gpu, state, inner = false, upper = false) {
     hall,
     walls,
     update(t) {
-      lamp.visible = upper ? state.prism : inner ? state.lit : state.gateClear
-      if (inner) lamp.children[0].rotation.z = 0.785 + t * 0.57
+      if (drop) {
+        drop.visible = !!state.shardDrop
+        if (drop.visible) {
+          drop.position.set(state.shardDrop.x, -4.8, state.shardDrop.z)
+          gun.position.y = 0.94 + Math.sin(t*3)*0.07
+          gun.rotation.y = 1.57 + Math.sin(t)*0.45
+        }
+      }
+      lamp.visible = sky ? state.aligned : upper ? state.prism : inner ? state.lit : state.gateClear
+      if (inner && !sky) lamp.children[0].rotation.z = 0.785 + t * 0.57
     },
   }
 }

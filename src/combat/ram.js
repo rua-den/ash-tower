@@ -75,7 +75,7 @@ export function rammer(a, root, boss = false) {
 }
 export function charge(a, u, l, d, hero, dodge, damage, perfect, notify) {
   const r = a.rush,
-    rage = a.boss && a.hp <= ramHP / 2
+    rage = a.boss && a.hp <= (a.rageAt ?? ramHP / 2)
   if (a.wind > 0) {
     a.wind = Math.max(0, a.wind - d)
     if (!a.wind) {
@@ -83,7 +83,7 @@ export function charge(a, u, l, d, hero, dodge, damage, perfect, notify) {
       r.hit = false
     }
   } else if (r.left > 0) {
-    const step = Math.min(r.left, d * (rage ? 19 : 14))
+    const step = Math.min(r.left, d * (a.kind === 'wisp' ? 21 : rage ? 19 : 14))
     a.p.addScaledVector(r.dir, step)
     r.left -= step
     if (!r.hit && a.p.distanceToSquared(hero.p) <= r.width * r.width) {
@@ -96,13 +96,19 @@ export function charge(a, u, l, d, hero, dodge, damage, perfect, notify) {
         if (!hero.stun) damage(hero, a.boss ? (rage ? 32 : 25) : 15, a)
       }
     }
-    if (!r.left) a.cd = rage ? 1.04 : 1.72
+    if (!r.left) {
+      // Re-aim the second charge only after the first has finished.
+      if (a.kind === 'guardian' && rage) {
+        r.follow = !r.follow
+        a.cd = r.follow ? 0.16 : 1.55
+      } else a.cd = rage ? 1.04 : 1.72
+    }
     return 5
   } else if (l < (a.boss ? 15 : 9) && a.cd <= 0) {
     r.dir.copy(u)
     if (!l) r.dir.set(0, 0, -1)
     r.length = Math.max(2, l + 1.6)
-    a.wind = a.boss ? (rage ? 0.72 : 1.05) : 0.82
+    a.wind = a.kind === 'wisp' ? 0.58 : r.follow ? 0.55 : a.boss ? (rage ? 0.72 : 1.05) : 0.82
     a.warning.position.copy(a.p).addScaledVector(r.dir, r.length / 2)
     a.warning.position.y += 0.085
     a.warning.rotation.y = Math.atan2(r.dir.x, r.dir.z)

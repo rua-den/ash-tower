@@ -112,7 +112,7 @@ function skinSource(o, compact) {
     geo.type === 'IcosahedronGeometry' &&
     p.radius === 1 &&
     p.detail === 1 &&
-    Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.18
+    Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.22
   )
     return (smallRound ??= new T.IcosahedronGeometry(1, 0))
   if (
@@ -122,10 +122,12 @@ function skinSource(o, compact) {
     p.height === 1 &&
     p.radialSegments === 14
   )
-    return (smallTube ??= new T.CylinderGeometry(0.5, 0.5, 1, 8))
+    return (smallTube ??= new T.CylinderGeometry(0.5, 0.5, 1, 6))
   return geo
 }
 export function skinMob(a, compact = false) {
+  // The warning travels as one object. Its ten stripes never move independently.
+  if (compact && a.rush) batchStatic(a.warning)
   const groups = new Map()
   a.root.updateMatrixWorld(true)
   a.rig.calculateInverses()

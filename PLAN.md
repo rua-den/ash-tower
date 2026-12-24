@@ -1,12 +1,24 @@
 # ASH TOWER · Kế hoạch phát triển
 
+## Tầng 3 · Đài Tinh Tú
+
+[Ngọc Vệ](https://ash-tower.kans-3029.chatgpt.site/?map=boss-ngoc) · [Đài Tinh Tú](https://ash-tower.kans-3029.chatgpt.site/?map=tang-3). Hai lượt thử dùng tiến độ riêng.
+
+- Hạ năm quái tầng 2 để gặp Ngọc Vệ (132 HP). Khi còn 66 HP trở xuống, boss nhắm lại trước cú lao thứ hai. Né ngang khi thấy vạch.
+- Nhặt súng Tinh Tú bằng E hoặc nút tương tác. Phím 8 chọn lại súng. Mỗi phát tốn 9 mana, tầm 29 m. Ba phát liên tiếp trúng cùng mục tiêu gây lần lượt 5, 5 và 14 sát thương.
+- Kích hoạt trụ, rồi tương tác lần nữa để lên tầng 3. Save đã bật trụ có súng chờ gần trụ. Save mới dọn hành lang nhưng chưa bật trụ sẽ gặp boss ngay.
+- Tầng 3 có sáu quái, gồm ba Bóng Sao có đòn lao nhanh. Dọn đài, xoay tinh bàn rồi quay lại tầng 2.
+- Trên WebGL cảm ứng, gộp 10 vạch cảnh báo lao thành một lượt vẽ, giảm chi tiết tròn trên quái và giới hạn khung hình ở 820.000 điểm ảnh. Cần đo FPS trên điện thoại thật.
+
+Dự kiến tiếp theo là boss Đài Tinh Tú và lối lên tầng 4.
+
 ## Tầng 2 · Hành Lang Ngọc
 
 [Chủ Chuông](https://ash-tower.kans-3029.chatgpt.site/?map=boss-chuong) · [Hành Lang Ngọc](https://ash-tower.kans-3029.chatgpt.site/?map=tang-2)
 
 - Sau bốn hộ vệ, Chủ Chuông có 108 HP. Khi còn 54 HP trở xuống, nhảy hoặc lướt qua hai đợt sóng liên tiếp.
 - Thắp ấn để nâng Hỏa Liên lên Hỏa Liên Ngọc (10 sát thương chính, 5 lan). Tương tác lần nữa để lên tầng 2. Save đã thắp ấn được hưởng nâng cấp.
-- Hạ năm quái, kích hoạt trụ ngọc và trở lại Điện Chuông. Mốc tiếp theo dự kiến là boss tầng 2.
+- Hạ năm quái, kích hoạt trụ ngọc và trở lại Điện Chuông.
 
 ## Tuyến 08 · Ga Chân Tháp và tầng 1
 

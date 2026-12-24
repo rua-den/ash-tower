@@ -1,4 +1,4 @@
-import { upstairs, atGate, inTower } from './threshold.js'
+import { summit, upstairs, atGate, inTower } from './threshold.js'
 import { aboard, underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
@@ -41,7 +41,7 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? upstairs(p) ? 'TẦNG 02　/　HÀNH LANG NGỌC' : 'TẦNG 01　/　ĐIỆN CHUÔNG'
+              ? summit(p) ? 'TẦNG 03　/　ĐÀI TINH TÚ' : upstairs(p) ? 'TẦNG 02　/　HÀNH LANG NGỌC' : 'TẦNG 01　/　ĐIỆN CHUÔNG'
               : atGate(p)
                 ? 'TUYẾN 08　/　GA CHÂN THÁP'
                 : 'TUYẾN 07　/　TÀU ĐÊM'
@@ -70,8 +70,10 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? upstairs(p)
-                ? s.prism ? 'Trụ đã sáng · Về tầng 1' : s.jadeClear ? 'Kích hoạt trụ ngọc' : 'Dọn hành lang · ' + (5 - left) + '/5'
+              ? summit(p)
+                ? s.aligned ? 'Tinh bàn đã sáng · Về tầng 2' : s.starClear ? 'Xoay tinh bàn' : 'Dọn đài · ' + (6-left) + '/6'
+                : upstairs(p)
+                ? s.shardDrop ? 'Nhặt Tinh Tú' : s.prism ? s.aligned ? 'Về tầng 1' : 'Chạm trụ để lên tầng 3' : s.jadeWave && !s.jadeClear ? 'Hạ Ngọc Vệ · Né ngang khi thấy vạch' : s.jadeClear ? 'Kích hoạt trụ ngọc' : 'Dọn hành lang · ' + (5 - left) + '/5'
                 : s.lit
                 ? s.prism ? 'Về sân ga' : 'Chạm ấn để lên tầng 2'
                 : s.floorClear
@@ -176,7 +178,7 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#score'),
       inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 7'
+        ? 'Vũ khí  ' + s.gear.length + ' / 8'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'
           : 'Sinh lực',

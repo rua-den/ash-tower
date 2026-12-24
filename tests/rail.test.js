@@ -713,3 +713,112 @@ test('enraged abbot sends exactly two pulses', async () => {
   assert.equal(hits,2)
   assert.equal(a.wave.radius,0)
 })
+
+import { jadeBeast, jadeHP, starPower } from '../src/combat/jade.js'
+import { climb, down, astrolabe } from '../src/world/threshold.js'
+const jadeSave = { ...trainSave, trainClear:true, departed:true, gateClear:true,
+  floorClear:true, lit:true, spawn:{x:0,z:1683} }
+test('boss checkpoint, single shard drop, pickup, pillar, ascent and return persist', () => {
+  const load = campaign(jadeSave)
+  const p = new T.Vector3(0,-4.8,1703)
+  const g = load()
+  g.defeatJade(p,p)
+  assert.equal(g.state.shardDrop,null)
+  assert.equal(g.nearby(p),null)
+  g.state.jadeWave=true
+  g.save(p)
+  const boss = load()
+  assert.ok(boss.state.jadeWave && !boss.state.jadeClear)
+  boss.defeatJade(p,{x:10,z:1800})
+  boss.defeatJade(p,{x:0,z:1690})
+  const loot = load()
+  assert.equal(loot.state.shardDrop.z,1699)
+  assert.equal(loot.state.shardDrop.x,5)
+  loot.use(loot.state.shardDrop)
+  assert.equal(load().state.weapon,'shard')
+  assert.equal(load().state.gear.filter(id=>id==='shard').length,1)
+  assert.equal(load().state.shardDrop,null)
+  loot.use(p)
+  assert.equal(load().target(p),climb)
+  loot.use(p)
+  assert.equal(load().state.spawn.z,1923)
+  p.z=1943
+  assert.equal(loot.nearby(p),null)
+  loot.state.starClear=true
+  assert.equal(loot.nearby(p),astrolabe)
+  loot.use(p)
+  assert.ok(load().state.aligned)
+  p.z=1920
+  assert.equal(loot.nearby(p),down)
+  loot.use(p)
+  assert.equal(load().state.spawn.z,1700)
+})
+test('legacy lit pillar restores loot, unlit hall requires guardian and blocks invalid spawns', () => {
+  const old = campaign({...jadeSave,jadeClear:true,prism:true})()
+  assert.ok(old.state.shardDrop && old.state.prism)
+  const p = new T.Vector3(0,-4.8,1703)
+  old.use(p)
+  assert.equal(p.z,1923)
+  const blocked = campaign({...jadeSave,jadeClear:true,spawn:{x:0,z:1923},gear:['shard'],starClear:true,aligned:true})()
+  assert.ok(blocked.state.jadeWave && !blocked.state.jadeClear)
+  assert.ok(!blocked.state.aligned && !blocked.state.gear.includes('shard'))
+  assert.equal(blocked.state.spawn.z,1683)
+})
+test('star gun debits on release, resets on misses or target switches and has both poses', () => {
+  const pool = supplies({mana:18}), seq = sequence(pool)
+  assert.ok(seq.start('shard') && seq.start('shard') && !seq.start('shard'))
+  assert.equal(pool.mana,0)
+  const a={}, b={}, m={}
+  assert.deepEqual([a,a,a,a,null,a,b,b,b].map(t=>starPower(m,t)),[5,5,14,5,5,5,5,5,14])
+  assert.ok(activePose({weapon:'shard'}))
+  for (const gpu of [true,false]) {
+    const socket = new T.Group()
+    const equip = rack(socket,gpu)
+    equip('shard')
+    assert.ok(socket.getObjectByName('shard').children.length)
+    equip('sword')
+    assert.equal(socket.getObjectByName('shard'),undefined)
+  }
+})
+for (const hz of [30,60,120]) test('guardian re-aims second dash only at half health at '+hz+' Hz', async()=>{
+  const {actor} = await import('../src/actors/rig.js')
+  for (const hp of [jadeHP,66]) {
+    const root=new T.Group(), a=jadeBeast(actor(root,4,0,1700),root,true)
+    const hero={p:a.p.clone()}
+    hero.p.z-=8
+    a.hp=hp
+    a.wind=a.cd=0
+    let hits=0, cues=0
+    for (let i=0;i<hz*2.4;i++) {
+      a.cd-=1/hz
+      const v=hero.p.clone().sub(a.p)
+      charge(a,v.clone().normalize(),v.length(),1/hz,hero,0,()=>hits++,null,()=>cues++)
+    }
+    assert.equal(cues,hp===66?2:1)
+    assert.equal(hits,cues)
+  }
+})
+test('mobile rush stripes share one draw and sky deck renders in both modes', async()=>{
+  const {actor}=await import('../src/actors/rig.js')
+  const {skinMob}=await import('../src/render/batch.js')
+  const {tower,starGuard}=await import('../src/world/tower.js')
+  assert.equal(starGuard.length,6)
+  for (const gpu of [true,false]) {
+    const scene=new T.Scene()
+    const state={shardDrop:{x:2,z:1699}}
+    for(const sky of [true,false]){
+      const t=tower(scene,gpu,state,true,true,sky)
+      t.update(1)
+      assert.equal(t.walls.length,4)
+      assert.equal(t.hall.position.z,sky?1920:1680)
+    }
+    const a=jadeBeast(actor(scene,4,0,1932),scene)
+    assert.equal(a.warning.children.length,10)
+    if(gpu){
+      skinMob(a,true)
+      assert.equal(a.warning.children.length,1)
+      assert.equal(a.warning.children[0].count,10)
+    }
+  }
+  assert.ok(pixelRatio(900,1600,3,true)**2*900*1600<=820001)
+})

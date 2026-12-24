@@ -1,4 +1,6 @@
-import { tower, jadeGuard, plaza, keepers } from './world/tower.js'
+import { jadeBeast, jadeHP, shard, starPower } from './combat/jade.js'
+import { summit } from './world/threshold.js'
+import { tower, starGuard, jadeGuard, plaza, keepers } from './world/tower.js'
 import { upstairs, atGate, inTower } from './world/threshold.js'
 import { crown, abbotHP, inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
 import { train, passengers } from './world/train.js'
@@ -136,17 +138,21 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const high = ['ga-thap', 'tang-1', 'boss-chuong', 'tang-2'].includes(map),
+const jadeMap = ['tang-2', 'boss-ngoc', 'tang-3'].includes(map)
+const high = jadeMap || ['ga-thap', 'tang-1', 'boss-chuong'].includes(map),
   coach = high || map === 'boss-toa' || map === 'toa-07'
 const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
 const late = metro || ['ga-mua', 'boss-ga', 'ham-tau'].includes(map)
-const weapons = [...arsenal, arc, lance, flare]
+const weapons = [...arsenal, arc, lance, flare, shard]
+const streak = {}
 const preview = [
   'boss-toa',
   'ga-thap',
   'tang-1',
   'boss-chuong',
   'tang-2',
+  'boss-ngoc',
+  'tang-3',
   'boss-ham',
   'toa-07',
   'boss-ga',
@@ -212,9 +218,12 @@ if (preview)
                                 departed: true,
                                 gateClear: preview !== 'ga-thap',
                                 guardWave: preview === 'boss-chuong',
-                                floorClear: preview === 'tang-2',
-                                lit: preview === 'tang-2',
-                                weapon: 'flare',
+                                floorClear: jadeMap,
+                                lit: jadeMap,
+                                jadeWave: preview === 'boss-ngoc' || preview === 'tang-3',
+                                jadeClear: preview === 'tang-3',
+                                prism: preview === 'tang-3',
+                                weapon: preview === 'tang-3' ? 'shard' : 'flare',
                                 gear: [
                                   'bow',
                                   'ak',
@@ -222,6 +231,7 @@ if (preview)
                                   'arc',
                                   'lance',
                                   'flare',
+                                  ...(preview === 'tang-3' ? ['shard'] : []),
                                 ],
                               }
                             : {}),
@@ -232,7 +242,7 @@ if (preview)
               spawn: {
                 x: 0,
                 z:
-                  preview === 'tang-2' ? 1683 :
+                  preview === 'tang-3' ? 1923 : jadeMap ? 1683 :
                   preview === 'tang-1' || preview === 'boss-chuong'
                     ? 1443
                     : high
@@ -288,10 +298,11 @@ const depot = warehouse(depotRoot, gpu, run.state)
 const rail = () => onRail(hero.p)
 const below = () => underground(hero.p)
 const outside = () => atGate(hero.p),
+  onDeck = () => summit(hero.p),
   upper = () => upstairs(hero.p),
   inner = () => inTower(hero.p)
 const riding = () => aboard(hero.p) && !outside()
-const zone = () => upper() ? 7 :
+const zone = () => onDeck() ? 8 : upper() ? 7 :
   inner()
     ? 6
     : outside()
@@ -306,6 +317,14 @@ const zone = () => upper() ? 7 :
               ? 1
               : 0
 const levels = new Map()
+let guardian
+function summonGuardian() {
+  const z = hero.p.z > 1693 ? 1685 : 1700
+  guardian = jadeBeast(actor(terminal.root, 4, 0, z), terminal.root, true)
+  guardian.home.y = guardian.p.y = -4.8
+  if (gpu) skinMob(guardian, touch)
+  pack.push(guardian)
+}
 let abbot
 function summonAbbot() {
   const z = hero.p.z > 1453 ? 1445 : 1460
@@ -340,11 +359,12 @@ function summonChief() {
 let terminal,
   pack = []
 function resetPack() {
+  starPower(streak, null)
   for (const mob of pack) {
     if (mob.hp) mob.p.copy(mob.home)
     if (mob.warning) mob.warning.visible = false
     if (mob.wave) mob.wave.radius = 0
-    if (mob.rush) mob.rush.left = 0
+    if (mob.rush) { mob.rush.left = 0; mob.rush.follow = false }
     mob.wind = 0
     mob.push = null
     if (mob.mark) mob.mark.visible = false
@@ -363,9 +383,9 @@ function enterZone() {
     scene.add(terminal.root, terminal.hall)
   } else {
     terminal = outside()
-      ? tower(scene, gpu, run.state, inner(), upper())
+      ? tower(scene, gpu, run.state, inner(), upper(), onDeck())
       : (riding() ? train : below() ? tunnel : station)(scene, gpu, run.state)
-    const list = upper() ? (run.state.jadeClear ? [] : jadeGuard) : inner()
+    const list = onDeck() ? (run.state.starClear ? [] : starGuard) : upper() ? (run.state.jadeWave ? [] : jadeGuard) : inner()
       ? run.state.guardWave
         ? []
         : keepers
@@ -387,7 +407,8 @@ function enterZone() {
     pack = list.map(([kind, x, z], i) => {
       const mob = actor(terminal.root, (i % 4) + 1, x, z)
       mob.p.y = ground(z)
-      if (kind === 'bell') bellKeeper(mob, terminal.root)
+      if (kind === 'wisp') jadeBeast(mob, terminal.root)
+      else if (kind === 'bell') bellKeeper(mob, terminal.root)
       else if (kind === 'charger') rammer(mob, terminal.root)
       else mutant(mob, kind, terminal.root)
       if (gpu) skinMob(mob, touch)
@@ -398,6 +419,7 @@ function enterZone() {
     if (id === 4 && run.state.trainWave && !run.state.trainClear)
       summonInspector()
     if (id === 6 && run.state.guardWave && !run.state.floorClear) summonAbbot()
+    if (id === 7 && run.state.jadeWave && !run.state.jadeClear) summonGuardian()
     levels.set(id, { terminal, pack })
   }
   resetPack()
@@ -485,8 +507,8 @@ function reload() {
 }
 $('#load').onclick = reload
 function syncGear() {
-  if (run.state.lit && weapons.at(-1) === flare)
-    weapons[weapons.length - 1] = { ...flare, name: 'Hỏa Liên Ngọc', damage: 10, splash: 5, color: 0x62fff0 }
+  if (run.state.lit && weapons.includes(flare))
+    weapons[weapons.indexOf(flare)] = { ...flare, name: 'Hỏa Liên Ngọc', damage: 10, splash: 5, color: 0x62fff0 }
   const weapon = current()
   if (hero.weapon !== weapon.id) seq.cancel()
   hero.weapon = weapon.id
@@ -538,7 +560,7 @@ let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
   if (paused) return
-  if (!e.repeat && /^Digit[1-7]$/.test(e.code))
+  if (!e.repeat && /^Digit[1-8]$/.test(e.code))
     equip(weapons[Number(e.code[5]) - 1].id)
   if (e.code === 'KeyT' && !e.repeat) reload()
   if (e.code === 'KeyV' && !e.repeat) {
@@ -678,7 +700,7 @@ function action(k) {
   }
   if (
     k === 1 &&
-    (hero.weapon === 'flare' ||
+    (hero.weapon === 'shard' || hero.weapon === 'flare' ||
       hero.weapon === 'lance' ||
       hero.weapon === 'arc' ||
       hero.weapon === 'ak') &&
@@ -700,7 +722,7 @@ function action(k) {
     if (w) {
       if (!seq.start(w.id)) {
         hud.notify(
-          w.id === 'flare'
+          w.id === 'shard' ? 'Cần 9 mana' : w.id === 'flare'
             ? 'Cần 16 mana'
             : w.id === 'lance'
               ? 'Cần 18 mana'
@@ -756,7 +778,7 @@ function shoot(w) {
   const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
   if (w) {
     fireCD =
-      w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
+      w.id === 'shard' || w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
         ? w.delay
         : 0
     trigger = 0.14
@@ -779,11 +801,13 @@ function shoot(w) {
     for (const mob of pierce(shot, enemies(), walls()))
       damage(mob, w.damage, hero, true)
   }
-  beam.fire(shot, w?.color)
+  const power = starPower(streak, w?.id === 'shard' ? shot.target : null)
+  if (power === 14) fx.burst(shot.target.p, 'perfect')
+  beam.fire(shot, power === 14 ? 0xffd27c : w?.color)
   if (shot.target) {
     if (w?.id === 'arc')
       chain(shot.target, enemies(), damage, hero, fx, connectArc)
-    damage(shot.target, w?.damage ?? 2, hero, true)
+    damage(shot.target, w?.id === "shard" ? power : w?.damage ?? 2, hero, true)
     if (w?.id === 'book') {
       fx.burst(shot.target.p, 'perfect')
       for (const mob of enemies())
@@ -840,7 +864,7 @@ function tick(d) {
     (rail() &&
       hero.p.z >=
         (inner()
-          ? (upper() ? 1687 : 1447)
+          ? (onDeck() ? 1927 : upper() ? 1687 : 1447)
           : outside()
             ? 1207
             : riding()
@@ -853,7 +877,7 @@ function tick(d) {
   if (
     controls.firing &&
     !seq.kind &&
-    ((hero.weapon === 'flare' && stock.mana >= 16) ||
+    ((hero.weapon === 'shard' && stock.mana >= 9) || (hero.weapon === 'flare' && stock.mana >= 16) ||
       (hero.weapon === 'lance' && stock.mana >= 18) ||
       (hero.weapon === 'arc' && stock.mana >= 12) ||
       ((stock.mag || stock.reserve) && hero.weapon === 'ak')) &&
@@ -965,7 +989,7 @@ function tick(d) {
         0,
         -4.8,
         inner()
-          ? (upper() ? 1683 : 1443)
+          ? (onDeck() ? 1923 : upper() ? 1683 : 1443)
           : outside()
             ? 1203
             : riding()
@@ -985,7 +1009,7 @@ function tick(d) {
     run.save(hero.p)
     hud.notify(
       inner()
-        ? (upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
+        ? (onDeck() ? 'Hồi sức tại Đài Tinh Tú' : upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
         : outside()
           ? 'Hồi sức tại Ga Chân Tháp'
           : rail()
@@ -1016,11 +1040,23 @@ function refreshHud(d) {
   if (rail()) {
     terminal.update(time)
     if (!remaining) {
-      if (upper()) {
-        if (!run.state.jadeClear) {
-          run.state.jadeClear = true
+      if (onDeck()) {
+        if (!run.state.starClear) {
+          run.state.starClear = true
           run.save(hero.p)
-          hud.notify('Kích hoạt trụ ngọc cuối hành lang', 2)
+          hud.notify('Xoay tinh bàn cuối đài', 2)
+        }
+      } else if (upper()) {
+        if (!run.state.jadeWave) {
+          run.state.jadeWave = true
+          run.save(hero.p)
+          summonGuardian()
+          engaged = true
+          remaining = 1
+          hud.notify('Ngọc Vệ · Né hai lần khi cuồng nộ', 2)
+        } else if (!run.state.jadeClear && guardian) {
+          run.defeatJade(hero.p, guardian.p)
+          hud.notify('Ngọc Vệ rơi Tinh Tú', 2)
         }
       } else if (inner() && !run.state.guardWave) {
         run.state.guardWave = true
@@ -1078,7 +1114,7 @@ function refreshHud(d) {
   const supply =
     w.id === 'ak'
       ? stock.mag + ' / ' + stock.reserve
-      : w.id === 'flare' ||
+      : w.id === 'shard' || w.id === 'flare' ||
           w.id === 'lance' ||
           w.id === 'arc' ||
           w.id === 'book'
@@ -1102,7 +1138,7 @@ function refreshHud(d) {
     remaining = 1
     hud.notify('Giám kho đã thức tỉnh • Né vòng đỏ', 2)
   }
-  const foe = zone() === 6 ? abbot : riding()
+  const foe = zone() === 7 ? guardian : zone() === 6 ? abbot : riding()
     ? inspector
     : inDepot()
       ? boss
@@ -1111,7 +1147,7 @@ function refreshHud(d) {
         : zone() === 3
           ? bull
           : null
-  const cap = foe === abbot ? abbotHP :
+  const cap = foe === guardian ? jadeHP : foe === abbot ? abbotHP :
     foe === inspector
       ? inspectorHP
       : foe === bull
@@ -1123,7 +1159,7 @@ function refreshHud(d) {
   if (foe?.hp) {
     showText(
       '#warden span',
-      (foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
+      (foe === guardian ? 'NGỌC VỆ' : foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
         ? 'SOÁT VÉ'
         : foe === bull
           ? 'THIẾT NGƯU'
