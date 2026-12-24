@@ -1,3 +1,4 @@
+import { eclipse } from './eclipse.js'
 import { toll } from './bell.js'
 import { charge } from './ram.js'
 import { strike } from './conductor.js'
@@ -58,7 +59,10 @@ export function advanceZombies({
     if (awake && !a.stun) {
       if (!a.rush || (!a.wind && !a.rush.left))
         turn(a.root, atan2(-u.x, -u.z), min(1, 6 * d))
-      if (a.wave) {
+      if (a.kind === 'oracle') {
+        s = eclipse(a,l,d,hero,dodge,damage,perfect,fx,shock)
+        a.p.addScaledVector(u,s*d)
+      } else if (a.wave) {
         s = toll(a, l, d, hero, dodge, damage, bell)
         a.p.addScaledVector(u, s * d)
       } else if (a.rush)

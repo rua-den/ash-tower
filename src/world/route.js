@@ -1,4 +1,5 @@
 import {
+  solar, rise, retreat, forge, novaDrop,
   summit, climb, down, astrolabe, shardDrop,
   upstairs, ascend, descend, prism,
   atGate,
@@ -97,7 +98,8 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
-    if (summit(p)) return state.aligned ? down : state.starClear ? astrolabe : null
+    if (solar(p)) return state.fire ? retreat : state.forgeClear ? forge : null
+    if (summit(p)) return state.novaDrop ?? (state.aligned ? (state.fire ? down : rise) : state.starClear ? astrolabe : null)
     if (upstairs(p)) return state.shardDrop ?? (state.prism ? (state.aligned ? descend : climb) : state.jadeClear ? prism : null)
     if (inTower(p))
       return state.lit ? (state.prism ? lobbyExit : ascend) : state.floorClear ? seal : null
@@ -160,7 +162,13 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (solar(p)) {
+      if (distance(p,retreat)<2) return retreat
+      return state.forgeClear && !state.fire && distance(p,forge)<2 ? forge : null
+    }
     if (summit(p)) {
+      if (state.novaDrop && distance(p,state.novaDrop)<1.9) return state.novaDrop
+      if (state.aligned && distance(p,rise)<2) return rise
       if (distance(p, down) < 2) return down
       return state.starClear && !state.aligned && distance(p, astrolabe) < 2 ? astrolabe : null
     }
@@ -293,7 +301,21 @@ export function route(storage) {
       msg = o === climb ? 'Tầng 3 · Đài Tinh Tú' : 'Tầng 2 · Hành Lang Ngọc'
     } else if (o === astrolabe) {
       state.aligned = true
-      msg = 'Tinh bàn đã thẳng hàng · Hoàn thành tầng 3'
+      msg = 'Tinh bàn đã sáng · Chạm lần nữa để lên tầng 4'
+    } else if (o === state.novaDrop) {
+      state.novaDrop = null
+      state.gear.push('nova')
+      state.weapon = 'nova'
+      state.stock.mana = 100
+      msg = 'Nhật Thực · 20 mana · Nổ lan trong 3,5 m'
+    } else if (o === rise || o === retreat) {
+      p.x = 0
+      p.y = -4.8
+      p.z = o === rise ? 2163 : 1940
+      msg = o === rise ? 'Tầng 4 · Lò Nhật Hỏa' : 'Tầng 3 · Đài Tinh Tú'
+    } else if (o === forge) {
+      state.fire = true
+      msg = 'Lò đã cháy · Hoàn thành tầng 4'
     } else if (o === state.lanceDrop) {
       state.lanceDrop = null
       state.gear.push('lance')
@@ -367,7 +389,9 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      summit(data.spawn) && state.lit && !state.prism
+      solar(data.spawn) && state.prism && !state.aligned
+        ? {x:0,z:1923}
+        : summit(data.spawn) && state.lit && !state.prism
         ? { x: 0, z: 1683 }
         : upstairs(data.spawn) && state.gateClear && !state.lit
         ? { x: 0, z: 1443 }
@@ -420,7 +444,14 @@ export function route(storage) {
     state.shardDrop = shardDrop(where)
     save(p)
   }
+  function defeatOracle(p, where) {
+    if (!state.starWave || state.starClear) return
+    state.starClear = true
+    state.novaDrop = novaDrop(where)
+    save(p)
+  }
   return {
+    defeatOracle,
     defeatJade,
     defeatInspector,
     defeatBull,

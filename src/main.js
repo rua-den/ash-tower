@@ -1,6 +1,7 @@
+import { oracle, oracleHP, nova, detonate } from './combat/eclipse.js'
 import { jadeBeast, jadeHP, shard, starPower } from './combat/jade.js'
-import { summit } from './world/threshold.js'
-import { tower, starGuard, jadeGuard, plaza, keepers } from './world/tower.js'
+import { solar, summit } from './world/threshold.js'
+import { tower, forgeGuard, starGuard, jadeGuard, plaza, keepers } from './world/tower.js'
 import { upstairs, atGate, inTower } from './world/threshold.js'
 import { crown, abbotHP, inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
 import { train, passengers } from './world/train.js'
@@ -138,12 +139,13 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const jadeMap = ['tang-2', 'boss-ngoc', 'tang-3'].includes(map)
+const starMap = ['tang-3', 'boss-sao', 'tang-4'].includes(map)
+const jadeMap = starMap || ['tang-2', 'boss-ngoc'].includes(map)
 const high = jadeMap || ['ga-thap', 'tang-1', 'boss-chuong'].includes(map),
   coach = high || map === 'boss-toa' || map === 'toa-07'
 const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
 const late = metro || ['ga-mua', 'boss-ga', 'ham-tau'].includes(map)
-const weapons = [...arsenal, arc, lance, flare, shard]
+const weapons = [...arsenal, arc, lance, flare, shard, nova]
 const streak = {}
 const preview = [
   'boss-toa',
@@ -153,6 +155,8 @@ const preview = [
   'tang-2',
   'boss-ngoc',
   'tang-3',
+  'boss-sao',
+  'tang-4',
   'boss-ham',
   'toa-07',
   'boss-ga',
@@ -220,10 +224,13 @@ if (preview)
                                 guardWave: preview === 'boss-chuong',
                                 floorClear: jadeMap,
                                 lit: jadeMap,
-                                jadeWave: preview === 'boss-ngoc' || preview === 'tang-3',
-                                jadeClear: preview === 'tang-3',
-                                prism: preview === 'tang-3',
-                                weapon: preview === 'tang-3' ? 'shard' : 'flare',
+                                jadeWave: preview === 'boss-ngoc' || starMap,
+                                jadeClear: starMap,
+                                prism: starMap,
+                                starWave: preview === 'boss-sao' || preview === 'tang-4',
+                                starClear: preview === 'tang-4',
+                                aligned: preview === 'tang-4',
+                                weapon: preview === 'tang-4' ? 'nova' : starMap ? 'shard' : 'flare',
                                 gear: [
                                   'bow',
                                   'ak',
@@ -231,7 +238,8 @@ if (preview)
                                   'arc',
                                   'lance',
                                   'flare',
-                                  ...(preview === 'tang-3' ? ['shard'] : []),
+                                  ...(starMap ? ['shard'] : []),
+                                  ...(preview === 'tang-4' ? ['nova'] : []),
                                 ],
                               }
                             : {}),
@@ -242,7 +250,7 @@ if (preview)
               spawn: {
                 x: 0,
                 z:
-                  preview === 'tang-3' ? 1923 : jadeMap ? 1683 :
+                  preview === 'tang-4' ? 2163 : starMap ? 1923 : jadeMap ? 1683 :
                   preview === 'tang-1' || preview === 'boss-chuong'
                     ? 1443
                     : high
@@ -298,11 +306,12 @@ const depot = warehouse(depotRoot, gpu, run.state)
 const rail = () => onRail(hero.p)
 const below = () => underground(hero.p)
 const outside = () => atGate(hero.p),
+  inForge = () => solar(hero.p),
   onDeck = () => summit(hero.p),
   upper = () => upstairs(hero.p),
   inner = () => inTower(hero.p)
 const riding = () => aboard(hero.p) && !outside()
-const zone = () => onDeck() ? 8 : upper() ? 7 :
+const zone = () => inForge() ? 9 : onDeck() ? 8 : upper() ? 7 :
   inner()
     ? 6
     : outside()
@@ -317,6 +326,14 @@ const zone = () => onDeck() ? 8 : upper() ? 7 :
               ? 1
               : 0
 const levels = new Map()
+let priest
+function summonOracle() {
+  const z = hero.p.z > 1933 ? 1925 : 1940
+  priest = oracle(actor(terminal.root, 4, 0, z), terminal.root)
+  priest.home.y = priest.p.y = -4.8
+  if (gpu) skinMob(priest, touch)
+  pack.push(priest)
+}
 let guardian
 function summonGuardian() {
   const z = hero.p.z > 1693 ? 1685 : 1700
@@ -383,9 +400,9 @@ function enterZone() {
     scene.add(terminal.root, terminal.hall)
   } else {
     terminal = outside()
-      ? tower(scene, gpu, run.state, inner(), upper(), onDeck())
+      ? tower(scene, gpu, run.state, inner(), upper(), onDeck(), inForge())
       : (riding() ? train : below() ? tunnel : station)(scene, gpu, run.state)
-    const list = onDeck() ? (run.state.starClear ? [] : starGuard) : upper() ? (run.state.jadeWave ? [] : jadeGuard) : inner()
+    const list = inForge() ? (run.state.forgeClear ? [] : forgeGuard) : onDeck() ? (run.state.starWave ? [] : starGuard) : upper() ? (run.state.jadeWave ? [] : jadeGuard) : inner()
       ? run.state.guardWave
         ? []
         : keepers
@@ -407,7 +424,8 @@ function enterZone() {
     pack = list.map(([kind, x, z], i) => {
       const mob = actor(terminal.root, (i % 4) + 1, x, z)
       mob.p.y = ground(z)
-      if (kind === 'wisp') jadeBeast(mob, terminal.root)
+      if (kind === 'acolyte') oracle(mob, terminal.root, false)
+      else if (kind === 'wisp') jadeBeast(mob, terminal.root)
       else if (kind === 'bell') bellKeeper(mob, terminal.root)
       else if (kind === 'charger') rammer(mob, terminal.root)
       else mutant(mob, kind, terminal.root)
@@ -420,6 +438,7 @@ function enterZone() {
       summonInspector()
     if (id === 6 && run.state.guardWave && !run.state.floorClear) summonAbbot()
     if (id === 7 && run.state.jadeWave && !run.state.jadeClear) summonGuardian()
+    if (id === 8 && run.state.starWave && !run.state.starClear) summonOracle()
     levels.set(id, { terminal, pack })
   }
   resetPack()
@@ -560,7 +579,7 @@ let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
   if (paused) return
-  if (!e.repeat && /^Digit[1-8]$/.test(e.code))
+  if (!e.repeat && /^Digit[1-9]$/.test(e.code))
     equip(weapons[Number(e.code[5]) - 1].id)
   if (e.code === 'KeyT' && !e.repeat) reload()
   if (e.code === 'KeyV' && !e.repeat) {
@@ -700,7 +719,7 @@ function action(k) {
   }
   if (
     k === 1 &&
-    (hero.weapon === 'shard' || hero.weapon === 'flare' ||
+    (hero.weapon === 'nova' || hero.weapon === 'shard' || hero.weapon === 'flare' ||
       hero.weapon === 'lance' ||
       hero.weapon === 'arc' ||
       hero.weapon === 'ak') &&
@@ -722,7 +741,7 @@ function action(k) {
     if (w) {
       if (!seq.start(w.id)) {
         hud.notify(
-          w.id === 'shard' ? 'Cần 9 mana' : w.id === 'flare'
+          w.id === 'nova' ? 'Cần 20 mana' : w.id === 'shard' ? 'Cần 9 mana' : w.id === 'flare'
             ? 'Cần 16 mana'
             : w.id === 'lance'
               ? 'Cần 18 mana'
@@ -778,7 +797,7 @@ function shoot(w) {
   const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
   if (w) {
     fireCD =
-      w.id === 'shard' || w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
+      w.id === 'nova' || w.id === 'shard' || w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
         ? w.delay
         : 0
     trigger = 0.14
@@ -805,6 +824,7 @@ function shoot(w) {
   if (power === 14) fx.burst(shot.target.p, 'perfect')
   beam.fire(shot, power === 14 ? 0xffd27c : w?.color)
   if (shot.target) {
+    if (w?.id === 'nova') detonate(shot.target, enemies(), hero, damage, fx)
     if (w?.id === 'arc')
       chain(shot.target, enemies(), damage, hero, fx, connectArc)
     damage(shot.target, w?.id === "shard" ? power : w?.damage ?? 2, hero, true)
@@ -864,7 +884,7 @@ function tick(d) {
     (rail() &&
       hero.p.z >=
         (inner()
-          ? (onDeck() ? 1927 : upper() ? 1687 : 1447)
+          ? (inForge() ? 2167 : onDeck() ? 1927 : upper() ? 1687 : 1447)
           : outside()
             ? 1207
             : riding()
@@ -877,7 +897,7 @@ function tick(d) {
   if (
     controls.firing &&
     !seq.kind &&
-    ((hero.weapon === 'shard' && stock.mana >= 9) || (hero.weapon === 'flare' && stock.mana >= 16) ||
+    ((hero.weapon === 'nova' && stock.mana >= 20) || (hero.weapon === 'shard' && stock.mana >= 9) || (hero.weapon === 'flare' && stock.mana >= 16) ||
       (hero.weapon === 'lance' && stock.mana >= 18) ||
       (hero.weapon === 'arc' && stock.mana >= 12) ||
       ((stock.mag || stock.reserve) && hero.weapon === 'ak')) &&
@@ -963,8 +983,8 @@ function tick(d) {
     rush() {
       hud.notify('Sắp bị húc · Né ngang!', 0.75)
     },
-    shock() {
-      hud.notify('Sét đánh · Né ngang!', 0.85)
+    shock(message) {
+      hud.notify(message || 'Sét đánh · Né ngang!', 0.85)
     },
     poison() {
       hud.notify('Vòng độc · Né ngay!', 0.9)
@@ -989,7 +1009,7 @@ function tick(d) {
         0,
         -4.8,
         inner()
-          ? (onDeck() ? 1923 : upper() ? 1683 : 1443)
+          ? (inForge() ? 2163 : onDeck() ? 1923 : upper() ? 1683 : 1443)
           : outside()
             ? 1203
             : riding()
@@ -1009,7 +1029,7 @@ function tick(d) {
     run.save(hero.p)
     hud.notify(
       inner()
-        ? (onDeck() ? 'Hồi sức tại Đài Tinh Tú' : upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
+        ? (inForge() ? 'Hồi sức tại Lò Nhật Hỏa' : onDeck() ? 'Hồi sức tại Đài Tinh Tú' : upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
         : outside()
           ? 'Hồi sức tại Ga Chân Tháp'
           : rail()
@@ -1040,11 +1060,23 @@ function refreshHud(d) {
   if (rail()) {
     terminal.update(time)
     if (!remaining) {
-      if (onDeck()) {
-        if (!run.state.starClear) {
-          run.state.starClear = true
+      if (inForge()) {
+        if (!run.state.forgeClear) {
+          run.state.forgeClear = true
           run.save(hero.p)
-          hud.notify('Xoay tinh bàn cuối đài', 2)
+          hud.notify('Nhóm lửa cuối điện', 2)
+        }
+      } else if (onDeck()) {
+        if (!run.state.starWave) {
+          run.state.starWave = true
+          run.save(hero.p)
+          summonOracle()
+          engaged = true
+          remaining = 1
+          hud.notify('Tư Tế Nhật Thực · Né đỏ, đứng giữa cam', 2)
+        } else if (!run.state.starClear && priest) {
+          run.defeatOracle(hero.p, priest.p)
+          hud.notify('Tư Tế rơi Nhật Thực', 2)
         }
       } else if (upper()) {
         if (!run.state.jadeWave) {
@@ -1114,7 +1146,7 @@ function refreshHud(d) {
   const supply =
     w.id === 'ak'
       ? stock.mag + ' / ' + stock.reserve
-      : w.id === 'shard' || w.id === 'flare' ||
+      : w.id === 'nova' || w.id === 'shard' || w.id === 'flare' ||
           w.id === 'lance' ||
           w.id === 'arc' ||
           w.id === 'book'
@@ -1138,7 +1170,7 @@ function refreshHud(d) {
     remaining = 1
     hud.notify('Giám kho đã thức tỉnh • Né vòng đỏ', 2)
   }
-  const foe = zone() === 7 ? guardian : zone() === 6 ? abbot : riding()
+  const foe = zone() === 8 ? priest : zone() === 7 ? guardian : zone() === 6 ? abbot : riding()
     ? inspector
     : inDepot()
       ? boss
@@ -1147,7 +1179,7 @@ function refreshHud(d) {
         : zone() === 3
           ? bull
           : null
-  const cap = foe === guardian ? jadeHP : foe === abbot ? abbotHP :
+  const cap = foe === priest ? oracleHP : foe === guardian ? jadeHP : foe === abbot ? abbotHP :
     foe === inspector
       ? inspectorHP
       : foe === bull
@@ -1159,7 +1191,7 @@ function refreshHud(d) {
   if (foe?.hp) {
     showText(
       '#warden span',
-      (foe === guardian ? 'NGỌC VỆ' : foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
+      (foe === priest ? 'TƯ TẾ NHẬT THỰC' : foe === guardian ? 'NGỌC VỆ' : foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
         ? 'SOÁT VÉ'
         : foe === bull
           ? 'THIẾT NGƯU'

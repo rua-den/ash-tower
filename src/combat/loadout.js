@@ -29,6 +29,11 @@ export function sequence(pool) {
   }
   function start(id) {
     if (kind) return false
+    if (id === 'nova') {
+      if (pool.mana < 20) return false
+      pool.mana -= 20
+      return true
+    }
     if (id === 'shard') {
       if (pool.mana < 9) return false
       pool.mana -= 9

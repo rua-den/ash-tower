@@ -1,6 +1,17 @@
 import { clamp } from '../core/math.js'
 export const atGate = (p) => p.z >= 1080
 export const inTower = (p) => p.z >= 1320
+export const solar = p => p.z >= 2040
+export const rise = {x:0,z:1943,name:'Lò Nhật Hỏa',action:'Lên tầng 4'}
+export const retreat = {x:0,z:2160,name:'Đài Tinh Tú',action:'Xuống tầng 3'}
+export const forge = {x:0,z:2183,name:'Lò Nhật Hỏa',action:'Nhóm lửa'}
+export function novaDrop(p) {
+  return {
+    x: Number.isFinite(p?.x) ? clamp(p.x,-5,5) : 0,
+    z: Number.isFinite(p?.z) ? clamp(p.z,1924,1939) : 1939,
+    name:'Nhật Thực', action:'Nhặt Nhật Thực'
+  }
+}
 export const summit = p => p.z >= 1800
 export const climb = {x: 0, z: 1703, name: 'Đài Tinh Tú', action: 'Lên tầng 3'}
 export const down = {x: 0, z: 1920, name: 'Hành Lang Ngọc', action: 'Xuống tầng 2'}
@@ -73,12 +84,21 @@ export function restoreTower(s, data) {
   }
   s.shardDrop = s.jadeClear && !s.gear.includes('shard') ? shardDrop(data.shardDrop) : null
   s.prism = s.jadeClear && data.prism === true
-  s.starClear = s.prism && data.starClear === true
+  s.starWave = s.prism && (data.starWave === true || data.starClear === true)
+  s.starClear = s.starWave && data.starClear === true &&
+    (data.starWave === true || data.aligned === true)
+  if (s.starClear && Array.isArray(data.gear) && data.gear.includes('nova')) {
+    s.gear.push('nova')
+    if (data.weapon === 'nova') s.weapon = 'nova'
+  }
+  s.novaDrop = s.starClear && !s.gear.includes('nova') ? novaDrop(data.novaDrop) : null
   s.aligned = s.starClear && data.aligned === true
+  s.forgeClear = s.aligned && data.forgeClear === true
+  s.fire = s.forgeClear && data.fire === true
 }
 export function towerBounds(p) {
   const inner = inTower(p)
   p.x = clamp(p.x, inner ? -5.6 : -7, inner ? 5.6 : 7)
-  p.z = summit(p) ? clamp(p.z, 1919.6, 1944) : upstairs(p) ? clamp(p.z, 1679.6, 1704) : clamp(p.z, inner ? 1439.6 : 1199.6, inner ? 1464 : 1236)
+  p.z = solar(p) ? clamp(p.z,2159.6,2184) : summit(p) ? clamp(p.z, 1919.6, 1944) : upstairs(p) ? clamp(p.z, 1679.6, 1704) : clamp(p.z, inner ? 1439.6 : 1199.6, inner ? 1464 : 1236)
   p.y = -4.8
 }

@@ -822,3 +822,106 @@ test('mobile rush stripes share one draw and sky deck renders in both modes', as
   }
   assert.ok(pixelRatio(900,1600,3,true)**2*900*1600<=820001)
 })
+
+import { oracle, eclipse, detonate, oracleHP } from '../src/combat/eclipse.js'
+import { rise, forge } from '../src/world/threshold.js'
+
+const deckSave = {...jadeSave, jadeWave:true, jadeClear:true, prism:true, gear:['shard'], spawn:{x:0,z:1923}}
+test('oracle checkpoint, loot, forge gate and return survive reload', () => {
+  const load = campaign(deckSave)
+  const p = new T.Vector3(0,-4.8,1943)
+  const g = load()
+  g.defeatOracle(p,p)
+  assert.equal(g.state.novaDrop,null)
+  assert.equal(g.nearby(p),null)
+  g.state.starWave=true
+  g.save(p)
+  const fight=load()
+  assert.ok(fight.state.starWave && !fight.state.starClear)
+  fight.defeatOracle(p,{x:20,z:1944})
+  fight.defeatOracle(p,{x:0,z:1930})
+  const win=load()
+  assert.equal(win.state.novaDrop.z,1939)
+  assert.equal(win.state.novaDrop.x,5)
+  win.use({...win.state.novaDrop})
+  assert.equal(load().state.weapon,'nova')
+  assert.equal(load().state.novaDrop,null)
+  win.use(p)
+  assert.equal(load().target(p),rise)
+  win.use(p)
+  assert.equal(load().state.spawn.z,2163)
+  p.z=2183
+  assert.equal(win.nearby(p),null)
+  win.state.forgeClear=true
+  assert.equal(win.nearby(p),forge)
+  win.use(p)
+  assert.ok(load().state.fire)
+  p.z=2160
+  win.use(p)
+  assert.equal(load().state.spawn.z,1940)
+})
+test('old completed deck unlocks forge, unfinished deck cannot skip oracle',()=>{
+  const old=campaign({...deckSave,starClear:true,aligned:true})()
+  assert.ok(old.state.novaDrop && old.state.aligned)
+  const p=new T.Vector3(0,-4.8,1943)
+  old.use(p)
+  assert.equal(p.z,2163)
+  const blocked=campaign({...deckSave,starClear:true,gear:['nova'],spawn:{x:0,z:2163},forgeClear:true,fire:true})()
+  assert.ok(blocked.state.starWave && !blocked.state.starClear && !blocked.state.fire)
+  assert.equal(blocked.state.spawn.z,1923)
+  assert.ok(!blocked.state.gear.includes('nova'))
+})
+test('nova blast respects radius, excludes primary and dead, debits 20 mana',()=>{
+  const pool=supplies({mana:20}), seq=sequence(pool)
+  assert.ok(seq.start('nova') && !seq.start('nova'))
+  assert.equal(pool.mana,0)
+  const mobs=[0,3.5,3.51,1].map((x,i)=>({p:new T.Vector3(x,0,0),hp:i===3?0:10}))
+  detonate(mobs[0],mobs,{},(a,n)=>a.hp-=n,{burst(){}})
+  assert.deepEqual(mobs.map(m=>m.hp),[10,3,10,0])
+  assert.ok(activePose({weapon:'nova'}))
+})
+for (const hz of [30,60,120]) test('oracle locks red disk and orange safe center at '+hz+' Hz',async()=>{
+  const {actor}=await import('../src/actors/rig.js')
+  const root=new T.Group(), a=oracle(actor(root,4,0,1940),root)
+  assert.equal(a.hp,oracleHP)
+  const hero={p:new T.Vector3(0,-4.8,1930)}
+  function cast(offset,dodge=0){
+    let hits=0
+    a.wind=a.cd=0
+    hero.p.x=0
+    const tick=()=>eclipse(a,10,1/hz,hero,dodge,()=>hits++,null,{burst(){}})
+    tick()
+    hero.p.x=offset
+    for(let i=0;i<1.3*hz;i++) tick()
+    return hits
+  }
+  assert.equal(cast(0),1)
+  assert.equal(cast(3),0)
+  a.hp=76
+  assert.equal(cast(0),0)
+  assert.ok(a.halo.visible)
+  assert.equal(cast(0),1)
+  assert.equal(cast(3),1)
+  assert.equal(cast(0,0.3),0)
+})
+test('forge, oracle, acolytes and gun render with and without batching',async()=>{
+  const {actor}=await import('../src/actors/rig.js')
+  const {skinMob}=await import('../src/render/batch.js')
+  const {tower,forgeGuard}=await import('../src/world/tower.js')
+  assert.equal(forgeGuard.length,6)
+  for(const gpu of [true,false]){
+    const scene=new T.Scene()
+    for(const furnace of [false,true]){
+      const hall=tower(scene,gpu,{novaDrop:{x:1,z:1937},fire:true},true,true,true,furnace)
+      hall.update(1)
+      assert.equal(hall.hall.position.z,furnace?2160:1920)
+      assert.equal(hall.walls.length,4)
+      const a=oracle(actor(scene,4,0,1937),scene,!furnace)
+      if(gpu) skinMob(a,true)
+      assert.ok(a.warning.children.includes(a.halo))
+    }
+    const socket=new T.Group()
+    rack(socket,gpu)('nova')
+    assert.ok(socket.getObjectByName('nova').children.length)
+  }
+})

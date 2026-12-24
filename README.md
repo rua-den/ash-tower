@@ -1,5 +1,14 @@
 # ASH TOWER · Sài Gòn
 
+## Tầng 4 · Lò Nhật Hỏa
+
+[Tư Tế Nhật Thực](https://ash-tower.kans-3029.chatgpt.site/?map=boss-sao) · [Lò Nhật Hỏa](https://ash-tower.kans-3029.chatgpt.site/?map=tang-4). Các lượt thử dùng tiến độ riêng.
+
+- Dọn Đài Tinh Tú để gặp Tư Tế Nhật Thực (152 HP). Ra khỏi vòng đỏ. Từ 76 HP, boss đánh xen kẽ vòng cam có tâm an toàn.
+- Nhặt Nhật Thực bằng E hoặc nút tương tác. Phím 9 chọn lại súng. Mỗi phát tốn 20 mana, gây 13 sát thương trực tiếp và 7 sát thương lan trong bán kính 3,5 m.
+- Xoay tinh bàn rồi tương tác lần nữa để lên tầng 4. Save đã xoay tinh bàn có súng chờ nhặt gần đó. Save mới dọn đài sẽ gặp boss ngay.
+- Hạ sáu quái ở lò, gồm hai Tế Đồ gọi sao rơi, rồi nhóm lửa cuối điện.
+
 ## Tầng 3 · Đài Tinh Tú
 
 [Ngọc Vệ](https://ash-tower.kans-3029.chatgpt.site/?map=boss-ngoc) · [Đài Tinh Tú](https://ash-tower.kans-3029.chatgpt.site/?map=tang-3). Hai lượt thử dùng tiến độ riêng.

@@ -17,6 +17,10 @@ export const plaza = [
   ['bell', 4, 1229],
   ['spitter', 0, 1232],
 ]
+export const forgeGuard = [
+  ['runner',-1,2172], ['runner',1,2172], ['wisp',3,2175],
+  ['acolyte',-3,2177], ['charger',0,2180], ['acolyte',3,2181],
+]
 export const starGuard = [
   ['wisp', -3, 1932], ['runner', 3, 1933], ['wisp', 2, 1936],
   ['bell', -4, 1938], ['spitter', 4, 1941], ['wisp', 0, 1942],
@@ -64,8 +68,8 @@ function pagoda(h) {
   Y(h, brass, 0, 26, 42, 0.21, 4, 0.21)
   Y(h, light, 0, 27.9, 42, 0.72, 0.75, 0.72)
 }
-export function tower(scene, gpu, state, inner = false, upper = false, sky = false) {
-  const z = sky ? 1920 : upper ? 1680 : inner ? 1440 : 1200,
+export function tower(scene, gpu, state, inner = false, upper = false, sky = false, furnace = false) {
+  const z = furnace ? 2160 : sky ? 1920 : upper ? 1680 : inner ? 1440 : 1200,
     len = inner ? 25 : 37,
     w = inner ? 6.7 : 8.25
   const root = g(scene),
@@ -80,18 +84,18 @@ export function tower(scene, gpu, state, inner = false, upper = false, sky = fal
   wall(0, -1.6, w * 2, 0.4, iron, 4.3)
   wall(0, len + 0.4, w * 2, 0.5, vermilion, 5.5)
   B(hall, 0x334047, 0, -0.13, len / 2, w * 2, 0.26, len + 4)
-  B(hall, sky ? 0x26274f : upper ? 0x155c61 : inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
+  B(hall, furnace ? 0x4e2017 : sky ? 0x26274f : upper ? 0x155c61 : inner ? 0x80211e : 0x24323b, 0, 0.012, len / 2, 3.72, 0.023, len + 3)
   for (let j = 0; j < len; j += 2)
     B(hall, black, 0, 0.003, j, w * 2, 0.012, 0.033)
   for (const s of [-1, 1]) {
-    wall(s * w, len / 2, 0.34, len + 4, inner ? jade : iron, sky ? 1.1 : inner ? 7 : 1.1)
+    wall(s * w, len / 2, 0.34, len + 4, inner ? jade : iron, furnace ? 7 : sky ? 1.1 : inner ? 7 : 1.1)
     B(hall, brass, s * 1.8, 0.036, len / 2, 0.071, 0.028, len + 3)
     for (let j = 0; j < len; j += 4) {
       const x = s * (w - 0.5)
       Y(hall, vermilion, x, 2.38, j, 0.62, 4.76, 0.62)
       for (const y of [0.22, 4.21]) Y(hall, brass, x, y, j, 0.83, 0.23, 0.83)
       B(hall, jade, x, 4.62, j, 2.1, 0.26, 1.43)
-      Y(hall, upper ? mint : fire, x - s * 0.77, 3.87, j, 0.55, 0.88, 0.55)
+      Y(hall, upper && !furnace ? mint : fire, x - s * 0.77, 3.87, j, 0.55, 0.88, 0.55)
       Y(hall, light, x - s * 0.77, 3.36, j, 0.28, 0.18, 0.28)
       if (!inner) {
         const height = 4 + ((j * 7 + s * 3 + 20) % 11)
@@ -101,10 +105,32 @@ export function tower(scene, gpu, state, inner = false, upper = false, sky = fal
       }
     }
   }
-  sign(hall, sky ? 'TẦNG 02' : upper ? 'TẦNG 01' : inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
+  sign(hall, furnace ? 'TẦNG 03' : sky ? 'TẦNG 02' : upper ? 'TẦNG 01' : inner ? 'SÂN GA' : 'TOA 07', 0, 2.08, -1.33, 2.9, 0.74, '#174845')
   const lamp = g(root, 0, -4.8, z + len - 0.21)
   let drop, gun
-  if (sky) {
+  if (furnace) {
+    sign(hall, '04   LÒ NHẬT HỎA', 0, 4.87, len, 6.7, 1, '#872912')
+    B(hall,black,0,7,len/2,w*2,0.3,len+4)
+    for (const s of [-1,1]) {
+      B(hall,fire,s*4.7,0.025,len/2,0.36,0.03,len+2)
+      for (let j=2;j<len;j+=4) {
+        B(hall,fire,s*6.39,2.4,j,0.2,4,2.4)
+        for(let k=-2;k<=2;k++)
+          B(hall,iron,s*6.2,2.4,j+k*0.48,0.3,4.4,0.18)
+        B(hall,brass,s*3.7,5.62,j,7.6,0.3,0.5).rotation.z=-s*0.24
+      }
+    }
+    for(let i=0;i<5;i++)
+      Y(hall,i%2 ? brass : iron,0,0.22+i*0.39,len-0.91,3-i*0.21,0.39,3-i*0.21)
+    for(let i=-3;i<=3;i++)
+      B(lamp,i%2 ? fire : light,i*0.25,2.48,-0.75,0.24,2.2-Math.abs(i)*0.36,0.31).rotation.z=-i*0.12
+  } else if (sky) {
+    drop = g(root)
+    gun = gearModel('nova')
+    if (gpu) compactGear(gun)
+    drop.add(gun)
+    Y(drop, fire, 0, 0.06, 0, 1.25, 0.044, 1.25)
+    sign(drop, 'NHẬT THỰC', 0, 1.6, 0, 2.3, 0.52, '#963718')
     const blue = lit(0x97eaff)
     sign(hall, '03   ĐÀI TINH TÚ', 0, 4.8, len, 6.8, 1, '#253465')
     for (const side of [-1,1]) {
@@ -183,14 +209,16 @@ export function tower(scene, gpu, state, inner = false, upper = false, sky = fal
     walls,
     update(t) {
       if (drop) {
-        drop.visible = !!state.shardDrop
+        const loot = sky ? state.novaDrop : state.shardDrop
+        drop.visible = !!loot
         if (drop.visible) {
-          drop.position.set(state.shardDrop.x, -4.8, state.shardDrop.z)
+          drop.position.set(loot.x, -4.8, loot.z)
           gun.position.y = 0.94 + Math.sin(t*3)*0.07
           gun.rotation.y = 1.57 + Math.sin(t)*0.45
         }
       }
-      lamp.visible = sky ? state.aligned : upper ? state.prism : inner ? state.lit : state.gateClear
+      if (furnace && state.fire) lamp.scale.y = 1 + 0.045*Math.sin(t*8)
+      lamp.visible = furnace ? state.fire : sky ? state.aligned : upper ? state.prism : inner ? state.lit : state.gateClear
       if (inner && !sky) lamp.children[0].rotation.z = 0.785 + t * 0.57
     },
   }

@@ -144,14 +144,17 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         s.jadeWave,
         s.jadeClear,
         s.prism,
+        s.starWave,
         s.starClear,
         s.aligned,
+        s.forgeClear,
+        s.fire,
       ]
       for (const [i, el] of [
         ...document.querySelectorAll('#stages li'),
       ].entries()) {
         el.hidden =
-          preview === 'tang-3' ? i < 23 : preview === 'boss-ngoc' ? i < 21 : preview === 'tang-2' ? i < 20 : preview === 'boss-chuong' ? i < 18 : preview === 'tang-1'
+          preview === 'tang-4' ? i < 26 : preview === 'boss-sao' ? i < 24 : preview === 'tang-3' ? i < 23 : preview === 'boss-ngoc' ? i < 21 : preview === 'tang-2' ? i < 20 : preview === 'boss-chuong' ? i < 18 : preview === 'tang-1'
             ? i < 17
             : preview === 'ga-thap'
               ? i < 16
@@ -177,7 +180,7 @@ export function hub($, storage, prefs, run, hero, preview, change) {
         ? 'Chưa lưu được tiến độ'
         : preview
           ? 'Lượt thử riêng · Tải lại để chơi lại'
-          : s.aligned ? 'Đã xoay tinh bàn tầng 3' : s.prism ? 'Đã kích hoạt trụ tầng 2' : s.lit
+          : s.fire ? 'Đã nhóm lửa tầng 4' : s.aligned ? 'Đã xoay tinh bàn tầng 3' : s.prism ? 'Đã kích hoạt trụ tầng 2' : s.lit
             ? 'Đã thắp ấn tầng 1'
             : s.departed
               ? 'Đã khởi hành · Tàu đêm'
