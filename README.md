@@ -1,5 +1,14 @@
 # ASH TOWER · Sài Gòn
 
+## Tầng 5 · Cầu Băng
+
+[Thợ Rèn](https://ash-tower.kans-3029.chatgpt.site/?map=boss-lo) · [Cầu Băng](https://ash-tower.kans-3029.chatgpt.site/?map=tang-5). Các lượt thử dùng tiến độ riêng.
+
+- Dọn Lò Nhật Hỏa để gặp Thợ Rèn (168 HP). Búa đánh luân phiên dọc và ngang. Từ 84 HP, búa đánh đồng thời hai hướng. Né chéo hoặc nhảy qua lúc búa giáng xuống.
+- Nhặt Hồng Tâm bằng E hoặc nút tương tác. Phím 0 chọn lại súng. Mỗi phát tốn 15 mana, gây 10 sát thương, hồi tối đa 4 HP khi trúng mục tiêu còn sống.
+- Nhóm lửa rồi tương tác lần nữa để lên tầng 5. Save đã nhóm lửa có súng chờ gần lò. Save mới dọn quái sẽ gặp boss ngay.
+- Hạ sáu quái ở Cầu Băng, gồm hai Thợ Học Việc đánh theo vạch đỏ, rồi phá phong ấn cuối cầu.
+
 ## Tầng 4 · Lò Nhật Hỏa
 
 [Tư Tế Nhật Thực](https://ash-tower.kans-3029.chatgpt.site/?map=boss-sao) · [Lò Nhật Hỏa](https://ash-tower.kans-3029.chatgpt.site/?map=tang-4). Các lượt thử dùng tiến độ riêng.

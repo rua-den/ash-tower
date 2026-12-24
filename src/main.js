@@ -1,7 +1,8 @@
+import { smith, smithHP, ember, siphon } from './combat/smith.js'
 import { oracle, oracleHP, nova, detonate } from './combat/eclipse.js'
 import { jadeBeast, jadeHP, shard, starPower } from './combat/jade.js'
-import { solar, summit } from './world/threshold.js'
-import { tower, forgeGuard, starGuard, jadeGuard, plaza, keepers } from './world/tower.js'
+import { frozen, solar, summit } from './world/threshold.js'
+import { tower, iceGuard, forgeGuard, starGuard, jadeGuard, plaza, keepers } from './world/tower.js'
 import { upstairs, atGate, inTower } from './world/threshold.js'
 import { crown, abbotHP, inspectorHP, flare, bellKeeper, spread } from './combat/bell.js'
 import { train, passengers } from './world/train.js'
@@ -139,13 +140,14 @@ const device = storage,
   prefs = preferences(device)
 // Direct play uses a separate, disposable session, preserving campaign saves.
 const map = new URLSearchParams(location.search).get('map')
-const starMap = ['tang-3', 'boss-sao', 'tang-4'].includes(map)
+const forgeMap = ['tang-4', 'boss-lo', 'tang-5'].includes(map)
+const starMap = forgeMap || ['tang-3', 'boss-sao'].includes(map)
 const jadeMap = starMap || ['tang-2', 'boss-ngoc'].includes(map)
 const high = jadeMap || ['ga-thap', 'tang-1', 'boss-chuong'].includes(map),
   coach = high || map === 'boss-toa' || map === 'toa-07'
 const metro = coach || ['boss-ham', 'toa-07', 'ham-tau'].includes(map)
 const late = metro || ['ga-mua', 'boss-ga', 'ham-tau'].includes(map)
-const weapons = [...arsenal, arc, lance, flare, shard, nova]
+const weapons = [...arsenal, arc, lance, flare, shard, nova, ember]
 const streak = {}
 const preview = [
   'boss-toa',
@@ -157,6 +159,8 @@ const preview = [
   'tang-3',
   'boss-sao',
   'tang-4',
+  'boss-lo',
+  'tang-5',
   'boss-ham',
   'toa-07',
   'boss-ga',
@@ -227,10 +231,13 @@ if (preview)
                                 jadeWave: preview === 'boss-ngoc' || starMap,
                                 jadeClear: starMap,
                                 prism: starMap,
-                                starWave: preview === 'boss-sao' || preview === 'tang-4',
-                                starClear: preview === 'tang-4',
-                                aligned: preview === 'tang-4',
-                                weapon: preview === 'tang-4' ? 'nova' : starMap ? 'shard' : 'flare',
+                                starWave: preview === 'boss-sao' || forgeMap,
+                                starClear: forgeMap,
+                                aligned: forgeMap,
+                                forgeWave: preview === 'boss-lo' || preview === 'tang-5',
+                                forgeClear: preview === 'tang-5',
+                                fire: preview === 'tang-5',
+                                weapon: preview === 'tang-5' ? 'ember' : forgeMap ? 'nova' : starMap ? 'shard' : 'flare',
                                 gear: [
                                   'bow',
                                   'ak',
@@ -239,7 +246,8 @@ if (preview)
                                   'lance',
                                   'flare',
                                   ...(starMap ? ['shard'] : []),
-                                  ...(preview === 'tang-4' ? ['nova'] : []),
+                                  ...(forgeMap ? ['nova'] : []),
+                                  ...(preview === 'tang-5' ? ['ember'] : []),
                                 ],
                               }
                             : {}),
@@ -250,7 +258,7 @@ if (preview)
               spawn: {
                 x: 0,
                 z:
-                  preview === 'tang-4' ? 2163 : starMap ? 1923 : jadeMap ? 1683 :
+                  preview === 'tang-5' ? 2403 : forgeMap ? 2163 : starMap ? 1923 : jadeMap ? 1683 :
                   preview === 'tang-1' || preview === 'boss-chuong'
                     ? 1443
                     : high
@@ -306,12 +314,13 @@ const depot = warehouse(depotRoot, gpu, run.state)
 const rail = () => onRail(hero.p)
 const below = () => underground(hero.p)
 const outside = () => atGate(hero.p),
+  onIce = () => frozen(hero.p),
   inForge = () => solar(hero.p),
   onDeck = () => summit(hero.p),
   upper = () => upstairs(hero.p),
   inner = () => inTower(hero.p)
 const riding = () => aboard(hero.p) && !outside()
-const zone = () => inForge() ? 9 : onDeck() ? 8 : upper() ? 7 :
+const zone = () => onIce() ? 10 : inForge() ? 9 : onDeck() ? 8 : upper() ? 7 :
   inner()
     ? 6
     : outside()
@@ -326,6 +335,14 @@ const zone = () => inForge() ? 9 : onDeck() ? 8 : upper() ? 7 :
               ? 1
               : 0
 const levels = new Map()
+let blacksmith
+function summonSmith() {
+  const z = hero.p.z > 2173 ? 2165 : 2180
+  blacksmith = smith(actor(terminal.root, 4, 0, z), terminal.root)
+  blacksmith.home.y = blacksmith.p.y = -4.8
+  if (gpu) skinMob(blacksmith, touch)
+  pack.push(blacksmith)
+}
 let priest
 function summonOracle() {
   const z = hero.p.z > 1933 ? 1925 : 1940
@@ -400,9 +417,9 @@ function enterZone() {
     scene.add(terminal.root, terminal.hall)
   } else {
     terminal = outside()
-      ? tower(scene, gpu, run.state, inner(), upper(), onDeck(), inForge())
+      ? tower(scene, gpu, run.state, inner(), upper(), onDeck(), inForge(), onIce())
       : (riding() ? train : below() ? tunnel : station)(scene, gpu, run.state)
-    const list = inForge() ? (run.state.forgeClear ? [] : forgeGuard) : onDeck() ? (run.state.starWave ? [] : starGuard) : upper() ? (run.state.jadeWave ? [] : jadeGuard) : inner()
+    const list = onIce() ? (run.state.iceClear ? [] : iceGuard) : inForge() ? (run.state.forgeWave ? [] : forgeGuard) : onDeck() ? (run.state.starWave ? [] : starGuard) : upper() ? (run.state.jadeWave ? [] : jadeGuard) : inner()
       ? run.state.guardWave
         ? []
         : keepers
@@ -424,7 +441,8 @@ function enterZone() {
     pack = list.map(([kind, x, z], i) => {
       const mob = actor(terminal.root, (i % 4) + 1, x, z)
       mob.p.y = ground(z)
-      if (kind === 'acolyte') oracle(mob, terminal.root, false)
+      if (kind === 'apprentice') smith(mob, terminal.root, false)
+      else if (kind === 'acolyte') oracle(mob, terminal.root, false)
       else if (kind === 'wisp') jadeBeast(mob, terminal.root)
       else if (kind === 'bell') bellKeeper(mob, terminal.root)
       else if (kind === 'charger') rammer(mob, terminal.root)
@@ -439,6 +457,7 @@ function enterZone() {
     if (id === 6 && run.state.guardWave && !run.state.floorClear) summonAbbot()
     if (id === 7 && run.state.jadeWave && !run.state.jadeClear) summonGuardian()
     if (id === 8 && run.state.starWave && !run.state.starClear) summonOracle()
+    if (id === 9 && run.state.forgeWave && !run.state.forgeClear) summonSmith()
     levels.set(id, { terminal, pack })
   }
   resetPack()
@@ -536,7 +555,7 @@ function syncGear() {
   select(weapon.id)
   $('#equip').hidden = run.state.gear.length === 1
   $('#equip').textContent =
-    weapons.indexOf(weapon) + 1 + ' · ' + weapon.name + ' ⇄'
+    (weapons.indexOf(weapon) + 1) % 10 + ' · ' + weapon.name + ' ⇄'
   $('#hit span').textContent = weapon.label
   $('#hit').setAttribute('aria-label', weapon.label)
   $('#hit svg').style.color = weapon.color
@@ -579,8 +598,8 @@ let elapsed = 0,
   frames = 0
 window.addEventListener('keydown', (e) => {
   if (paused) return
-  if (!e.repeat && /^Digit[1-9]$/.test(e.code))
-    equip(weapons[Number(e.code[5]) - 1].id)
+  if (!e.repeat && /^Digit[0-9]$/.test(e.code))
+    equip(weapons[(Number(e.code[5]) + 9) % 10].id)
   if (e.code === 'KeyT' && !e.repeat) reload()
   if (e.code === 'KeyV' && !e.repeat) {
     fx.toggle()
@@ -719,7 +738,7 @@ function action(k) {
   }
   if (
     k === 1 &&
-    (hero.weapon === 'nova' || hero.weapon === 'shard' || hero.weapon === 'flare' ||
+    (hero.weapon === 'ember' || hero.weapon === 'nova' || hero.weapon === 'shard' || hero.weapon === 'flare' ||
       hero.weapon === 'lance' ||
       hero.weapon === 'arc' ||
       hero.weapon === 'ak') &&
@@ -741,7 +760,7 @@ function action(k) {
     if (w) {
       if (!seq.start(w.id)) {
         hud.notify(
-          w.id === 'nova' ? 'Cần 20 mana' : w.id === 'shard' ? 'Cần 9 mana' : w.id === 'flare'
+          w.id === 'ember' ? 'Cần 15 mana' : w.id === 'nova' ? 'Cần 20 mana' : w.id === 'shard' ? 'Cần 9 mana' : w.id === 'flare'
             ? 'Cần 16 mana'
             : w.id === 'lance'
               ? 'Cần 18 mana'
@@ -797,7 +816,7 @@ function shoot(w) {
   const shot = aimShot(cam, hero, enemies(), walls(), w?.range)
   if (w) {
     fireCD =
-      w.id === 'nova' || w.id === 'shard' || w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
+      w.id === 'ember' || w.id === 'nova' || w.id === 'shard' || w.id === 'flare' || w.id === 'lance' || w.id === 'arc' || w.id === 'ak'
         ? w.delay
         : 0
     trigger = 0.14
@@ -824,6 +843,7 @@ function shoot(w) {
   if (power === 14) fx.burst(shot.target.p, 'perfect')
   beam.fire(shot, power === 14 ? 0xffd27c : w?.color)
   if (shot.target) {
+    if (w?.id === 'ember') siphon(hero, shot.target)
     if (w?.id === 'nova') detonate(shot.target, enemies(), hero, damage, fx)
     if (w?.id === 'arc')
       chain(shot.target, enemies(), damage, hero, fx, connectArc)
@@ -884,7 +904,7 @@ function tick(d) {
     (rail() &&
       hero.p.z >=
         (inner()
-          ? (inForge() ? 2167 : onDeck() ? 1927 : upper() ? 1687 : 1447)
+          ? (onIce() ? 2407 : inForge() ? 2167 : onDeck() ? 1927 : upper() ? 1687 : 1447)
           : outside()
             ? 1207
             : riding()
@@ -897,7 +917,7 @@ function tick(d) {
   if (
     controls.firing &&
     !seq.kind &&
-    ((hero.weapon === 'nova' && stock.mana >= 20) || (hero.weapon === 'shard' && stock.mana >= 9) || (hero.weapon === 'flare' && stock.mana >= 16) ||
+    ((hero.weapon === 'ember' && stock.mana >= 15) || (hero.weapon === 'nova' && stock.mana >= 20) || (hero.weapon === 'shard' && stock.mana >= 9) || (hero.weapon === 'flare' && stock.mana >= 16) ||
       (hero.weapon === 'lance' && stock.mana >= 18) ||
       (hero.weapon === 'arc' && stock.mana >= 12) ||
       ((stock.mag || stock.reserve) && hero.weapon === 'ak')) &&
@@ -1009,7 +1029,7 @@ function tick(d) {
         0,
         -4.8,
         inner()
-          ? (inForge() ? 2163 : onDeck() ? 1923 : upper() ? 1683 : 1443)
+          ? (onIce() ? 2403 : inForge() ? 2163 : onDeck() ? 1923 : upper() ? 1683 : 1443)
           : outside()
             ? 1203
             : riding()
@@ -1029,7 +1049,7 @@ function tick(d) {
     run.save(hero.p)
     hud.notify(
       inner()
-        ? (inForge() ? 'Hồi sức tại Lò Nhật Hỏa' : onDeck() ? 'Hồi sức tại Đài Tinh Tú' : upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
+        ? (onIce() ? 'Hồi sức tại Cầu Băng' : inForge() ? 'Hồi sức tại Lò Nhật Hỏa' : onDeck() ? 'Hồi sức tại Đài Tinh Tú' : upper() ? 'Hồi sức tại Hành Lang Ngọc' : 'Hồi sức tại Điện Chuông')
         : outside()
           ? 'Hồi sức tại Ga Chân Tháp'
           : rail()
@@ -1060,11 +1080,23 @@ function refreshHud(d) {
   if (rail()) {
     terminal.update(time)
     if (!remaining) {
-      if (inForge()) {
-        if (!run.state.forgeClear) {
-          run.state.forgeClear = true
+      if (onIce()) {
+        if (!run.state.iceClear) {
+          run.state.iceClear = true
           run.save(hero.p)
-          hud.notify('Nhóm lửa cuối điện', 2)
+          hud.notify('Phá phong ấn cuối cầu', 2)
+        }
+      } else if (inForge()) {
+        if (!run.state.forgeWave) {
+          run.state.forgeWave = true
+          run.save(hero.p)
+          summonSmith()
+          engaged = true
+          remaining = 1
+          hud.notify('Thợ Rèn · Né chéo khi thấy chữ thập', 2)
+        } else if (!run.state.forgeClear && blacksmith) {
+          run.defeatSmith(hero.p, blacksmith.p)
+          hud.notify('Thợ Rèn rơi Hồng Tâm', 2)
         }
       } else if (onDeck()) {
         if (!run.state.starWave) {
@@ -1146,7 +1178,7 @@ function refreshHud(d) {
   const supply =
     w.id === 'ak'
       ? stock.mag + ' / ' + stock.reserve
-      : w.id === 'nova' || w.id === 'shard' || w.id === 'flare' ||
+      : w.id === 'ember' || w.id === 'nova' || w.id === 'shard' || w.id === 'flare' ||
           w.id === 'lance' ||
           w.id === 'arc' ||
           w.id === 'book'
@@ -1156,7 +1188,7 @@ function refreshHud(d) {
           : ''
   showText(
     '#equip',
-    weapons.indexOf(w) + 1 + ' · ' + w.name + ' ' + supply + ' ⇄',
+    (weapons.indexOf(w) + 1) % 10 + ' · ' + w.name + ' ' + supply + ' ⇄',
   )
   showText(
     '#load',
@@ -1170,7 +1202,7 @@ function refreshHud(d) {
     remaining = 1
     hud.notify('Giám kho đã thức tỉnh • Né vòng đỏ', 2)
   }
-  const foe = zone() === 8 ? priest : zone() === 7 ? guardian : zone() === 6 ? abbot : riding()
+  const foe = zone() === 9 ? blacksmith : zone() === 8 ? priest : zone() === 7 ? guardian : zone() === 6 ? abbot : riding()
     ? inspector
     : inDepot()
       ? boss
@@ -1179,7 +1211,7 @@ function refreshHud(d) {
         : zone() === 3
           ? bull
           : null
-  const cap = foe === priest ? oracleHP : foe === guardian ? jadeHP : foe === abbot ? abbotHP :
+  const cap = foe === blacksmith ? smithHP : foe === priest ? oracleHP : foe === guardian ? jadeHP : foe === abbot ? abbotHP :
     foe === inspector
       ? inspectorHP
       : foe === bull
@@ -1191,7 +1223,7 @@ function refreshHud(d) {
   if (foe?.hp) {
     showText(
       '#warden span',
-      (foe === priest ? 'TƯ TẾ NHẬT THỰC' : foe === guardian ? 'NGỌC VỆ' : foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
+      (foe === blacksmith ? 'THỢ RÈN' : foe === priest ? 'TƯ TẾ NHẬT THỰC' : foe === guardian ? 'NGỌC VỆ' : foe === abbot ? 'CHỦ CHUÔNG' : foe === inspector
         ? 'SOÁT VÉ'
         : foe === bull
           ? 'THIẾT NGƯU'

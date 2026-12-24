@@ -1,4 +1,5 @@
 import {
+  frozen, liftGate, backForge, crystal, emberDrop,
   solar, rise, retreat, forge, novaDrop,
   summit, climb, down, astrolabe, shardDrop,
   upstairs, ascend, descend, prism,
@@ -98,7 +99,8 @@ export function route(storage) {
   function target(p) {
     if (!state.clear) return null
     if (!state.open) return stairs
-    if (solar(p)) return state.fire ? retreat : state.forgeClear ? forge : null
+    if (frozen(p)) return state.thawed ? backForge : state.iceClear ? crystal : null
+    if (solar(p)) return state.emberDrop ?? (state.fire ? (state.thawed ? retreat : liftGate) : state.forgeClear ? forge : null)
     if (summit(p)) return state.novaDrop ?? (state.aligned ? (state.fire ? down : rise) : state.starClear ? astrolabe : null)
     if (upstairs(p)) return state.shardDrop ?? (state.prism ? (state.aligned ? descend : climb) : state.jadeClear ? prism : null)
     if (inTower(p))
@@ -162,7 +164,13 @@ export function route(storage) {
     if (!state.open && distance(p, stairs) < 2.65) return stairs
     if (!state.open) return null
     if (state.signal && distance(p, gate) < 1.9) return gate
+    if (frozen(p)) {
+      if (distance(p,backForge)<2) return backForge
+      return state.iceClear && !state.thawed && distance(p,crystal)<2 ? crystal : null
+    }
     if (solar(p)) {
+      if (state.emberDrop && distance(p,state.emberDrop)<1.9) return state.emberDrop
+      if (state.fire && distance(p,liftGate)<2) return liftGate
       if (distance(p,retreat)<2) return retreat
       return state.forgeClear && !state.fire && distance(p,forge)<2 ? forge : null
     }
@@ -315,7 +323,21 @@ export function route(storage) {
       msg = o === rise ? 'Tầng 4 · Lò Nhật Hỏa' : 'Tầng 3 · Đài Tinh Tú'
     } else if (o === forge) {
       state.fire = true
-      msg = 'Lò đã cháy · Hoàn thành tầng 4'
+      msg = 'Lò đã cháy · Chạm lần nữa để lên tầng 5'
+    } else if (o === state.emberDrop) {
+      state.emberDrop = null
+      state.gear.push('ember')
+      state.weapon = 'ember'
+      state.stock.mana = 100
+      msg = 'Hồng Tâm · Bắn trúng hồi tối đa 4 máu'
+    } else if (o === liftGate || o === backForge) {
+      p.x = 0
+      p.y = -4.8
+      p.z = o === liftGate ? 2403 : 2180
+      msg = o === liftGate ? 'Tầng 5 · Cầu Băng' : 'Tầng 4 · Lò Nhật Hỏa'
+    } else if (o === crystal) {
+      state.thawed = true
+      msg = 'Đã phá phong ấn · Hoàn thành tầng 5'
     } else if (o === state.lanceDrop) {
       state.lanceDrop = null
       state.gear.push('lance')
@@ -389,7 +411,9 @@ export function route(storage) {
     Number.isFinite(data.spawn?.z)
   )
     state.spawn =
-      solar(data.spawn) && state.prism && !state.aligned
+      frozen(data.spawn) && state.aligned && !state.fire
+        ? {x:0,z:2163}
+        : solar(data.spawn) && state.prism && !state.aligned
         ? {x:0,z:1923}
         : summit(data.spawn) && state.lit && !state.prism
         ? { x: 0, z: 1683 }
@@ -450,7 +474,14 @@ export function route(storage) {
     state.novaDrop = novaDrop(where)
     save(p)
   }
+  function defeatSmith(p, where) {
+    if (!state.forgeWave || state.forgeClear) return
+    state.forgeClear = true
+    state.emberDrop = emberDrop(where)
+    save(p)
+  }
   return {
+    defeatSmith,
     defeatOracle,
     defeatJade,
     defeatInspector,

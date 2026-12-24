@@ -925,3 +925,115 @@ test('forge, oracle, acolytes and gun render with and without batching',async()=
     assert.ok(socket.getObjectByName('nova').children.length)
   }
 })
+
+import { smith, hammer, siphon, smithHP } from '../src/combat/smith.js'
+import { liftGate, crystal, towerBounds } from '../src/world/threshold.js'
+
+const forgeSave = {...deckSave, starWave:true, starClear:true, aligned:true, gear:['nova'], spawn:{x:0,z:2163}}
+test('forge checkpoint, unique ember loot, fire, crystal and return survive reload', () => {
+  const load = campaign(forgeSave)
+  const p = new T.Vector3(0,-4.8,2183)
+  const g = load()
+  g.defeatSmith(p,p)
+  assert.equal(g.state.emberDrop,null)
+  assert.equal(g.nearby(p),null)
+  g.state.forgeWave=true
+  g.save(p)
+  const fight=load()
+  assert.ok(fight.state.forgeWave && !fight.state.forgeClear)
+  fight.defeatSmith(p,{x:20,z:2184})
+  fight.defeatSmith(p,{x:0,z:2170})
+  const win=load()
+  assert.equal(win.state.emberDrop.z,2179)
+  assert.equal(win.state.emberDrop.x,5)
+  win.use({...win.state.emberDrop})
+  assert.equal(load().state.weapon,'ember')
+  assert.equal(load().state.emberDrop,null)
+  assert.equal(load().state.gear.filter(id=>id==='ember').length,1)
+  win.use(p)
+  assert.equal(load().target(p),liftGate)
+  win.use(p)
+  assert.equal(load().state.spawn.z,2403)
+  p.z=2490
+  towerBounds(p)
+  assert.equal(p.z,2424)
+  assert.equal(win.nearby(p),null)
+  win.state.iceClear=true
+  assert.equal(win.nearby(p),crystal)
+  win.use(p)
+  assert.ok(load().state.thawed)
+  p.z=2400
+  win.use(p)
+  assert.equal(load().state.spawn.z,2180)
+})
+test('legacy fire preserves ascent, forged spawn and weapon stay gated',()=>{
+  const old=campaign({...forgeSave,forgeClear:true,fire:true})()
+  assert.ok(old.state.emberDrop && old.state.fire)
+  const p=new T.Vector3(0,-4.8,2183)
+  old.use(p)
+  assert.equal(p.z,2403)
+  const blocked=campaign({...forgeSave,forgeClear:true,gear:['ember'],spawn:{x:0,z:2403},iceClear:true,thawed:true})()
+  assert.ok(blocked.state.forgeWave && !blocked.state.forgeClear && !blocked.state.thawed)
+  assert.equal(blocked.state.spawn.z,2163)
+  assert.ok(!blocked.state.gear.includes('ember'))
+})
+test('ember heals only on live hits and respects HP and mana limits',()=>{
+  const pool=supplies({mana:15}), seq=sequence(pool)
+  assert.ok(seq.start('ember') && !seq.start('ember'))
+  assert.equal(pool.mana,0)
+  const hero={hp:93}
+  for(const [hp,want] of [[0,93],[1,94],[30,98],[10,100]]) {
+    siphon(hero,{hp})
+    assert.equal(hero.hp,want)
+  }
+  hero.hp=0
+  siphon(hero,{hp:30})
+  assert.equal(hero.hp,0)
+  assert.ok(activePose({weapon:'ember'}))
+})
+for (const hz of [30,60,120]) test('hammer locks lanes then both axes at '+hz+' Hz',async()=>{
+  const {actor}=await import('../src/actors/rig.js')
+  const scene=new T.Scene(), a=smith(actor(scene,4,0,2180),scene)
+  assert.equal(a.hp,smithHP)
+  const hero={p:new T.Vector3()}
+  function cast(x,z,dodge=0){
+    let hits=0
+    a.wind=a.cd=0
+    hero.p.set(1,-4.8,2167)
+    const tick=()=>hammer(a,13,1/hz,hero,dodge,()=>hits++,null,{burst(){}})
+    tick()
+    hero.p.x+=x
+    hero.p.z+=z
+    for(let i=0;i<1.4*hz;i++) tick()
+    return hits
+  }
+  assert.equal(cast(2,0),0)
+  assert.equal(cast(2,0),1)
+  a.hp=smithHP/2
+  assert.equal(cast(2,0),1)
+  assert.equal(cast(0,2),1)
+  assert.equal(cast(2,2),0)
+  assert.equal(cast(0,0,0.3),0)
+  assert.equal(cast(0,0),1)
+})
+test('bridge, apprentice, smith and ember render in both modes',async()=>{
+  const {actor}=await import('../src/actors/rig.js')
+  const {skinMob}=await import('../src/render/batch.js')
+  const {tower,iceGuard}=await import('../src/world/tower.js')
+  assert.equal(iceGuard.length,6)
+  for(const gpu of [true,false]){
+    const scene=new T.Scene()
+    for(const ice of [false,true]){
+      const hall=tower(scene,gpu,{emberDrop:{x:1,z:2177},fire:true,thawed:true},true,true,true,true,ice)
+      hall.update(1)
+      assert.equal(hall.hall.position.z,ice?2400:2160)
+      assert.equal(hall.walls.length,4)
+      const a=smith(actor(scene,4,0,ice?2415:2177),scene,!ice)
+      if(gpu) skinMob(a,true)
+      assert.equal(a.warning.children.length,2)
+    }
+    const socket=new T.Group()
+    rack(socket,gpu)('ember')
+    assert.ok(socket.getObjectByName('ember').children.length)
+  }
+})

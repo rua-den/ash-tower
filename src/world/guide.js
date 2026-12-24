@@ -1,4 +1,4 @@
-import { solar, summit, upstairs, atGate, inTower } from './threshold.js'
+import { frozen, solar, summit, upstairs, atGate, inTower } from './threshold.js'
 import { aboard, underground, onRail } from './transit.js'
 import { inside, gate } from './depot.js'
 import { base, stairs, items, distance, beacon, pier } from './route.js'
@@ -41,7 +41,7 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? solar(p) ? 'TẦNG 04　/　LÒ NHẬT HỎA' : summit(p) ? 'TẦNG 03　/　ĐÀI TINH TÚ' : upstairs(p) ? 'TẦNG 02　/　HÀNH LANG NGỌC' : 'TẦNG 01　/　ĐIỆN CHUÔNG'
+              ? frozen(p) ? 'TẦNG 05　/　CẦU BĂNG' : solar(p) ? 'TẦNG 04　/　LÒ NHẬT HỎA' : summit(p) ? 'TẦNG 03　/　ĐÀI TINH TÚ' : upstairs(p) ? 'TẦNG 02　/　HÀNH LANG NGỌC' : 'TẦNG 01　/　ĐIỆN CHUÔNG'
               : atGate(p)
                 ? 'TUYẾN 08　/　GA CHÂN THÁP'
                 : 'TUYẾN 07　/　TÀU ĐÊM'
@@ -70,8 +70,10 @@ export function guide($, route, hero, play, surround = false) {
         ? underground(p)
           ? aboard(p)
             ? inTower(p)
-              ? solar(p)
-                ? s.fire ? 'Lò đã cháy · Về tầng 3' : s.forgeClear ? 'Nhóm lửa ở cuối điện' : 'Dọn lò · ' + (6-left) + '/6'
+              ? frozen(p)
+                ? s.thawed ? 'Đã giải ấn · Về tầng 4' : s.iceClear ? 'Phá phong ấn cuối cầu' : 'Dọn cầu · ' + (6-left) + '/6'
+                : solar(p)
+                ? s.emberDrop ? 'Nhặt Hồng Tâm' : s.fire ? s.thawed ? 'Về tầng 3' : 'Chạm lò để lên tầng 5' : s.forgeWave && !s.forgeClear ? 'Hạ Thợ Rèn · Né vạch đỏ' : s.forgeClear ? 'Nhóm lửa ở cuối điện' : 'Dọn lò · ' + (6-left) + '/6'
                 : summit(p)
                 ? s.novaDrop ? 'Nhặt Nhật Thực' : s.aligned ? s.fire ? 'Về tầng 2' : 'Chạm tinh bàn để lên tầng 4' : s.starWave && !s.starClear ? 'Hạ Tư Tế · Né đỏ, đứng giữa cam' : s.starClear ? 'Xoay tinh bàn' : 'Dọn đài · ' + (6-left) + '/6'
                 : upstairs(p)
@@ -180,7 +182,7 @@ export function guide($, route, hero, play, surround = false) {
     write(
       $('#score'),
       inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 9'
+        ? 'Vũ khí  ' + s.gear.length + ' / 10'
         : s.clear
           ? 'Kho  ' + s.stash.length + ' / 4'
           : 'Sinh lực',
