@@ -3,7 +3,7 @@ import { rammer } from './ram.js'
 export const jadeHP = 132
 export const shard = {
   id: 'shard', name: 'Tinh Tú', label: 'Bắn sao',
-  range: 29, delay: 0.32, damage: 5, color: 0x97eaff,
+  range: 29, delay: 0.46, damage: 5, color: 0x97eaff,
 }
 // Count consecutive hits on the same living target. Misses break the streak.
 export function starPower(meter, target) {

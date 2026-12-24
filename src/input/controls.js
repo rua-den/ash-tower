@@ -13,7 +13,7 @@ export function bindControls({
   prefs,
   toggleView,
 }) {
-  let firing = false
+  let firing = null
   let mouseActive = false,
     locked = false,
     drag,
@@ -21,7 +21,7 @@ export function bindControls({
     joyX = 0,
     joyY = 0
   function reset() {
-    firing = false
+    firing = null
     drag = null
     sprint = false
     joyX = joyY = 0
@@ -66,18 +66,17 @@ export function bindControls({
 
   $('#hit').onpointerdown = (e) => {
     $('#hit').setPointerCapture(e.pointerId)
-    firing = true
+    firing = e.pointerId
     action(1)
   }
-  $('#hit').onlostpointercapture = () => {
-    firing = false
+  function release(e) {
+    if (e.pointerId === firing) firing = null
   }
-  window.addEventListener('pointerup', (e) => {
-    if (e.button === 0) firing = false
+  $('#hit').onlostpointercapture = release
+  window.addEventListener('pointerup', e => {
+    if (e.button === 0) release(e)
   })
-  window.addEventListener('pointercancel', () => {
-    firing = false
-  })
+  window.addEventListener('pointercancel', release)
   function captureMouse() {
     mouseActive = true
     try {
@@ -105,7 +104,7 @@ export function bindControls({
         captureMouse()
         return
       }
-      if (e.button === 0) firing = true
+      if (e.button === 0) firing = e.pointerId
       if (e.button === 0 || e.button === 2) action(e.button === 2 ? 2 : 1)
       return
     }
@@ -156,7 +155,7 @@ export function bindControls({
       return sprint
     },
     get firing() {
-      return firing || keys.KeyJ
+      return firing !== null || !!keys.KeyJ
     },
     get mouseActive() {
       return mouseActive

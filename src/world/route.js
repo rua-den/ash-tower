@@ -24,6 +24,7 @@ import {
   back,
   relay,
 } from './transit.js'
+import { restoreCaches } from './cache.js'
 import { supplies } from '../combat/loadout.js'
 import {
   gate,
@@ -64,6 +65,7 @@ export function route(storage) {
       .filter((id) => !stash.includes(id))
       .slice(0, 3)
   const state = {
+    ...restoreCaches(data),
     stash,
     bag,
     clear: data.clear === true,

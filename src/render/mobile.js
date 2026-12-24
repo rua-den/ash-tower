@@ -3,7 +3,7 @@ export function pixelRatio(width, height, dpr, touch) {
   return Math.min(
     dpr,
     touch ? 1.32 : 1.65,
-    Math.sqrt((touch ? 820000 : 2000000) / (width * height)),
+    Math.sqrt((touch ? 720000 : 2000000) / (width * height)),
   )
 }
 // Only merge rigid leaf details. Keep the arrow, cord, pages and

@@ -1,3 +1,4 @@
+import { supplyCache, heal } from './world/cache.js'
 import { smith, smithHP, ember, siphon } from './combat/smith.js'
 import { oracle, oracleHP, nova, detonate } from './combat/eclipse.js'
 import { jadeBeast, jadeHP, shard, starPower } from './combat/jade.js'
@@ -32,7 +33,7 @@ import { repel, recharge, pulseEffect } from './combat/pulse.js'
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js'
 import { skinMob } from './render/batch.js'
 import { batchStatic } from './render/batch.js'
-import { route, constrain, ground, key } from './world/route.js'
+import { items, route, constrain, ground, key } from './world/route.js'
 import { alley } from './world/alley.js'
 import { guide } from './world/guide.js'
 import * as T from '../vendor/three/three.js'
@@ -334,6 +335,7 @@ const zone = () => onIce() ? 10 : inForge() ? 9 : onDeck() ? 8 : upper() ? 7 :
             : inside(hero.p)
               ? 1
               : 0
+const chest = supplyCache(scene, run, hero, zone)
 const levels = new Map()
 let blacksmith
 function summonSmith() {
@@ -615,6 +617,10 @@ let queued = -1,
   freeze = 0
 function use() {
   if (!paused && !over && !jump.airborne) {
+    if (!run.nearby(hero.p) && chest.open()) {
+      hud.notify(run.state.saved ? '+1 bình máu · Đầy mana, đạn dự trữ và tên' : 'Đã nhận đồ · Không lưu được', 2.5)
+      return
+    }
     const before = zone()
     hud.interact()
     syncGear()
@@ -698,6 +704,48 @@ function pause(msg) {
   controls.reset()
   queued = -1
 }
+const bag = $('#inventory')
+function closeBag() {
+  bag.close()
+  pause('')
+  controls.resume()
+}
+function inspectBag() {
+  const s = run.state
+  const costs = {book:25, arc:12, lance:18, flare:16, shard:9, nova:20, ember:15}
+  showText('#resources', 'Máu '+hero.hp+'/100   ·   Mana '+Math.floor(stock.mana)+'/100\nĐạn '+stock.mag+' + '+stock.reserve+' dự trữ   ·   Tên '+stock.arrows+'/18')
+  showText('#drink', 'Bình máu ×'+s.kits+'   ·   '+(hero.hp >= 100 ? 'Đã đầy máu' : 'Uống +40 HP'))
+  $('#drink').disabled = !s.kits || hero.hp >= 100
+  showText('#owned','VŨ KHÍ  '+s.gear.length+'/10  ·  Chạm để trang bị')
+  const locked = attack || casting || seq.kind
+  $('#choices').replaceChildren(...weapons.filter(w=>s.gear.includes(w.id)).map(w=>{
+    const el = document.createElement('button')
+    const cost = costs[w.id]
+    el.textContent = w.name+'\n'+(cost ? cost+' MP / lần' : w.id === 'ak' ? stock.mag+' / '+stock.reserve+' viên' : w.id === 'bow' ? stock.arrows+' tên' : 'Cận chiến')
+    el.setAttribute('aria-pressed', String(hero.weapon===w.id))
+    el.disabled = !!locked
+    el.onclick = () => { closeBag(); equip(w.id) }
+    return el
+  }))
+  const names = ids => ids.map(id=>items.find(v=>v.id===id)?.name).join(', ') || 'Trống'
+  showText('#bagNote', (locked ? 'Chờ kết thúc động tác để đổi vũ khí.\n' : '') +
+    'Ba lô '+s.bag.length+'/3 · '+names(s.bag)+'\nKho · '+names(s.stash)+'\nRương khu này · '+(s.opened.includes(zone()) ? 'Đã mở' : 'Gần điểm xuất phát'))
+}
+$('#bag').onclick = () => {
+  if (paused || over) return
+  pause('Túi đồ')
+  menu.hidden = true
+  inspectBag()
+  bag.showModal()
+}
+$('#drink').onclick = () => {
+  if (heal(run.state, hero)) {
+    run.save(hero.p)
+    inspectBag()
+  }
+}
+bag.oncancel = e => { e.preventDefault(); closeBag() }
+$('#closeBag').onclick = closeBag
 $('#pause').onclick = () => pause('Tạm dừng')
 $('#go').onclick = () => {
   pause('')
@@ -977,7 +1025,7 @@ function tick(d) {
       let l = hero.p.distanceTo(a.p),
         b = atan2(hero.p.x - a.p.x, hero.p.z - a.p.z)
       const power = hitPower(l, b - hero.root.rotation.y, heavy)
-      if (a.hp && power) damage(a, power, hero)
+      if (a.hp && power) damage(a, a.boss ? power * 4 : power, hero)
     }
   }
   constrain(hero.p, prev, run.state.open)
@@ -1192,7 +1240,7 @@ function refreshHud(d) {
   )
   showText(
     '#load',
-    seq.kind === 'reload' ? 'Nạp ' + seq.remaining.toFixed(1) : 'Nạp · T',
+    seq.kind === 'reload' ? 'Nạp ' + seq.remaining.toFixed(1) : touch ? 'Nạp' : 'Nạp · T',
   )
   if (inDepot() && !remaining && !run.state.guardsClear) {
     run.state.guardsClear = true
@@ -1267,6 +1315,16 @@ function refreshHud(d) {
       run.state.open && hero.p.z > 29 && (mob.hp > 0 || mob.death <= 0.38)
   if (!zone()) street.update(time)
   hud.update(remaining, yaw, zone() ? engaged : awake, controls.mouseActive)
+  chest.update(time)
+  if (chest.near() && !run.nearby(hero.p)) {
+    $('#use').hidden = false
+    showText('#use', touch ? 'Mở rương' : 'E · Mở rương')
+  }
+  const mp = Math.floor(stock.mana)
+  showText('#mpNum', String(mp))
+  $('#mp').style.width = mp + '%'
+  showText('#carry', 'Bình ×' + run.state.kits + '   ·   ' + (w.id === 'ak' ? 'Đạn '+stock.mag+'/'+stock.reserve : w.id === 'bow' ? 'Tên '+stock.arrows : w.name))
+  showText('#score', 'TÚI  /  ' + run.state.gear.length + ' VŨ KHÍ')
 }
 let starting = true,
   last = performance.now()

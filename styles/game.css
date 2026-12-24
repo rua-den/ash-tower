@@ -1090,3 +1090,66 @@ h2 {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 164px);
   }
 }
+
+/* Resource strip doubles as the thumb target for inventory. */
+#bag, #inventory {
+  background: linear-gradient(120deg,#102731f5,#08131bf5);
+  color:#f4f7f8; border:1px solid #67808c88; border-radius:12px;
+  box-shadow:0 3px 16px #02090d44;
+}
+#bag {
+  width:205px;height:auto;gap:5px;padding:10px 13px;justify-items:stretch;
+  text-align:left;font:700 12px Arial; font-variant-numeric:tabular-nums
+}
+#score {font-size:10px;letter-spacing:1.1px;color:#ffc47e}
+#score:after {content:'＋';float:right}
+#bag .stat {display:grid;grid-template-columns:22px 1fr 28px;align-items:center;color:#ffb47b}
+#bag .stat + .stat {color:#79deff}
+#bag .stat b {text-align:right;color:white;font-size:12px}
+#bag #life,#mana {width:100%;height:7px;background:#ffffff21;transform:none;margin:0;border-radius:3px;overflow:hidden}
+#bag #hp,#mp {display:block;height:100%}
+#mp {background:linear-gradient(90deg,#328aff,#73e7ff)}
+#carry {color:#d1e2eb;font-size:11px;white-space:pre}
+#inventory {width:min(420px,94vw);padding:18px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+#inventory,#inventory * {touch-action:pan-y}
+#inventory::backdrop {background:#020a11aa}
+.bagTitle {display:flex;justify-content:space-between;align-items:center}
+#inventory p {white-space:pre-line;line-height:1.6;margin:10px 0;color:#cae6f4}
+#inventory button {height:auto;min-height:44px;border-radius:8px;padding:6px 12px;white-space:pre-line;line-height:1.45}
+#inventory button:disabled {opacity:.58}
+#inventory h3 {font-size:12px;color:#ffd399}
+#choices {display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#choices [aria-pressed=true] {border-color:#ffb560;color:#ffc47d;background:#533821}
+#drink {width:100%;background:#11534d;border-color:#469a8b}
+#bagNote {font-size:12px}
+@media (pointer:coarse),(max-width:760px) {
+  main header {display:none}
+  main footer, .first main footer,main.first footer {top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto}
+  #bag {width:152px;gap:3px;padding:6px 9px;font-size:11px}
+  #bag #score {font-size:9px}
+  main aside,.first main aside,main.first aside {top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:4px}
+  main aside button {height:44px;min-width:44px}
+  main #mission,.first #mission {top:calc(max(8px,env(safe-area-inset-top)) + 86px);left:max(10px,env(safe-area-inset-left));max-width:48vw;line-height:1.5}
+  #slots {display:none}
+  #goal,.first #goal {padding:3px 6px;font-size:11px;box-decoration-break:clone}
+  #warden {top:max(9px,env(safe-area-inset-top));width:min(36vw,280px);letter-spacing:.5px}
+  #pointer,.first #pointer {top:12%;max-width:45vw;white-space:normal}
+  #pad {bottom:max(26px,env(safe-area-inset-bottom))}
+  #equip,.first #equip,#load,.first #load {height:44px;font-size:11px;padding:0 8px}
+  #use {min-height:44px;bottom:17%;padding:6px 10px;white-space:normal;max-width:34vw}
+  #note,.first #note {bottom:33%;font-size:12px;max-width:37vw;white-space:normal}
+  #metrics,.first #metrics {top:54px;right:10px;left:auto}
+}
+@media (max-width:620px) {
+  #warden {top:calc(max(8px,env(safe-area-inset-top)) + 126px);width:78vw}
+  main #mission,.first #mission {max-width:94vw}
+  #pointer,.first #pointer {top:25%;max-width:80vw}
+  #use {bottom:32%;max-width:65vw}
+  #note,.first #note {bottom:40%;max-width:85vw}
+  #equip,.first #equip {max-width:calc(100vw - 118px)}
+}
+@media (max-height:440px) and (min-width:621px) {
+  #note,.first #note {bottom:34%;max-width:32vw}
+  #use {bottom:12%}
+  #choices {grid-template-columns:repeat(3,1fr)}
+}

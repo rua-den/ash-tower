@@ -2,7 +2,7 @@
 <html lang="vi">
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1,user-scalable=no"
+    content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
   /><title>ASH TOWER • Sài Gòn</title>
   <link rel="stylesheet" href="styles/game.css" />
   <body>
@@ -40,11 +40,12 @@
         ><button id="pause" title="HUB · Esc" aria-label="Mở HUB">HUB</button>
       </aside>
       <footer>
-        <div>
-          <b id="score"></b>
-          <div id="life"><div id="hp"></div></div>
-        </div>
-        <b id="num">100</b>
+        <button id="bag" aria-label="Mở túi đồ và đổi vũ khí">
+          <span id="score"></span>
+          <span class="stat">HP <span id="life"><span id="hp"></span></span><b id="num">100</b></span>
+          <span class="stat">MP <span id="mana"><span id="mp"></span></span><b id="mpNum">100</b></span>
+          <span id="carry"></span>
+        </button>
       </footer>
       <nav>
         <span><kbd>WASD</kbd>Di chuyển</span
@@ -100,6 +101,14 @@
       <div id="note"></div>
       <div id="pad"><div id="stick"></div></div>
     </main>
+    <dialog id="inventory" aria-label="Túi đồ">
+      <div class="bagTitle"><strong>TÚI <em>ĐỒ</em></strong><button id="closeBag">Đóng ×</button></div>
+      <p id="resources"></p>
+      <button id="drink"></button>
+      <h3 id="owned"></h3>
+      <div id="choices"></div>
+      <p id="bagNote"></p>
+    </dialog>
     <section hidden aria-label="HUB">
       <div class="panel">
         <div class="brand">

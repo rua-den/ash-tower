@@ -179,14 +179,6 @@ export function guide($, route, hero, play, surround = false) {
             s.bag.map((id) => items.find((i) => i.id === id).name).join('  ·  ')
         : '',
     )
-    write(
-      $('#score'),
-      inside(p) || onRail(p)
-        ? 'Vũ khí  ' + s.gear.length + ' / 10'
-        : s.clear
-          ? 'Kho  ' + s.stash.length + ' / 4'
-          : 'Sinh lực',
-    )
     btn.hidden = !o
     if (o)
       write(
